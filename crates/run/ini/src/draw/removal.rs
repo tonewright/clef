@@ -110,7 +110,7 @@ pub(super) fn standing(read: Vec<Read>, (parts, calls): (&BTreeMap<String, u32>,
     let drawn = |at: u32| calls.iter().any(|c| c.component == at && (c.count != 0 || c.whole));
     let alone = |r: &&Read| r.removal.condition.is_never() && !r.draws && !r.bound && r.runs.iter().all(|(to, when)| skips(to, when, r.entry).is_never());
     let kept = read.iter().filter(alone).filter_map(part).filter(|&at| !drawn(at)).collect();
-    let may_draw = |r: &Read, (to, when): &(String, Condition)| (to.contains('\\') || declared_here(to)) && !when.and(&r.removal.condition).is_never();
+    let may_draw = |r: &Read, (to, when): &(String, Condition)| (to.contains('\\') || declared_here(to)) && when.meets(&r.removal.condition);
     let lone = |r: &Read| !r.draws && !r.removal.condition.is_never() && !r.runs.iter().any(|run| may_draw(r, run)) && (r.removal.part.is_none() || part(r).is_none());
     let skipped = |r: &Read| {
         let at = part(r).filter(|_| !lone(r))?;

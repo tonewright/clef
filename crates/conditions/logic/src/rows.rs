@@ -38,8 +38,8 @@ impl<T> Default for Rows<T> {
 impl<T: PartialEq> Rows<T> {
     /// `rows` as rows, `None` where two of different values hold at one state.
     pub fn of(rows: Vec<(Condition, T)>) -> Option<Self> {
-        let meet = |(holds, value): &(Condition, T)| rows.iter().any(|(other, had)| had != value && !holds.and(other).is_never());
-        (!rows.iter().any(meet)).then_some(Self(rows))
+        let meet = |(at, (holds, value)): (usize, &(Condition, T))| rows[at..].iter().any(|(other, had)| had != value && holds.meets(other));
+        (!rows.iter().enumerate().any(meet)).then_some(Self(rows))
     }
 
     /// The value each way gives, the ways of one value joined: one row holding everywhere where `every` way gives the

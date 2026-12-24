@@ -6,6 +6,7 @@
 
 use std::collections::BTreeSet;
 
+use xxmi_eval::load_set::Settled;
 use xxmi_eval::{Clicks, Conditions, Framework, Inputs, Menu, Program, Scene};
 use xxmi_kinds::{Kind, Variable};
 
@@ -22,17 +23,17 @@ pub(super) fn chosen(framework: &Framework, sources: &[&str], loaded: Loaded, re
     let mut buttons = Vec::new();
     let menus: BTreeSet<String> = variables.iter().filter(|v| v.kind == Kind::Menu && inputs.values.contains_key(&v.name)).map(|v| v.name.to_ascii_lowercase()).collect();
     if let (false, _) | (_, true) = (keyed, menus.is_empty()) {
-        let run = dressed(waiting::drawn(framework, sources, loaded, read, (own, drawn_by), (inputs, worked, rest), (keyed.then_some((clicks, &mut buttons)), &|_, _| true)).expect("every draw is wanted"));
+        let run = dressed(waiting::drawn(framework, sources, loaded, read, (own, drawn_by), (inputs, worked, rest), (keyed.then_some((clicks, &mut buttons)), &|_, _| true, None)).expect("every draw is wanted"));
         return (run, buttons);
     }
-    let rested = |programs: &[Program], names: &BTreeSet<String>, clicks: Option<waiting::Clicked<'_>>, wanted: waiting::Wanted<'_>| {
+    let rested = |programs: &[Program], names: &BTreeSet<String>, clicks: Option<waiting::Clicked<'_>>, wanted: waiting::Wanted<'_>, first: Option<(&Settled, bool)>| {
         let mut resting = inputs.clone();
         resting.values.retain(|name, _| !names.contains(&name.to_ascii_lowercase()));
         resting.resting.extend(variables.iter().filter(|v| names.contains(&v.name.to_ascii_lowercase())).map(|v| v.name.clone()));
-        waiting::drawn(framework, sources, loaded, (programs, read.1), (own, drawn_by), (resting, worked, rest), (clicks, wanted))
+        waiting::drawn(framework, sources, loaded, (programs, read.1), (own, drawn_by), (resting, worked, rest), (clicks, wanted, first))
     };
-    let mut first = rested(read.0, &BTreeSet::new(), Some((clicks, &mut buttons)), &|_, _| true).expect("every draw is wanted");
-    let composing = first.composing.take();
+    let mut first = rested(read.0, &BTreeSet::new(), Some((clicks, &mut buttons)), &|_, _| true, None).expect("every draw is wanted");
+    let (composing, settled, mixed) = (first.composing.take(), first.settled.clone(), first.mixed);
     let running = composing.as_deref().unwrap_or(read.0);
     let first = dressed(first);
     let programs = &read.0[..own];
@@ -50,7 +51,7 @@ pub(super) fn chosen(framework: &Framework, sources: &[&str], loaded: Loaded, re
         let tried = side_by_side::side_by_side(wave, |&name| {
             let mut with = names.clone();
             with.insert(name.clone());
-            rested(running, &with, None, &writing).map(dressed).filter(same)
+            rested(running, &with, None, &writing, Some((&settled, mixed))).map(dressed).filter(same)
         });
         match tried.into_iter().enumerate().find_map(|(at, again)| Some((at, again?))) {
             Some((at, again)) => {

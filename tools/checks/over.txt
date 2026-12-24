@@ -1,6 +1,6 @@
 # What is over a ceiling of AGENTS.md today, by its lines of code. This list only shrinks.
 5025 crates/program/program
-6125 crates/run/ini
+6121 crates/run/ini
 663 crates/run/ini/src/draw.rs
 649 crates/run/ini/src/draw/lists.rs
 624 crates/run/ini/src/draw/sourced.rs

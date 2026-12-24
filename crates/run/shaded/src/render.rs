@@ -121,7 +121,7 @@ pub fn render(runs: &[Run], rendered: &Rendered, (conditions, host): (&Condition
     if wearing.worn.iter().any(|(way, _)| !way.and(&when.not()).is_never()) {
         return Err(Refused::Stale);
     }
-    if wearing.others.iter().any(|(drawn, file)| file.as_ref().is_none_or(|file| *file == replaces) && !drawn.and(&when).is_never()) {
+    if wearing.others.iter().any(|(drawn, file)| file.as_ref().is_none_or(|file| *file == replaces) && drawn.meets(&when)) {
         return Err(Refused::Worn(replaces));
     }
     Ok(Render { section, vertex, pixel, target: rendered.target.clone(), size, srgb: dxgi_family::is_srgb(format), drawn, replaces, when, inputs, params, left })

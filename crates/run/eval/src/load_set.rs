@@ -26,6 +26,10 @@ pub struct Read<'a> {
     kept: Kept,
 }
 
+/// What each program of a load set was given by the others once their answers agreed.
+#[derive(Clone)]
+pub struct Settled(Vec<Given>);
+
 #[derive(Default)]
 struct Kept {
     met: bool,
@@ -42,6 +46,11 @@ impl Kept {
 }
 
 impl Read<'_> {
+    /// What this read settled on, for another of the same programs to start from.
+    pub fn settled(&self) -> Settled {
+        Settled(self.given.clone())
+    }
+
     /// The same load set under [`Inputs::takes_written`], `None` where no run of it met what that decides. A run that met
     /// nothing of it is taken from this read for what it was given, so a program another's answer moves is still run.
     pub fn taking_written(&self) -> Option<Vec<Conditions>> {
@@ -79,9 +88,16 @@ impl Read<'_> {
 /// fills holds what it fills it with for the others, and a `run` of a list another of them holds runs that list. A
 /// program's conditions `worked` holds are taken from it, and those worked out here kept in it.
 pub fn read<'a>(framework: &'a Framework, programs: &'a [Program], inputs: &'a Inputs, worked: &'a Worked) -> Read<'a> {
+    read_from(framework, programs, inputs, worked, None)
+}
+
+/// [`read`] starting from what a read of the same programs settled on, where given: a round fewer where it settles there
+/// too.
+pub fn read_from<'a>(framework: &'a Framework, programs: &'a [Program], inputs: &'a Inputs, worked: &'a Worked, from: Option<&Settled>) -> Read<'a> {
     let mut kept = Kept::default();
+    let from = from.map(|from| &*from.0).filter(|from| from.len() == programs.len());
     let known = worked.known(&programs.iter().collect::<Vec<_>>());
-    let (found, given) = settled(framework, programs, inputs, &|set, at, given| worked.conditions(framework, set, (&known, at), inputs, given), (Some(&mut kept), None));
+    let (found, given) = settled(framework, programs, inputs, &|set, at, given| worked.conditions(framework, set, (&known, at), inputs, given), (Some(&mut kept), from));
     Read { found, from: (framework, programs, inputs, worked), known, given, kept }
 }
 

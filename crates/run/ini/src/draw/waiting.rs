@@ -21,18 +21,23 @@ pub(super) type Wanted<'a> = &'a dyn Fn(usize, &Conditions) -> bool;
 pub(super) struct Ran {
     pub(super) run: (Vec<Conditions>, Vec<Draws>),
     pub(super) composing: Option<Vec<Program>>,
+    pub(super) settled: Settled,
+    pub(super) mixed: bool,
 }
 
-pub(super) fn drawn(framework: &Framework, sources: &[&str], (documents, registered): Loaded, (programs, paths): (&[Program], &[&str]), (own, drawn): (usize, &BTreeSet<String>), (inputs, worked, rest): (Inputs, &xxmi_eval::load_set::Worked, Option<&Proven>), (clicks, wanted): (Option<Clicked<'_>>, Wanted<'_>)) -> Option<Ran> {
+pub(super) fn drawn(framework: &Framework, sources: &[&str], (documents, registered): Loaded, (programs, paths): (&[Program], &[&str]), (own, drawn): (usize, &BTreeSet<String>), (inputs, worked, rest): (Inputs, &xxmi_eval::load_set::Worked, Option<&Proven>), (clicks, wanted, first): (Option<Clicked<'_>>, Wanted<'_>, Option<(&Settled, bool)>)) -> Option<Ran> {
     let every: Vec<&Program> = programs.iter().collect();
     let replays = xxmi_settle::Replays::of(framework, &every);
     let over = |found: &[Conditions]| {
         let elsewhere = lists::elsewhere(sources, documents, (programs, paths), found, drawn, registered, rest.cloned());
         side_by_side::side_by_side(&(0..own).collect::<Vec<_>>(), |&at| super::lanes::read(&replays, at, draws_in(sources[at], documents[at], &found[at], &Scene::drawing(framework, &programs[at]), (&elsewhere, at), &registered[at].repeated)))
     };
-    let read = xxmi_eval::load_set::read(framework, programs, &inputs, worked);
+    let read = xxmi_eval::load_set::read_from(framework, programs, &inputs, worked, first.map(|(settled, _)| settled));
     let unwanted: Vec<usize> = (0..own).filter(|&at| !wanted(at, &read.found[at])).collect();
     if !unwanted.is_empty() {
+        if first.is_some_and(|(_, mixed)| !mixed) {
+            return None;
+        }
         let again = read.taking_written();
         if unwanted.iter().any(|&at| again.as_ref().is_none_or(|again| !wanted(at, &again[at]))) {
             return None;
@@ -43,16 +48,18 @@ pub(super) fn drawn(framework: &Framework, sources: &[&str], (documents, registe
     }
     let draws = over(&read.found);
     if let Some(composing) = composed(programs, &read.found, &draws) {
-        let ran = self::drawn(framework, sources, (documents, registered), (&composing, paths), (own, drawn), (inputs, worked, rest), (None, wanted))?;
+        let ran = self::drawn(framework, sources, (documents, registered), (&composing, paths), (own, drawn), (inputs, worked, rest), (None, wanted, first))?;
         return Some(Ran { composing: ran.composing.or(Some(composing)), ..ran });
     }
     let again = if draws.iter().all(|one| one.remaps.undrawn == 0) { None } else { read.taking_written() };
+    let settled = read.settled();
     let first = read.found;
-    let Some(again) = again else { return Some(Ran { run: (first, draws), composing: None }) };
+    let Some(again) = again else { return Some(Ran { run: (first, draws), composing: None, settled, mixed: false }) };
     let mixed: Vec<Conditions> = first.iter().zip(again).enumerate().map(|(at, (first, again))| if draws.get(at).is_some_and(|read| read.remaps.undrawn != 0) { again } else { first.clone() }).collect();
     let redrawn = over(&mixed);
     let left = |read: &[Draws]| read.iter().map(|one| one.remaps.undrawn).sum::<usize>();
-    Some(Ran { run: if left(&redrawn) < left(&draws) { (mixed, redrawn) } else { (first, draws) }, composing: None })
+    let mixes = left(&redrawn) < left(&draws);
+    Some(Ran { run: if mixes { (mixed, redrawn) } else { (first, draws) }, composing: None, settled, mixed: mixes })
 }
 
 pub(super) fn guarded(programs: &[Program]) -> Option<Vec<Program>> {

@@ -1,6 +1,6 @@
 # What is Clef's
 
-**Status:** built, 2026-12-24. What belongs in Clef and what in its host, the crates it holds a copy of, and where its rules differ from its sister projects'.
+**Status:** built, 2026-12-24. What belongs in Clef and what in its host, the crates Overtone needs too, and where its rules differ from its sister projects'.
 
 ## Where a change belongs
 
@@ -26,9 +26,21 @@ Until Overtone uses Clef, its evaluator lives in both, and a rule is changed in 
 this one was taken from. Changes are made here; one Overtone's own must have is brought over, and `SOURCE` moved, in one
 commit. At the switch Overtone's copy is deleted.
 
-These crates came along because the evaluator needs them and Overtone's other crates do too. Which of them become a
-shared repository's, and which stay Clef's for Overtone to use from here, is open and decided before the switch:
-`crc32c`, `dxgi-family`, `fnv-hash`, `fx-hash`, `side-by-side`, `texture-name`, `texture-words`.
+## The crates Overtone needs too
+
+`crc32c`, `dxgi-family`, `fnv-hash`, `fx-hash` and `side-by-side` are Clef's, and Overtone takes them from here at the
+switch. They are moved, never copied: two of `side-by-side` would be two pools of threads. Of `dxgi-family` Clef keeps
+what a format is; what only drawing asks of one goes to a crate of Overtone's built on it. Whether `texture-name` and
+`texture-words` stay too is open, and decided before the switch.
+
+A repository of their own was turned down: Overtone depends on Clef anyway, and a third repository makes each fix three
+commits. It is made once a project that does not use Clef needs one of them, as Stave, under these rules:
+
+1. A crate enters where two products that do not depend on each other use it today, and leaves when one of them is left.
+2. It depends on nothing of ours, the other crates there among them.
+3. It holds pure mechanism, or what an outside specification fixes; nothing of a mod, a game or a format of ours.
+4. A test holds a ceiling of size and the list of crates, and the owner decides each new one.
+5. None is a `util` or a `common`.
 
 ## Beside its sister projects
 

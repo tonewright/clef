@@ -1,4 +1,4 @@
-# What is over a ceiling of AGENTS.md today, by its lines of code. This list only shrinks.
+# What is over a ceiling of CLAUDE.md today: a crate or a source by its lines of code, a doc by its characters of text. This list only shrinks.
 5025 crates/program/program
 6121 crates/run/ini
 663 crates/run/ini/src/draw.rs
@@ -6,3 +6,4 @@
 624 crates/run/ini/src/draw/sourced.rs
 1967 crates/run/ini/src/draw/tests.rs
 1124 crates/run/ini/src/draw/texture/tests.rs
+31711 docs/LOADER.md

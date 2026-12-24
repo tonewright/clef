@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "An ini's draws read as one mesh for each vertex-buffer set it draws from and each game object it dresses"
 license.workspace = true
+publish.workspace = true
 autotests = false
 
 [[test]]

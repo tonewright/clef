@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "A WWMI / 3DMigoto mod's inis run concretely to rest at one set of values"
 license.workspace = true
+publish.workspace = true
 
 [features]
 # The symbolic run held against a concrete one, for a framework's own tests to run over a real library.

@@ -45,7 +45,7 @@ impl Looks {
 
     /// The variable the looks are its values of, and those values; none where no look is told.
     pub fn told(&self) -> Option<(&str, &[f64])> {
-        (!self.values.is_empty() && !(self.pictures.is_empty() && self.bounds.is_empty())).then_some((self.variable.as_str(), &self.values[..]))
+        (!(self.values.is_empty() || self.pictures.is_empty() && self.bounds.is_empty())).then_some((self.variable.as_str(), &self.values[..]))
     }
 
     /// How many bits each look's picture at `register` of the parts `range` draws lies from `dhash`, its nearest tier's;

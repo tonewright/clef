@@ -90,7 +90,7 @@ pub fn reset_on_entry(binding: &str) -> bool {
 /// Where a run keeps a draw's snapshot and picture binds, by the cells it holds the bindings in.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PictureCells {
-    /// The cell of [`SNAPSHOT`].
+    /// The cell of the snapshot flag.
     pub flag: Option<usize>,
     /// Each `ps-t` register's cell and the cell its snapshot is kept in, by register cell.
     pub saved: Vec<(usize, usize)>,

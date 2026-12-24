@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use checks::{code_lines, crates, files, root, spelled, tests, text, CRATE_CEILING, FILE_CEILING, LAYERS};
+use checks::{code_lines, crates, doc_text, files, root, spelled, status, tests, text, CRATE_CEILING, DOC_CEILING, FILE_CEILING, LAYERS, STATUS_CEILING};
 
 fn none(faults: Vec<String>) {
     assert!(faults.is_empty(), "\n{}\n", faults.join("\n"));
@@ -19,7 +19,7 @@ fn over(measured: BTreeMap<String, usize>, ceiling: usize, whole: impl Fn(&str) 
     let listed = listed();
     let grown = measured.iter().filter_map(|(path, &count)| {
         let most = listed.get(path).copied().unwrap_or(ceiling);
-        (count > most).then(|| format!("{path} holds {count} lines of code, over {most}"))
+        (count > most).then(|| format!("{path} holds {count}, over {most}"))
     });
     let stale = listed.iter().filter(|(path, _)| whole(path)).filter_map(|(path, &most)| {
         let count = measured.get(path).copied().unwrap_or(0);
@@ -52,7 +52,7 @@ fn no_crate_is_over_its_ceiling_but_the_listed_which_only_shrink() {
         let own = rust.iter().filter(|at| at.starts_with(one.folder.join("src")) && !tests(at));
         (spelled(&one.folder), own.map(|at| code_lines(&text(at))).sum())
     });
-    none(over(measured.collect(), CRATE_CEILING, |path| !path.ends_with(".rs")));
+    none(over(measured.collect(), CRATE_CEILING, |path| path.starts_with("crates/") && !path.ends_with(".rs")));
 }
 
 #[test]
@@ -66,6 +66,27 @@ fn nothing_is_named_for_having_no_subject() {
     let grab = ["util", "utils", "common", "helpers", "misc"];
     let named = files(&[".rs", ".toml"]).into_iter().filter(|at| at.components().any(|part| grab.contains(&part.as_os_str().to_string_lossy().trim_end_matches(".rs"))));
     none(named.map(|at| spelled(&at)).collect());
+}
+
+#[test]
+fn no_doc_is_over_its_ceiling_but_the_listed_which_only_shrink() {
+    let measured = files(&[".md"]).iter().map(|at| (spelled(at), doc_text(&text(at)))).collect();
+    none(over(measured, DOC_CEILING, |path| path.ends_with(".md")));
+}
+
+#[test]
+fn every_doc_opens_with_its_status() {
+    let kinds = ["built, ", "partly built, ", "design, ", "superseded, ", "record, "];
+    let told = |at: &std::path::PathBuf| status(&text(at)).is_some_and(|status| kinds.iter().any(|kind| status.starts_with(kind)) && status.chars().count() < STATUS_CEILING);
+    let docs = files(&[".md"]).into_iter().filter(|at| !at.starts_with(".github") && *at != std::path::Path::new("AGENTS.md"));
+    none(docs.filter(|at| !told(at)).map(|at| spelled(&at)).collect());
+}
+
+#[test]
+fn every_doc_has_a_row_in_the_index() {
+    let index = text(std::path::Path::new("DECISIONS.md"));
+    let docs = files(&[".md"]).into_iter().filter(|at| at.starts_with("docs"));
+    none(docs.map(|at| spelled(&at)).filter(|at| !index.contains(&format!("]({at})"))).collect());
 }
 
 #[test]

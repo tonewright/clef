@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "The expression language of the XXMI build of 3DMigoto, parsed and evaluated the way the loader does"
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 # The names of the DXGI formats.

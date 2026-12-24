@@ -3,12 +3,7 @@
 
 //! What a mod's ini says to *draw*, and out of which buffers.
 //!
-//! A second pass over the same text as [`crate::parse`], deliberately not
-//! folded into it. That one runs over every ini in the library on every scan —
-//! 1,089 files in 42 ms — and none of what is here is wanted until somebody
-//! opens a preview. Keeping them apart means the scan does not pay for the
-//! preview, and the preview gets the whole answer rather than the part a scan
-//! could afford.
+//! Apart from what a scan reads of a mod, which every ini of a library pays for and none of what is here is needed in.
 //!
 //! Three things come out:
 //!
@@ -151,7 +146,7 @@ pub struct DrawSource {
 
 /// Read one ini's draw calls, buffer declarations and constants, as the framework the mod is written for loads it.
 ///
-/// Permissive in the same way [`crate::parse`] is: unknown sections and
+/// Permissive: unknown sections and
 /// directives are skipped rather than rejected. Each condition is over the
 /// variables this ini moves; [`draws_of`] reads a mod's inis together.
 pub fn draws(framework: &Framework, source: &str) -> Draws {

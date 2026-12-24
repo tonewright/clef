@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "A WWMI / 3DMigoto mod's inis run as the loader runs them, to rest"
 license.workspace = true
+publish.workspace = true
 autotests = false
 
 [features]

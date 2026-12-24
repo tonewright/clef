@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "A key as the WWMI / 3DMigoto loader reads it and as a keyboard prints it"
 license.workspace = true
+publish.workspace = true
 
 [lints]
 workspace = true

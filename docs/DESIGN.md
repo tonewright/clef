@@ -1,7 +1,7 @@
 # Clef
 
-**Status:** design, 2026-12-24. What Clef is, the interface it is moving to, how its answers are kept, held right and
-made fast, and the steps there.
+**Status:** partly built, 2026-12-24. Steps 1 and 2 of [the steps](#steps) are built. What Clef is, the interface it is
+moving to, how its answers are kept, held right and made fast.
 
 ## Today
 
@@ -68,8 +68,8 @@ Each is measured on the heaviest mods known before and after, and kept only wher
 - **One table of nodes a mod.** Every diagram of an open mod shares one table, a node made once, its operations
   remembered in it. Equality is a number compared, and what one draw worked out the next one finds. This is how decision
   diagram libraries are built. Today each diagram owns its nodes and an operation is forgotten as it ends.
-- **A trial starts from what stands.** A menu's choice is tried from the run that found it, and only what the choice can
-  reach is run again.
+- **A trial starts from what stands.** A menu's choice is tried from the run that found it, as it is today, and only what
+  the choice can reach is run again.
 
 ## Steps
 

@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "What the lists a WWMI / 3DMigoto mod's parts run capture of the game's bones, and which branch binds it"
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 

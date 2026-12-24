@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "The one order a loader's branches draw a part's objects in, where each branch reaches them in its own"
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 xxmi-logic = { workspace = true }

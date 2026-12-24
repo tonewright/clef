@@ -110,7 +110,7 @@ fn shift(mut n: u64) -> Shift {
     }
     for row in &mut table {
         for v in 1..256usize {
-            row[v] = row[v & (v - 1)] ^ row[v.isolate_lowest_one()];
+            row[v] = row[v & (v - 1)] ^ row[v & v.wrapping_neg()];
         }
     }
     Shift(table)

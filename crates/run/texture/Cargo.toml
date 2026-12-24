@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "Which textures a WWMI / 3DMigoto mod supplies, what each stands in for and when, grouped into the game's slots"
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 # What crosses to Timbre carries its own serialisation and its own TypeScript.

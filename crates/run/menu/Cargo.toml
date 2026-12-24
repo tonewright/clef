@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "A mod's own menu as clicks read it: its buttons, what each writes, and the pages it turns to"
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 # The icons a program binds, which a button is drawn by.

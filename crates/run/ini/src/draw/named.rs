@@ -10,7 +10,7 @@ use xxmi_eval::{Framework, Program, Seen};
 
 use super::{finish_together, kept, linked, together, Draws, Inis, Loaded, Proven, Together};
 
-/// [`read_together_beside`] with each variable an ini says called what `named` gives, by the ini's path and the
+/// [`super::read_together_beside`] with each variable an ini says called what `named` gives, by the ini's path and the
 /// variable's name in it: the class of a mod's variables it is one of. What another of the
 /// mod's load sets worked out is taken from `worked`, and a stream a pass writes draws what `rest` says it holds at rest.
 /// A variable of a namespace of `theirs`, lowercased, is another mod's, whatever an ini read beside does with it.

@@ -80,7 +80,7 @@ impl Program {
     }
 
     /// This program with the binds of every texture the shaders `shaders` draw into made again, each then read as
-    /// composed ([`crate::Composed`]) with every other shader drawing into it; `None` where none of them is [`Rendered`].
+    /// composed ([`crate::Composed`]) with every other shader drawing into it; `None` where none of them is a [`crate::Rendered`].
     pub fn composing(&self, shaders: &[String]) -> Option<Program> {
         let into: FxSet<&str> = self.index.rendered.iter().filter(|r| shaders.contains(&r.shader)).map(|r| r.target.as_str()).collect();
         if into.is_empty() {

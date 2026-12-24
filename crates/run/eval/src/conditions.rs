@@ -187,16 +187,16 @@ pub struct Position {
 /// A [`Piece`] spelled: where it holds as a condition, and the values it sets.
 pub type Spelled = (Condition, Vec<(String, f64)>);
 
-/// One position of a `[Key*]` as conditions: [`Position`] with its guard and its pieces spelled.
+/// One position of a `[Key*]` with its guard and its pieces spelled as conditions.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Taken {
     pub guard: Condition,
-    /// As [`Position::groups`]: where a press there writes what.
+    /// Where a press there writes what.
     pub groups: Vec<Vec<Spelled>>,
     pub unsaid: Vec<String>,
-    /// As [`Position::on_screen`].
+    /// Whether its condition reads whether one of the ini's meshes is on screen.
     pub on_screen: bool,
-    /// As [`Position::runs`].
+    /// Whether it runs a list the load set holds, or the frame after it writes a preset.
     pub runs: bool,
 }
 

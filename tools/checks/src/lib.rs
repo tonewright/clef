@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The repository as its rules see it: its crates by layer and its files, for the tests that hold `AGENTS.md`.
+//! The repository as its rules see it: its crates by layer and its files, for the tests that hold `CLAUDE.md`.
 
 use std::path::{Path, PathBuf};
 
@@ -13,6 +13,12 @@ pub const CRATE_CEILING: usize = 5_000;
 
 /// The most lines of code a file holds.
 pub const FILE_CEILING: usize = 500;
+
+/// The most characters of text a doc holds outside its code blocks.
+pub const DOC_CEILING: usize = 24_000;
+
+/// The most characters a doc's status holds.
+pub const STATUS_CEILING: usize = 300;
 
 /// A crate of a layer.
 #[derive(Debug)]
@@ -109,6 +115,17 @@ pub fn text(at: &Path) -> String {
 /// The lines of `rust` that hold code: neither blank nor a comment alone.
 pub fn code_lines(rust: &str) -> usize {
     rust.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with("//")).count()
+}
+
+/// The characters of `markdown` outside its code blocks.
+pub fn doc_text(markdown: &str) -> usize {
+    markdown.split("```").step_by(2).map(|text| text.chars().count()).sum()
+}
+
+/// The paragraph a doc's status is, without its mark; `None` where it opens with none.
+pub fn status(markdown: &str) -> Option<String> {
+    let opening = markdown.split("\n\n").nth(1)?;
+    Some(opening.strip_prefix("**Status:** ")?.replace('\n', " "))
 }
 
 /// Whether the file at `at` is a test's or a fixture's, by its name or a folder's.

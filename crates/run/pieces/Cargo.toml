@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "What a press of an XXMI key writes, its run lists composed with its values, spelled as pieces over the state it is pressed at"
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 # The diagrams a press's writes are worked out and spelled in.

@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "The palettes a WWMI / 3DMigoto mod compacts its merged skeleton into"
 license.workspace = true
+publish.workspace = true
 autotests = false
 
 [[test]]

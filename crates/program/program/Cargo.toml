@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "A WWMI / 3DMigoto mod's ini read as the program the loader runs"
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 # A texture role and a key's kind cross the IPC boundary inside a draw, so they

@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "Conditions over a mod's variables, as decision diagrams and in normal form, and the values and expressions they are worked out from"
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 # A condition crosses the IPC boundary inside a draw, so it carries its own

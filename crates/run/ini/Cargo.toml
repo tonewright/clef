@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "Reading WWMI / 3DMigoto mod ini files"
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 # Everything here crosses the IPC boundary eventually, so the types carry their

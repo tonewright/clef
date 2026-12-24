@@ -24,7 +24,7 @@ use xxmi_syntax::Document;
 pub struct ComponentInfo {
     pub id: u32,
     /// The name of the game's own part this section dresses, where it is no part of the mod's: it draws nothing, and
-    /// the game draws the object. See [`super::dressed`].
+    /// the game draws the object.
     pub own: Option<String>,
     pub hash: Option<String>,
     pub match_first_index: u32,
@@ -45,7 +45,7 @@ pub struct ComponentInfo {
     /// for every component or for none. The other 247 have to have it read off
     /// their own mesh, and inheriting somebody else's layout instead is what
     /// produces noodle limbs. An ini stating none that ships its own bone tables
-    /// takes it from them ([`mapped`]).
+    /// takes it from them.
     pub vg_offset: Option<u32>,
     pub vg_count: Option<u32>,
     /// Why the ini's own bone tables (`[ResourceDrawBoneMapComponentN]`) give this component no range, where it ships them.

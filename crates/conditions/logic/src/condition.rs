@@ -283,7 +283,7 @@ impl Condition {
         clauses.iter().any(|clause| clause.iter().all(|t| t.compare.holds(diagram::read(state, &t.variable), t.value)))
     }
 
-    /// Where both hold: by meaning where either was made from one or their product passes [`SPELLED`] clauses, and
+    /// Where both hold: by meaning where either was made from one or their product passes `SPELLED` clauses, and
     /// otherwise clause by clause, each clause absorbed as it is made so the product is never built whole.
     pub fn and(&self, other: &Self) -> Self {
         let wide = || self.clauses().len().saturating_mul(other.clauses().len()) > SPELLED;
@@ -294,7 +294,7 @@ impl Condition {
     }
 
     /// Where this does not hold: spelled as each clause's terms negated and ANDed, one clause at a time so absorption
-    /// keeps it small, and by meaning where this was made from one or the spelling passes [`SPELLED`] clauses.
+    /// keeps it small, and by meaning where this was made from one or the spelling passes `SPELLED` clauses.
     pub fn not(&self) -> Self {
         if self.by_meaning {
             return Self::of(&self.meaning().not());
@@ -319,7 +319,7 @@ impl Condition {
         Self::of(&self.meaning().exists(|name| !kept.iter().any(|k| k.eq_ignore_ascii_case(name))))
     }
 
-    /// Either condition: by meaning where either was made from one or both pass [`SPELLED`] clauses together, else
+    /// Either condition: by meaning where either was made from one or both pass `SPELLED` clauses together, else
     /// every clause of both, a clause another covers dropped.
     pub fn or(&self, other: &Self) -> Self {
         if self.by_meaning || other.by_meaning || self.clauses().len() + other.clauses().len() > SPELLED {

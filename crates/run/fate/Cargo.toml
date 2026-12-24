@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "What an ini's lines read before every way through them writes it, and what every way writes"
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 # The program whose lines are walked.

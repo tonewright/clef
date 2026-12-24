@@ -1,11 +1,5 @@
-[build]
-fingerprint = "content"
-
 [target.x86_64-pc-windows-msvc]
 linker = "rust-lld"
-
-[unstable]
-checksum-freshness = true
 
 # Where ts-rs exports, or it would write a `bindings` folder into each crate.
 [env]

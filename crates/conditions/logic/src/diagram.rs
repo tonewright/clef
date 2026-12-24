@@ -12,7 +12,10 @@ mod cases;
 mod cover;
 mod exists;
 mod meets;
+#[cfg(test)]
+mod meets_tests;
 mod ops;
+mod together;
 mod union;
 mod values;
 
@@ -23,6 +26,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use fx_hash::{FxBuild, FxMap, FxSet};
 
 pub use cover::Cube;
+pub use together::Together;
 pub use union::{Union, Unions};
 pub use values::Values;
 
@@ -241,6 +245,13 @@ impl<T> Diagram<T> {
         }
     }
 
+    fn cuts(&self, set: Set) -> &[i64] {
+        match &self.body {
+            Body::Leaf(_) => &[],
+            Body::Graph(repr) => set.cuts(&repr.cuts),
+        }
+    }
+
     fn root(&self) -> u32 {
         self.src().len() - 1
     }
@@ -270,6 +281,11 @@ impl<T> Diagram<T> {
         out.sort_unstable();
         out.dedup();
         out
+    }
+
+    /// Whether this tests a variable `wanted` holds of, by its case-folded name.
+    pub fn tests(&self, wanted: impl Fn(&str) -> bool) -> bool {
+        self.sets().iter().any(|set| wanted(set.var.0))
     }
 
     /// Its tests: what the node budget counts.
@@ -303,6 +319,15 @@ impl<T> Diagram<T> {
     /// of [`Diagram::leaves`].
     pub fn regions(&self) -> Vec<(&T, Diagram<bool>)> {
         ops::regions(self)
+    }
+
+    /// This with each variable named as `rename` names it, a new name in small letters; `None` where the new names stand
+    /// in another order or have a capital, which takes working it out again.
+    pub fn renamed(&self, rename: &impl Fn(&str) -> String) -> Option<Self>
+    where
+        T: Clone + Eq + Hash,
+    {
+        ops::renamed(self, rename)
     }
 
     /// Every leaf it gives somewhere, each once.

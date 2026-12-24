@@ -22,16 +22,16 @@ mod clock;
 mod composing;
 pub use click::cursor_axis;
 mod copied;
+mod counted;
 mod engine;
 mod flags;
+mod frame;
 mod followed;
-mod held;
 mod joined;
 mod journal;
 mod live;
 mod looked;
 mod mark;
-mod path;
 mod pictured;
 mod ran;
 mod rest;
@@ -44,7 +44,7 @@ mod weigh;
 
 pub(crate) use beside::{away, Beside};
 use beside::Cell;
-use path::Path;
+use xxmi_logic::path::Path;
 
 #[derive(Default)]
 pub(super) struct Under<'j> {
@@ -56,8 +56,8 @@ pub(super) fn run(program: &Program, host: &dyn Host, inputs: &Inputs, given: &G
     work(program, host, inputs, given, beside, under, None).0
 }
 
-pub(super) fn clicked(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, beside: Option<Beside<'_>>, tables: (&[Clicks], usize, &Page)) -> Option<Found> {
-    work(program, host, inputs, given, beside, Under::default(), Some(tables)).1
+pub(super) fn clicked((program, host): (&Program, &dyn Host), (inputs, given): (&Inputs, &Given), beside: Option<Beside<'_>>, joins: Option<&Joins>, tables: (&[Clicks], usize, &Page)) -> Option<Found> {
+    work(program, host, inputs, given, beside, Under { pins: None, joins }, Some(tables)).1
 }
 
 fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, beside: Option<Beside<'_>>, Under { pins, joins }: Under<'_>, clicks: Option<(&[Clicks], usize, &Page)>) -> (Conditions, Option<Found>) {
@@ -117,7 +117,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
     let copies: Vec<bool> = named.iter().map(|name| inputs.copies.contains_key(name)).collect();
     copied::answer(&mut named, inputs, (&mut fallback, &mut held, &mut domains));
     let theirs = beside.as_ref().map(Beside::beyond).unwrap_or_default();
-    let (places, outside) = held::given(&mut fallback, slots, (program, &theirs), &given.held);
+    let (places, outside) = xxmi_given::given(&mut fallback, slots, (program, &theirs), &given.held);
     let away = (0..extra.len()).filter(|&at| matches!(&extra[at], Cell::Binding(name) if xxmi_program::reset_on_entry(name))).map(|at| slots + index.bindings.len() + at);
     let engine: Vec<usize> = index.bindings.iter().enumerate().filter(|(_, name)| xxmi_program::reset_on_entry(name)).map(|(at, _)| slots + at).chain(away).collect();
     let pictured = pictured::cells(program, slots, beside.as_ref());
@@ -132,7 +132,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
     let atom_sets = crate::filters::entry_sets(program, host, pins);
     let pools = xxmi_host::pools::Pools::of(program, host);
     let scratch = named.iter().enumerate().map(|(cell, name)| inputs.scratch.contains(name) && !held[cell] && !resting[cell] && !copies[cell]).collect();
-    let memo = Memo::new(named).reaching(super::closed::reach(inputs));
+    let memo = Memo::new(named).reaching(inputs.reach());
     let memo = match joins {
         Some(joins) => memo.beside(joins),
         None => memo,
@@ -153,6 +153,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
         scratch,
         ahead: Vec::new(),
         given_up: vec![false; total],
+        counted: None,
         rests: live::Rests::default(),
         takes_written: inputs.takes_written,
         met_written: false,
@@ -205,7 +206,8 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
     // the ones kept rather than frames run again to record them.
     let mut recent: Vec<(FxMap<usize, When>, Vec<bool>)> = Vec::new();
     let mut length = None;
-    for round in 0..2 * FRAMES {
+    let mut round = 0;
+    while round < 2 * FRAMES {
         if round == FRAMES && !machine.widen(&history[history.len().saturating_sub(2)]) {
             break;
         }
@@ -226,6 +228,10 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
             }
             None => {
                 history.push(machine.values.clone());
+                round += 1;
+                if round < FRAMES {
+                    round += machine.pass_over(&history, FRAMES - round);
+                }
                 if history.len() > CYCLE {
                     history.remove(0);
                 }
@@ -297,8 +303,8 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
     }
     let rested = if machine.rested.is_empty() { &history } else { &machine.rested };
     let frames = length.map(|n| &rested[rested.len() - n..]);
-    let rest = super::exported::exported(program, frames, (&machine.held, machine.memo.names()), inputs);
-    let held = held::rest(&places, &outside, slots, frames);
+    let rest = xxmi_given::exported(program, frames, (&machine.held, machine.memo.names()), inputs);
+    let held = xxmi_given::rest(&places, &outside, slots, frames);
     let holds = given.held.iter().map(|(name, holds)| (name.clone(), holds.clone())).chain(held.clone()).collect();
     let given_up = machine.given_up();
     let (shots, away, merged_away) = shots::apart(machine.shots);
@@ -355,6 +361,7 @@ struct Machine<'a> {
     scratch: Vec<bool>,
     ahead: Vec<live::Ahead<'a>>,
     given_up: Vec<bool>,
+    counted: Option<xxmi_fate::Counted>,
     rests: live::Rests,
     takes_written: bool,
     met_written: bool,
@@ -410,39 +417,6 @@ enum Phase {
 type Arms = [(Option<Expr>, Vec<Stmt>)];
 
 impl<'a> Machine<'a> {
-    fn frame(&mut self, sections: &[(usize, bool)]) {
-        let root = Path::root();
-        self.presents_away(&root);
-        for &(at, certain) in sections {
-            self.row = self.program.index.entries[at].unwrap_or(0);
-            self.parted = self.program.sections[at].range().is_some();
-            self.atom_set = crate::set_of(self.program, at, self.atom_sets.len());
-            self.enter();
-            self.forget_watched();
-            self.journal.clear();
-            self.flags.begin();
-            self.watching.window.end();
-            self.entered(at, &root);
-            self.followed(at, &root);
-            self.flags.end(&mut self.values);
-            if !certain {
-                let mut written = self.undo(0);
-                for (slot, after) in written.drain(..) {
-                    // A resource is written by whichever of these the game does draw, and keeps what it was given: a
-                    // callback on a compute pass is exactly such a section, and it is what fills a shape-keyed buffer.
-                    if self.binding(slot as usize).is_some() {
-                        self.values[slot as usize] = after;
-                        continue;
-                    }
-                    let before = self.values[slot as usize].clone();
-                    let kept = self.copies[slot as usize] || self.resolved(slot, &before) == self.resolved(slot, &after);
-                    self.values[slot as usize] = if kept { before } else { Some(unknown()) };
-                }
-                self.spare.push(written);
-            }
-        }
-    }
-
     fn exec(&mut self, body: &'a [Stmt], phase: Phase, path: &Path, depth: usize) {
         self.ahead.push(live::Ahead::Lines { q: self.at, body, next: 0, post: phase == Phase::Post });
         self.lines(body, phase, path, depth);
@@ -503,15 +477,6 @@ impl<'a> Machine<'a> {
                 Stmt::Bind { to, from, unless_null, .. } => self.bind(*to, from, *unless_null),
             }
         }
-    }
-
-    /// Every slot the game binds back to what the game bound, as the loader finds them on entering an override.
-    fn enter(&mut self) {
-        for &slot in &self.engine.all {
-            self.values[slot] = None;
-        }
-        self.forks.clear();
-        self.picture_entered();
     }
 
     fn resolved(&self, slot: u32, value: &Option<Sym>) -> Sym {

@@ -76,6 +76,12 @@ impl Values {
         self.inside[self.cuts.partition_point(|&c| c <= i64::from(value))]
     }
 
+    pub(super) fn meet(&self, from: Option<i64>, to: Option<i64>) -> bool {
+        let first = from.map_or(0, |from| self.cuts.partition_point(|&cut| cut <= from));
+        let last = to.map_or(self.cuts.len(), |to| self.cuts.partition_point(|&cut| cut < to));
+        self.inside[first..=last].contains(&true)
+    }
+
     /// Whether the set holds no integer.
     pub fn is_empty(&self) -> bool {
         self.inside == [false]

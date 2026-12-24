@@ -18,6 +18,8 @@ xxmi-program = { workspace = true }
 xxmi-bound = { workspace = true }
 # What its lines read before they write it.
 xxmi-fate = { workspace = true }
+# What a run is given and what it leaves the others: its inputs re-exported.
+xxmi-given = { workspace = true }
 # What the framework a mod is loaded by says of itself, which a scene asks: re-exported, so a caller names it here.
 xxmi-framework-table = { workspace = true }
 # What the world outside the ini states to a run, and the scene a mod is run in: re-exported.

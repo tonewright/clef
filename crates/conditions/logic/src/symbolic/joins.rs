@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! What runs over inputs of the same names join, each join worked out once for all of them and held once.
+//! What runs over inputs of the same names join, each join worked out once for all of them, side by side or one after
+//! another, and held once.
 
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
@@ -11,7 +12,7 @@ use super::Sym;
 
 pub(super) type Join = (Sym, Sym, Sym, bool);
 
-/// The joins of runs working side by side, each by what it joined: [`super::Memo::beside`].
+/// The joins of many runs, each by what it joined, as long as this is held: [`super::Memo::beside`].
 #[derive(Default)]
 pub struct Joins(Mutex<Vec<(Vec<String>, Arc<Made>)>>);
 

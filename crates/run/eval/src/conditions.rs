@@ -10,15 +10,14 @@
 //! for a line that runs, so a table of flags set under thirty arms costs its
 //! values and no conditions.
 
-mod closed;
 pub use xxmi_menu::{rows, Button, Clicks, Icon, Menu, Press, Row, Stands};
 pub use machine::cursor_axis;
 mod composes;
 mod computes;
 pub use computes::{Away, Computed};
-mod exported;
 mod held;
-pub(crate) use exported::ITSELF;
+pub(crate) use xxmi_given::{Given, ITSELF};
+pub use xxmi_given::{Holds, Inputs};
 mod known;
 pub use known::Merged;
 mod machine;
@@ -56,70 +55,9 @@ use xxmi_syntax::{Register, Stage};
 
 type When = Diagram<bool>;
 
-/// What a resource holds, by the name each resource goes by across the load set.
-pub type Holds = Diagram<String>;
-
-#[derive(Default, Clone, PartialEq)]
-pub(crate) struct Given {
-    pub(crate) variables: FxMap<String, Sym>,
-    pub(crate) held: FxMap<String, Holds>,
-    pub(crate) starts: FxMap<String, f64>,
-}
-
 const HOME: u32 = u32::MAX;
 const STATE: u32 = u32::MAX - 1;
 const EARLIER: u32 = u32::MAX - 2;
-
-/// The variables somebody moves, and what each can hold.
-#[derive(Debug, Default, Clone, PartialEq)]
-pub struct Inputs {
-    /// Each variable somebody moves, and the values it is known to hold.
-    pub values: FxMap<String, Vec<f64>>,
-    /// The variables whose [`Self::values`] are all they ever hold: an arm no state of them reaches is never run.
-    pub closed: FxSet<String>,
-    /// Detected and not kept: what is on screen this frame, which a key's `condition` asks and nobody chooses.
-    pub watching: FxSet<String>,
-    /// The variables the loader's own registry holds, which no ini decides.
-    pub hosted: FxSet<String>,
-    /// Counters, an animation's clock, and menu choices nothing drawn needs: a run at rest takes none of their steps,
-    /// only a number written to one, and a frame worked out from `time` as it is at 0.
-    pub resting: FxSet<String>,
-    /// Set by the frame to two numbers or more, under what the frame moves and by no switch: the loader reads it in
-    /// play, so a key's guard leaves it unjudged where it rests at one number.
-    pub framed: FxSet<String>,
-    /// Each copy, by the variable it copies: a copy of a switch is read as that switch; another stands in for what it
-    /// copies, held as one except after a run that surely makes it.
-    pub copies: FxMap<String, String>,
-    /// Variables no line reads before writing them, which a run joins only where a line still to come reads them.
-    pub scratch: FxSet<String>,
-    /// Variables no line of the mod reads: a write of one changes nothing it draws.
-    pub unread: FxSet<String>,
-    /// Variables of another mod whose namespace an ini read beside declares: none takes what that ini works out for it.
-    pub theirs: FxSet<String>,
-    /// A resource bound under a test only partly of game state holds what the way that writes it gave it, as under one
-    /// wholly of it: where a draw that test leaves unknown is read again.
-    pub takes_written: bool,
-}
-
-impl Inputs {
-    pub(crate) fn only(&self, names: &FxSet<&str>) -> Self {
-        let copies: FxMap<String, String> = self.copies.iter().filter(|(name, _)| names.contains(name.as_str())).map(|(name, of)| (name.clone(), of.clone())).collect();
-        let names: FxSet<&str> = names.iter().copied().chain(copies.values().map(String::as_str)).collect();
-        let kept = |set: &FxSet<String>| set.iter().filter(|name| names.contains(name.as_str())).cloned().collect();
-        let values = self.values.iter().filter(|(name, _)| names.contains(name.as_str())).map(|(name, values)| (name.clone(), values.clone())).collect();
-        let (watching, hosted, resting, framed) = (kept(&self.watching), kept(&self.hosted), kept(&self.resting), kept(&self.framed));
-        let (scratch, unread, theirs, closed) = (kept(&self.scratch), kept(&self.unread), kept(&self.theirs), kept(&self.closed));
-        Self { values, closed, watching, hosted, resting, framed, copies, scratch, unread, theirs, takes_written: self.takes_written }
-    }
-
-    pub(crate) fn switch(&self, name: &str) -> Option<&Vec<f64>> {
-        self.values.get(name).filter(|_| !self.hosted.contains(name))
-    }
-
-    pub(crate) fn switch_copied(&self, name: &str) -> Option<&String> {
-        self.copies.get(name).filter(|source| self.switch(source).is_some())
-    }
-}
 
 /// What each line of a program ran under at rest.
 #[derive(Debug, Clone)]
@@ -384,19 +322,22 @@ impl Conditions {
     /// [`Self::runs`] for a draw in a list another ini of the load set holds, by that ini and the draw's line in it,
     /// reached from the `run` on `line`.
     pub fn runs_beside(&self, entry: Option<usize>, line: usize, beside: Option<(usize, usize)>) -> Vec<Run<'_>> {
-        let (Some(row), Some(id)) = (entry, self.id(line)) else { return Vec::new() };
-        let (program, theirs) = beside.map_or((HOME, HOME), |(program, theirs)| (program as u32, theirs as u32));
-        let Some(shots) = self.shots.get(&(row * self.index.statements + id, program, theirs)) else { return Vec::new() };
         let mut out: Vec<Run<'_>> = Vec::new();
-        self.ways(shots, &mut out);
+        self.ways(self.shots_beside(entry, line, beside).unwrap_or_default(), &mut out);
         out
+    }
+
+    fn shots_beside(&self, entry: Option<usize>, line: usize, beside: Option<(usize, usize)>) -> Option<&[Shot]> {
+        let (row, id) = (entry?, self.id(line)?);
+        let (program, theirs) = beside.map_or((HOME, HOME), |(program, theirs)| (program as u32, theirs as u32));
+        self.shots.get(&(row * self.index.statements + id, program, theirs)).map(Vec::as_slice)
     }
 
     /// What `line` of another program ran under where `line` of this one ran its list, joined over every way it took.
     pub fn within_beside(&self, entry: Option<usize>, line: usize, beside: (usize, usize)) -> Option<Condition> {
-        let mut runs = self.runs_beside(entry, line, Some(beside)).into_iter();
-        let first = runs.next()?.when.into_owned();
-        Some(Condition::of(&runs.fold(first, |all, run| all.or(&run.when))))
+        let mut ways = self.shots_beside(entry, line, Some(beside))?.iter().map(|(when, _)| when).filter(|when| !when.is_never());
+        let first = ways.next()?.clone();
+        Some(Condition::of(&ways.fold(first, |all, when| all.or(when))))
     }
 
     fn known_as<'s>(&'s self, want: impl Fn(crate::Known) -> bool + 's) -> impl Iterator<Item = (usize, crate::Known, bool)> + 's {
@@ -611,8 +552,8 @@ pub(crate) fn conditions_given(programs: &[&Program], hosts: &[&dyn Host], reach
     pass::run(programs, hosts, reach, at, given, joins)
 }
 
-pub(crate) fn clicks_given(programs: &[&Program], hosts: &[&dyn Host], reach: &[crate::Reach], at: usize, inputs: &Inputs, given: &Given, tables: &[Clicks]) -> Menu {
-    let mut menu = xxmi_menu::paged(&|page| machine::clicked(programs[at], hosts[at], inputs, given, machine::Beside::of(programs, hosts, reach, at, None), (tables, at, page)));
+pub(crate) fn clicks_given((programs, hosts, reach): (&[&Program], &[&dyn Host], &[crate::Reach]), at: usize, (inputs, given): (&Inputs, &Given), tables: &[Clicks], joins: Option<&Joins>) -> Menu {
+    let mut menu = xxmi_menu::paged(&|page| machine::clicked((programs[at], hosts[at]), (inputs, given), machine::Beside::of(programs, hosts, reach, at, None), joins, (tables, at, page)));
     if !menu.over {
         menu.waits = tables.get(at).into_iter().flat_map(|table| &table.waits).map(|&slot| programs[at].index.names[slot].clone()).collect();
     }

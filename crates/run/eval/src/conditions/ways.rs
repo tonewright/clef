@@ -32,7 +32,7 @@ pub fn whole(n: Option<f64>) -> Option<u32> {
 
 type Cased = (When, Vec<(u32, Sym)>);
 
-type Cases = Option<Arc<(Vec<Diagram<bool>>, Vec<Vec<Leaf>>)>>;
+type Cases = Arc<(Vec<Diagram<bool>>, Vec<Vec<Leaf>>)>;
 
 #[derive(Debug, Default, Clone)]
 pub(super) struct Expanded(Arc<Mutex<FxMap<Cased, Cases>>>);
@@ -122,14 +122,14 @@ impl Conditions {
         let key = (path.clone(), bound.iter().filter(|(slot, _)| cased(*slot)).cloned().collect::<Vec<_>>());
         let had = self.expanded.held().get(&key).cloned();
         let cases = match had {
-            Some(Some(made)) => made,
-            seen => {
+            Some(made) => made,
+            None => {
                 let parts: Vec<&Sym> = key.1.iter().map(|(_, value)| value).collect();
                 let (which, tuples) = path.cases(&parts);
                 let mut whens = vec![Diagram::never(); tuples.len()];
                 which.regions().into_iter().for_each(|(way, when)| way.iter().for_each(|&id| whens[id as usize] = when.clone()));
                 let made = Arc::new((whens, tuples));
-                self.expanded.held().insert(key, seen.map(|_| Arc::clone(&made)));
+                self.expanded.held().insert(key, Arc::clone(&made));
                 made
             }
         };

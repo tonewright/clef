@@ -22,5 +22,9 @@ cargo run --release -p clef-digest -- <mod folder>...
 
 Times are the machine's as it was: run the two builds in turn, more than once, with nothing else busy, and compare those.
 
+While working, build both with `--profile profiling` instead (`target/profiling`): it answers the same, runs near the
+release build's speed, and builds a one-line change in seconds. A number that is written down comes from the release
+build. The same build with `CARGO_PROFILE_PROFILING_DEBUG=limited` is the one to profile.
+
 A line of `clef-digest` is not what an import
 of the mod costs, only what its inis cost to read.

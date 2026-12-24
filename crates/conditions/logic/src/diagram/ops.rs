@@ -8,7 +8,7 @@ use fx_hash::FxMap;
 use smallvec::SmallVec;
 
 use super::build::{emptied, zip, Builder};
-use super::{Diagram, Src, Var, View};
+use super::{folded, Diagram, Src, Var, View};
 
 type Spare<K> = RefCell<Vec<FxMap<K, u32>>>;
 type Pool<K> = std::thread::LocalKey<Spare<K>>;
@@ -88,6 +88,31 @@ pub(super) fn map<T, U: Clone + Eq + Hash>(d: &Diagram<T>, f: &impl Fn(&T) -> U)
         made.push(kid);
     }
     out.finish(made[d.root() as usize])
+}
+
+pub(super) fn renamed<T: Clone + Eq + Hash>(d: &Diagram<T>, rename: &impl Fn(&str) -> String) -> Option<Diagram<T>> {
+    let mut names: Vec<Var> = d.sets().iter().map(|set| set.var).collect();
+    names.sort_unstable();
+    names.dedup();
+    let new: Vec<String> = names.iter().map(|var| rename(var.0)).collect();
+    if !new.is_sorted_by(|a, b| a < b) || new.iter().any(|name| name.bytes().any(|b| b.is_ascii_uppercase())) {
+        return None;
+    }
+    let new: Vec<Var> = new.iter().map(|name| folded(name)).collect();
+    let src = d.src();
+    let mut out = Builder::new();
+    let mut made: Vec<u32> = Vec::with_capacity(src.len() as usize);
+    for at in 0..src.len() {
+        let kid = match src.node(at) {
+            View::Leaf(leaf) => out.leaf(leaf.clone()),
+            View::Test { var, cuts, kids } => {
+                let kids: SmallVec<[u32; 8]> = kids.iter().map(|&k| made[k as usize]).collect();
+                out.test(new[names.binary_search(&var).expect("a variable it tests")], cuts, &kids)
+            }
+        };
+        made.push(kid);
+    }
+    Some(out.finish(made[d.root() as usize]))
 }
 
 pub(super) fn regions<T>(d: &Diagram<T>) -> Vec<(&T, Diagram<bool>)> {

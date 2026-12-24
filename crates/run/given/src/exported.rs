@@ -4,14 +4,16 @@
 use fx_hash::FxMap;
 use xxmi_logic::symbolic::{num, unknown, Leaf, Sym};
 use xxmi_logic::{Compare, Diagram};
+use xxmi_program::Program;
 
-use crate::Program;
 use super::Inputs;
 
 // A value is spelled over the inputs' names before it is joined, so it holds no input by slot and this one is free.
-pub(crate) const ITSELF: Leaf = Leaf::Input(u32::MAX);
+/// What a value reads as where it is no other than the variable's own.
+pub const ITSELF: Leaf = Leaf::Input(u32::MAX);
 
-pub(super) fn exported(program: &Program, frames: Option<&[Vec<Option<Sym>>]>, (held, cells): (&[bool], &[String]), inputs: &Inputs) -> FxMap<String, Sym> {
+/// What each variable of `program` the others may read holds over the `frames` it rests in, over the inputs' names.
+pub fn exported(program: &Program, frames: Option<&[Vec<Option<Sym>>]>, (held, cells): (&[bool], &[String]), inputs: &Inputs) -> FxMap<String, Sym> {
     let mut out = FxMap::default();
     let Some(frames) = frames else { return out };
     let names = &program.index.names;

@@ -119,12 +119,10 @@ impl Composing {
 
     fn agreed<'t>(&self, later: &Taken, first: impl Iterator<Item = &'t Taken>) -> bool {
         let (mut met, mut agreed) = (When::never(), When::never());
-        for had in first {
+        for had in first.filter(|had| had.shot.0.meets(&later.shot.0)) {
             let both = had.shot.0.and(&later.shot.0);
-            if !both.is_never() {
-                agreed = agreed.or(&both.and(&self.alike(&had.shot.1, &later.shot.1)));
-                met = met.or(&both);
-            }
+            agreed = agreed.or(&both.and(&self.alike(&had.shot.1, &later.shot.1)));
+            met = met.or(&both);
         }
         met.and(&agreed.not()).is_never()
     }

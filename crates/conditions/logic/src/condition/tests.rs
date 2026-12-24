@@ -200,6 +200,9 @@ fn a_condition_held_by_its_meaning_is_renamed_by_it_never_spelled_value_by_value
     assert_eq!(renamed.meaning(), &woven("ns."));
     assert_eq!(serde_json::to_value(&renamed).unwrap()["clauses"].as_array().unwrap().len(), 1);
     assert_eq!(renamed.variables(), ["ns.finish", "ns.hat", "ns.weave"]);
+    let swapped = |name: &str| String::from(if name == "a" { "b" } else { "a" });
+    let turned = Condition::of(eq("a", 1).and(&eq("b", 2)).meaning()).renamed(swapped);
+    assert_eq!(turned.meaning(), eq("b", 1).and(&eq("a", 2)).meaning(), "names standing in another order");
 }
 
 #[test]

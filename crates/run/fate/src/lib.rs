@@ -11,6 +11,11 @@ use fx_hash::FxMap;
 use xxmi_program::{Program, Stmt};
 use xxmi_logic::expr::{self, Expr};
 
+mod counted;
+#[cfg(test)]
+mod counted_tests;
+pub use counted::Counted;
+
 /// The inis of a load set a walk follows a `run` across, and the id each names a slot by.
 pub trait Linked {
     /// Ini `q`.

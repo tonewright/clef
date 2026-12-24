@@ -8,7 +8,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeMap, BinaryHeap, HashMap};
 use std::hash::{Hash, Hasher};
 
-use xxmi_logic::Condition;
+use xxmi_logic::{Condition, Together};
 
 /// The objects in the order they draw: `parts` holds each object's part, `reached` every sighting of one in the
 /// order the walk reaches it, with the condition it is drawn under. An object goes before another of its part wherever one frame
@@ -34,6 +34,7 @@ pub fn ordered(parts: &[u32], reached: &[(usize, Condition)]) -> Vec<usize> {
             at += 1;
             first[sighting] == at - 1 || last[sighting] == at - 1
         });
+        let together = Together::of(conditions.iter().map(|when| when.meaning()).collect());
         let mut met: Vec<Vec<Option<bool>>> = (1..=conditions.len()).map(|ids| vec![None; ids]).collect();
         let mut by_object: Vec<usize> = (0..seen.len()).collect();
         by_object.sort_by_key(|&i| seen[i].0);
@@ -44,7 +45,7 @@ pub fn ordered(parts: &[u32], reached: &[(usize, Condition)]) -> Vec<usize> {
                     continue;
                 }
                 let (low, high) = (a.min(b), a.max(b));
-                if *met[high][low].get_or_insert_with(|| conditions[low].meets(conditions[high])) {
+                if *met[high][low].get_or_insert_with(|| together.meet(low, high)) {
                     after[from].push(to);
                     placed[to] = from;
                 }

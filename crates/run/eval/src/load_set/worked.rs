@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::hash::{Hash, Hasher};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use fx_hash::{Fx, FxMap, FxSet};
 
 use super::super::symbolic::Joins;
-use super::super::conditions::{away, conditions_given, Conditions, Given, Inputs};
+use super::super::conditions::{away, clicks_given, conditions_given, Clicks, Conditions, Given, Inputs, Menu};
+use super::Set;
 use crate::Reach;
 use super::super::{Framework, Host, Program};
 use xxmi_host::Asked;
@@ -31,7 +32,7 @@ struct Reached {
     reach: Vec<Reach>,
     home: usize,
     worked: Vec<Arc<Run>>,
-    joins: Weak<Joins>,
+    joins: Arc<Joins>,
 }
 
 struct Run {
@@ -39,6 +40,7 @@ struct Run {
     inputs: Inputs,
     given: Given,
     found: OnceLock<Conditions>,
+    menus: Mutex<Vec<(Vec<Clicks>, Menu)>>,
 }
 
 /// A load set's programs as [`Worked`] knows them, and what each asks of the game in it.
@@ -85,58 +87,92 @@ impl Worked {
         Known(programs.iter().map(|program| (id(program), OnceLock::new())).collect())
     }
 
-    pub(super) fn conditions(&self, framework: &Framework, (programs, hosts, reach): (&[&Program], &[&dyn Host], &[Reach]), (known, at): (&Known, usize), inputs: &Inputs, given: &Given) -> Conditions {
+    pub(super) fn conditions(&self, framework: &Framework, set: Set<'_>, known: (&Known, usize), inputs: &Inputs, given: &Given) -> Conditions {
+        let ((programs, hosts, reach), at) = (set, known.1);
         let Some(kept) = &self.0 else { return conditions_given(programs, hosts, reach, at, (inputs, given), None) };
-        let away = away(reach, at);
-        let near: Vec<usize> = (0..programs.len()).filter(|&q| q == at || away[q]).collect();
-        let local = |q: usize| near.binary_search(&q).expect("what a program reaches is near it");
-        let mine: Vec<&Program> = near.iter().map(|&q| programs[q]).collect();
-        let hosts: Vec<&dyn Host> = near.iter().map(|&q| hosts[q]).collect();
-        let reach: Vec<Reach> = near.iter().map(|&q| reach[q].within(local)).collect();
-        let names: FxSet<&str> = mine.iter().flat_map(|program| program.index.names.iter().map(String::as_str)).chain([""]).collect();
-        let (home, inputs) = (local(at), inputs.only(&names));
-        let asked = known.0[at].1.get_or_init(|| Arc::new(Asked::of(&mine, &hosts, home)));
-        let framework = std::ptr::from_ref(framework) as usize;
-        let ids: Vec<usize> = near.iter().map(|&q| known.0[q].0).collect();
-        let mut hasher = Fx::default();
-        (framework, home, &ids).hash(&mut hasher);
-        let digest = hasher.finish();
-        let mut past = 0;
-        loop {
-            let (run, joins) = {
-                let mut kept = held(kept);
-                let all = kept.reached.entry(digest).or_default();
-                let of = all.iter().position(|had| (had.framework, had.home, &had.programs, &had.reach) == (framework, home, &ids, &reach)).unwrap_or_else(|| {
-                    all.push(Reached { framework, programs: ids.clone(), reach: reach.clone(), home, worked: Vec::new(), joins: Weak::new() });
-                    all.len() - 1
-                });
-                let Reached { worked, joins, .. } = &mut all[of];
-                let same = |run: &Run| (Arc::ptr_eq(&run.asked, asked) || run.asked == *asked) && run.inputs == inputs && run.given == *given;
-                let at = (past..worked.len()).find(|&at| same(&worked[at])).unwrap_or(worked.len());
-                if at == worked.len() {
-                    worked.push(Arc::new(Run { asked: Arc::clone(asked), inputs: inputs.clone(), given: given.clone(), found: OnceLock::new() }));
-                }
-                past = at + 1;
-                let shared = joins.upgrade().unwrap_or_default();
-                *joins = Arc::downgrade(&shared);
-                (Arc::clone(&worked[at]), shared)
-            };
-            let found = run.found.get().unwrap_or_else(|| {
-                // A thread waiting on another's run gives its hand back, or the run has none to share its work with.
-                let mut resting = Some(side_by_side::resting());
-                run.found.get_or_init(|| {
-                    resting.take();
-                    conditions_given(&mine, &hosts, &reach, home, (&inputs, given), Some(&joins))
-                })
+        let near = Near::of(set, at);
+        run(kept, framework, &near, known, (&near.inputs(inputs), given)).0.found.get().expect("a run worked out").clone().renumbered(&near.at)
+    }
+
+    pub(super) fn clicks(&self, framework: &Framework, set: Set<'_>, known: (&Known, usize), (inputs, given): (&Inputs, &Given), tables: &[Clicks]) -> Menu {
+        let ((programs, hosts, reach), at) = (set, known.1);
+        let Some(kept) = &self.0 else { return clicks_given((programs, hosts, reach), at, (inputs, given), tables, None) };
+        let near = Near::of(set, at);
+        let (inputs, tables) = (near.inputs(inputs), near.at.iter().map(|&q| tables[q].clone()).collect::<Vec<_>>());
+        let (run, joins) = run(kept, framework, &near, known, (&inputs, given));
+        let had = |run: &Run| held(&run.menus).iter().find(|(had, _)| *had == tables).map(|(_, menu)| menu.clone());
+        had(&run).unwrap_or_else(|| {
+            let menu = clicks_given((&near.programs, &near.hosts, &near.reach), near.home, (&inputs, given), &tables, Some(&joins));
+            held(&run.menus).push((tables, menu.clone()));
+            menu
+        })
+    }
+}
+
+/// A program and those it reaches, all its run can read.
+struct Near<'a> {
+    at: Vec<usize>,
+    home: usize,
+    programs: Vec<&'a Program>,
+    hosts: Vec<&'a dyn Host>,
+    reach: Vec<Reach>,
+}
+
+impl<'a> Near<'a> {
+    fn of((programs, hosts, reach): Set<'a>, home: usize) -> Self {
+        let away = away(reach, home);
+        let at: Vec<usize> = (0..programs.len()).filter(|&q| q == home || away[q]).collect();
+        let local = |q: usize| at.binary_search(&q).expect("what a program reaches is near it");
+        Self { home: local(home), programs: at.iter().map(|&q| programs[q]).collect(), hosts: at.iter().map(|&q| hosts[q]).collect(), reach: at.iter().map(|&q| reach[q].within(local)).collect(), at }
+    }
+
+    fn inputs(&self, inputs: &Inputs) -> Inputs {
+        let names: FxSet<&str> = self.programs.iter().flat_map(|program| program.index.names.iter().map(String::as_str)).chain([""]).collect();
+        inputs.only(&names)
+    }
+}
+
+fn run(kept: &Mutex<Kept>, framework: &Framework, near: &Near<'_>, (known, at): (&Known, usize), (inputs, given): (&Inputs, &Given)) -> (Arc<Run>, Arc<Joins>) {
+    let Near { home, programs, hosts, reach, .. } = near;
+    let asked = known.0[at].1.get_or_init(|| Arc::new(Asked::of(programs, hosts, *home)));
+    let framework = std::ptr::from_ref(framework) as usize;
+    let ids: Vec<usize> = near.at.iter().map(|&q| known.0[q].0).collect();
+    let mut hasher = Fx::default();
+    (framework, home, &ids).hash(&mut hasher);
+    let digest = hasher.finish();
+    let mut past = 0;
+    loop {
+        let (run, joins) = {
+            let mut kept = held(kept);
+            let all = kept.reached.entry(digest).or_default();
+            let of = all.iter().position(|had| (had.framework, had.home, &had.programs, &had.reach) == (framework, *home, &ids, reach)).unwrap_or_else(|| {
+                all.push(Reached { framework, programs: ids.clone(), reach: reach.clone(), home: *home, worked: Vec::new(), joins: Arc::default() });
+                all.len() - 1
             });
-            if found.binds.iter().all(|&(range, register, binds)| programs[at].game_binds(range, register) == binds) {
-                return found.clone().renumbered(&near);
+            let Reached { worked, joins, .. } = &mut all[of];
+            let same = |run: &Run| (Arc::ptr_eq(&run.asked, asked) || run.asked == *asked) && run.inputs == *inputs && run.given == *given;
+            let at = (past..worked.len()).find(|&at| same(&worked[at])).unwrap_or(worked.len());
+            if at == worked.len() {
+                worked.push(Arc::new(Run { asked: Arc::clone(asked), inputs: inputs.clone(), given: given.clone(), found: OnceLock::new(), menus: Mutex::default() }));
             }
+            past = at + 1;
+            (Arc::clone(&worked[at]), Arc::clone(joins))
+        };
+        let found = run.found.get().unwrap_or_else(|| {
+            // A thread waiting on another's run gives its hand back, or the run has none to share its work with.
+            let mut resting = Some(side_by_side::resting());
+            run.found.get_or_init(|| {
+                resting.take();
+                conditions_given(programs, hosts, reach, *home, (inputs, given), Some(&joins))
+            })
+        });
+        if found.binds.iter().all(|&(range, register, binds)| programs[*home].game_binds(range, register) == binds) {
+            return (run, joins);
         }
     }
 }
 
-fn held(kept: &Mutex<Kept>) -> MutexGuard<'_, Kept> {
+fn held<T>(kept: &Mutex<T>) -> MutexGuard<'_, T> {
     kept.lock().expect("a mod's worked conditions")
 }
 

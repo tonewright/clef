@@ -8,10 +8,10 @@ use std::hash::{Hash, Hasher};
 use super::*;
 use crate::{Condition, Term};
 
-const VARIABLES: [&str; 4] = ["a", "b", "c", "d"];
+pub(super) const VARIABLES: [&str; 4] = ["a", "b", "c", "d"];
 const COMPARES: [Compare; 6] = [Compare::Eq, Compare::Ne, Compare::Lt, Compare::Le, Compare::Gt, Compare::Ge];
 
-struct Random(u64);
+pub(super) struct Random(pub(super) u64);
 
 impl Random {
     fn next(&mut self) -> u64 {
@@ -25,11 +25,11 @@ impl Random {
         (self.next() % n as u64) as usize
     }
 
-    fn value(&mut self) -> i32 {
+    pub(super) fn value(&mut self) -> i32 {
         self.below(6) as i32 - 2
     }
 
-    fn condition(&mut self) -> Condition {
+    pub(super) fn condition(&mut self) -> Condition {
         let clauses = (0..1 + self.below(3))
             .map(|_| {
                 (0..1 + self.below(3))
@@ -62,7 +62,7 @@ fn hashed<T: Hash>(value: &T) -> u64 {
     h.finish()
 }
 
-fn eq(var: &str, value: i32) -> Diagram<bool> {
+pub(super) fn eq(var: &str, value: i32) -> Diagram<bool> {
     Diagram::compare(var, Compare::Eq, value)
 }
 

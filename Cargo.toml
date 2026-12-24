@@ -41,6 +41,7 @@ xxmi-eval = { path = "crates/run/eval" }
 xxmi-expr = { path = "crates/conditions/expr" }
 xxmi-facts = { path = "crates/program/facts" }
 xxmi-fate = { path = "crates/run/fate" }
+xxmi-given = { path = "crates/run/given" }
 xxmi-framework-table = { path = "crates/program/framework-table" }
 xxmi-frameworks = { path = "crates/frameworks/xxmi-frameworks" }
 xxmi-gathered = { path = "crates/door/gathered" }
@@ -75,9 +76,10 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 
-# The release build with its symbols, for a sampling profiler.
+# A build to time a change with and to profile: near the release build's speed, and rebuilt in seconds.
 [profile.profiling]
 inherits = "release"
 debug = "line-tables-only"
 lto = false
-codegen-units = 16
+codegen-units = 64
+incremental = true

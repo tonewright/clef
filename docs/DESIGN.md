@@ -1,7 +1,7 @@
 # Clef
 
-**Status:** partly built, 2026-12-24. Steps 1 to 3 of [the steps](#steps) are built. What Clef is, the interface it is
-moving to, how its answers are kept, held right and made fast.
+**Status:** partly built, 2026-12-24. Steps 1 to 3 of [the steps](#steps) are built and 5 is begun. What Clef is, the
+interface it is moving to, how its answers are kept, held right and made fast.
 
 ## Today
 
@@ -67,6 +67,18 @@ with, behind the one door below, and two things about them are wrong:
 
 Each is measured on the heaviest mods known before and after, and kept only where it pays.
 
+Built:
+
+- **Frames that only count are passed over.** Where two frames in a row do nothing but move counters by the same steps,
+  each past every number a line tests it against, those after them would do it again: the counters are moved on instead,
+  and the last few frames run.
+- **A menu is kept beside its run**, as the conditions are, for the next folder that loads the same ini, and what one
+  run joined the next one finds.
+- **A question is answered without making its answer's diagram**: whether a condition is ever reached, whether two
+  draws ever meet, what a draw ran under over every way to it.
+
+To come:
+
 - **One run for every pipeline.** Which pipeline draws becomes a variable of the run like any switch, so the texture
   tests of all of them are answered in one pass, and each pipeline's draws are read off the one answer.
 - **What opening read is kept.** Each ask parses and links its inis again and builds their programs, though from one
@@ -74,8 +86,8 @@ Each is measured on the heaviest mods known before and after, and kept only wher
 - **One table of nodes a mod.** Every diagram of an open mod shares one table, a node made once, its operations
   remembered in it. Equality is a number compared, and what one draw worked out the next one finds. This is how decision
   diagram libraries are built. Today each diagram owns its nodes and an operation is forgotten as it ends.
-- **A trial starts from what stands.** A menu's choice is tried from the run that found it, as it is today, and only what
-  the choice can reach is run again.
+- **A trial runs what its choice reaches.** One starts from what the first run settled on, and runs every line again.
+  Refusing one from the first run's answer alone was tried and dropped: each rule that kept it right kept a trial.
 
 ## Steps
 

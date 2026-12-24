@@ -3,17 +3,19 @@
 
 use fx_hash::FxMap;
 
-use crate::shared_binding;
-use crate::Program;
-use super::super::super::symbolic::{Leaf, Sym};
-use super::super::Holds;
+use xxmi_logic::symbolic::{Leaf, Sym};
+use xxmi_program::{shared_binding, Program};
+
+use super::Holds;
 
 // An ini declaring no namespace names its resources by its path, so a bare name is no other ini's.
 fn shared(name: &str) -> bool {
     name.starts_with("resource\\")
 }
 
-pub(super) fn given(fallback: &mut [Sym], slots: usize, (program, theirs): (&Program, &[String]), held: &FxMap<String, Holds>) -> (Vec<String>, Vec<String>) {
+/// Lays what `held` says over `fallback`, the bindings' own from `slots` on, each resource a number by its place: the
+/// names of the program's bindings and of `theirs`, and those outside both that one of them holds.
+pub fn given(fallback: &mut [Sym], slots: usize, (program, theirs): (&Program, &[String]), held: &FxMap<String, Holds>) -> (Vec<String>, Vec<String>) {
     let places: Vec<String> = (0..program.index.bindings.len()).map(|at| shared_binding(program, at)).chain(theirs.iter().cloned()).collect();
     let mut outside: Vec<String> = Vec::new();
     let read: Vec<(usize, &Holds)> = places.iter().enumerate().filter(|(_, name)| shared(name)).filter_map(|(at, name)| Some((at, held.get(name)?))).collect();
@@ -36,12 +38,13 @@ pub(super) fn given(fallback: &mut [Sym], slots: usize, (program, theirs): (&Pro
     (places, outside)
 }
 
-pub(super) fn rest(places: &[String], outside: &[String], slots: usize, frames: Option<&[Vec<Option<Sym>>]>) -> FxMap<String, Holds> {
+/// What each resource of the load set holds over the `frames` a program rests in, where it is one thing in all of them.
+pub fn rest(places: &[String], outside: &[String], slots: usize, frames: Option<&[Vec<Option<Sym>>]>) -> FxMap<String, Holds> {
     let mut out = FxMap::default();
     let Some(frames) = frames else { return out };
     let named = |leaf: &Leaf| match *leaf {
         Leaf::Num(n) => {
-            let at = crate::standing(n)?;
+            let at = xxmi_bound::standing(n)?;
             places.get(at).or_else(|| outside.get(at.checked_sub(places.len())?)).filter(|name| shared(name))
         }
         _ => None,

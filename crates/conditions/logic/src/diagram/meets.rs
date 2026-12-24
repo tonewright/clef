@@ -3,9 +3,30 @@
 
 use super::build::zip;
 use super::ops::{first, parted, Seen};
-use super::{Diagram, Src, View};
+use super::{Diagram, Src, Values, View};
 
 impl Diagram<bool> {
+    /// Whether this holds at some state with each variable `held` gives values for at one of them, each apart from the
+    /// rest: found without making the diagram of those states.
+    pub fn holds_within<'v>(&self, held: impl Fn(&str) -> Option<&'v Values>) -> bool {
+        let src = self.src();
+        let mut open: Vec<bool> = Vec::with_capacity(src.len() as usize);
+        for at in 0..src.len() {
+            let here = match src.node(at) {
+                View::Leaf(holds) => *holds,
+                View::Test { var, cuts, kids } => {
+                    let live = |k: usize| open[kids[k] as usize];
+                    match held(var.0) {
+                        None => (0..kids.len()).any(live),
+                        Some(values) => (0..kids.len()).any(|k| live(k) && values.meet(k.checked_sub(1).map(|k| cuts[k]), cuts.get(k).copied())),
+                    }
+                }
+            };
+            open.push(here);
+        }
+        open.last() == Some(&true)
+    }
+
     /// Whether this and `other` hold together at some state, found without making the diagram of both.
     pub fn meets(&self, other: &Self) -> bool {
         struct Run<'a> {

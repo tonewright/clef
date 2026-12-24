@@ -136,7 +136,8 @@ impl Conditions {
         let mut read: BTreeMap<usize, When> = BTreeMap::new();
         let shots = draws.iter().filter_map(|&(entry, line)| self.shots.get(&(entry? * self.index.statements + self.id(line)?, HOME, HOME)));
         for (path, bound) in shots.flatten() {
-            for (slot, value) in bound.iter().filter(|(slot, _)| read_at(*slot)) {
+            let wrote = |slot: u32, leaf: &Leaf| matches!(self.swaps.otherwise(*leaf), Leaf::Num(n) if super::writer(n).is_some_and(|by| !known(slot, by)));
+            for (slot, value) in bound.iter().filter(|(slot, value)| read_at(*slot) && value.leaves().any(|leaf| wrote(*slot, leaf))) {
                 for (leaf, when) in path.apply(value, |on, leaf| on.then_some(*leaf)).regions() {
                     let Some(Leaf::Num(n)) = leaf.map(|leaf| self.swaps.otherwise(leaf)) else { continue };
                     if let Some(by) = super::writer(n).filter(|&by| !known(*slot, by)) {

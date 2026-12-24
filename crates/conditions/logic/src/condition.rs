@@ -183,6 +183,9 @@ impl Condition {
     /// meaning stays held by it, renamed cube by cube of its cover, where no new name has a capital to keep.
     pub fn renamed(&self, rename: impl Fn(&str) -> String) -> Self {
         if self.by_meaning {
+            if let Some(made) = self.meaning().renamed(&rename) {
+                return Self::of(&made);
+            }
             let cubes: Vec<diagram::Cube> = self.meaning().cover(&Diagram::always()).into_iter().map(|cube| cube.into_iter().map(|(variable, set)| (rename(&variable), set)).collect()).collect();
             // A diagram folds a name's case, and a spaced key's folder is matched as written: one with capitals is
             // renamed in its spelling.

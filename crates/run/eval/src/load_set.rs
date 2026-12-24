@@ -5,7 +5,7 @@ use fx_hash::{FxMap, FxSet};
 use xxmi_logic::symbolic::input;
 use xxmi_logic::Diagram;
 
-use super::conditions::{away, clicks_given, Clicks, Conditions, Given, Inputs, Menu, ITSELF};
+use super::conditions::{away, Clicks, Conditions, Given, Inputs, Menu, ITSELF};
 use crate::{declared, shared_binding, shared_variable, Reach};
 use super::{Framework, Host, Program, Scene};
 
@@ -65,7 +65,7 @@ impl Read<'_> {
     /// Each ini's menu, a click read from where this read came to rest: `tables`
     /// are what `xxmi_kinds::clicked` gives, one a program. An ini whose frame reaches no hit test has no button.
     pub fn clicks(&self, tables: &[Clicks]) -> Vec<Menu> {
-        let (framework, programs, inputs, _) = self.from;
+        let (framework, programs, inputs, worked) = self.from;
         if tables.iter().all(Clicks::is_empty) {
             return vec![Menu::default(); programs.len()];
         }
@@ -77,7 +77,7 @@ impl Read<'_> {
             .map(|at| {
                 let away = away(&reach, at);
                 let reached = (0..programs.len()).any(|q| !tables[q].is_empty() && (q == at || away.get(q).copied().unwrap_or(false)));
-                if reached { clicks_given(&all, &hosts, &reach, at, inputs, &self.given[at], tables) } else { Menu::default() }
+                if reached { worked.clicks(framework, (&all, &hosts, &reach), (&self.known, at), (inputs, &self.given[at]), tables) } else { Menu::default() }
             })
             .collect()
     }

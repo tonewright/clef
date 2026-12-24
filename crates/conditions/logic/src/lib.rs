@@ -13,11 +13,12 @@ pub mod diagram;
 pub mod expr;
 pub mod flags;
 pub mod forks;
+pub mod path;
 mod reach;
 mod rows;
 pub mod symbolic;
 
 pub use condition::{Compare, Condition, Term};
-pub use diagram::{Cube, Diagram, Values};
+pub use diagram::{Together, Cube, Diagram, Values};
 pub use reach::Reach;
 pub use rows::{first_holding, first_holding_numbered, Rows};

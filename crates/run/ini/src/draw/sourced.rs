@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::{buffer_of, filling, Bound, Buffer, Condition, DrawCall, DrawSource, Shaded, Skeleton, Slot, Slots, STREAMS};
 use xxmi_eval::{Binding, Conditions, Host, Role, Run};
-use xxmi_logic::diagram::Union;
+use xxmi_logic::Union;
 use xxmi_logic::Diagram;
 use xxmi_remaps::{ids_at, Forwards, Reading, Rewriting};
 use xxmi_syntax::Register;

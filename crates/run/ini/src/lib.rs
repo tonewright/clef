@@ -33,5 +33,5 @@ pub use xxmi_kinds as kinds;
 pub use xxmi_settle as settle;
 pub use xxmi_eval::ToggleKind;
 pub use xxmi_key as key;
-pub use xxmi_logic::diagram::Union;
+pub use xxmi_logic::Union;
 pub use xxmi_logic::{first_holding, first_holding_numbered, Cube, Diagram, Reach, Rows, Values};

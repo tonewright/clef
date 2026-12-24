@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use xxmi_blend::{Blend, Factors, Target};
 use xxmi_eval::{Conditions, Host, Run};
-use xxmi_logic::diagram::Union;
+use xxmi_logic::Union;
 use xxmi_logic::{Condition, Rows};
 use xxmi_syntax::Stage;
 

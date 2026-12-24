@@ -21,7 +21,8 @@ question about the game it rests on; `Silent` is a game nothing is known of, and
 
 ## Build and try it
 
-rustup installs the pinned toolchain. Nothing else is needed.
+rustup installs the pinned toolchain. Cargo fetches [Tacet](https://github.com/tonewright/tacet), so Git needs read access
+to it: `git ls-remote https://github.com/tonewright/tacet HEAD` says whether it has.
 
 ```
 cargo test --locked --workspace

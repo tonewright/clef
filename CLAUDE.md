@@ -20,8 +20,8 @@ dev-dependency may reach down, since a test is not what ships.
 
 | Layer | Holds |
 | :--- | :--- |
-| `base` | what depends on nothing: hashers, checksums, DXGI's formats, names, threads side by side |
-| `conditions` | the loader's expressions; conditions, rows and functions of a mod's switches |
+| `base` | what depends on nothing: digests, checksums, DXGI's formats, names, threads side by side |
+| `conditions` | the loader's expressions, and what they come to in the conditions and diagrams of Tacet |
 | `answers` | what Clef gives back, as plain data |
 | `syntax` | an ini's text, as the loader parses it |
 | `program` | the inis as the statements the loader runs, and the shape of a framework's table |

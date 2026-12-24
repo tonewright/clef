@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use super::one_beside;
 use crate::{Compare, Diagram};
 
 fn is(name: &str, value: i32) -> Diagram<bool> {
@@ -14,7 +15,7 @@ fn picked(first: (&Diagram<bool>, u8), second: (&Diagram<bool>, u8)) -> Diagram<
 #[test]
 fn the_one_other_leaf_is_told_over_every_variable_together_and_none_where_two_give_two() {
     let (x, y) = (is("x", 1), is("y", 2));
-    let beside = |of: &Diagram<u8>| of.one_beside(|name| name != "kept", 2);
+    let beside = |of: &Diagram<u8>| one_beside(of, |name| name != "kept", 2);
     assert_eq!(beside(&picked((&x, 7), (&y, 7))).constant(), Some(&(0, Some(7))));
     assert_eq!(beside(&picked((&x, 7), (&y, 8))).constant(), Some(&(0, None)));
     assert_eq!(beside(&Diagram::leaf(4)).constant(), Some(&(4, None)));

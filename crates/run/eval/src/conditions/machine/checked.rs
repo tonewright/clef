@@ -8,6 +8,7 @@
 use std::sync::Arc;
 
 use fx_hash::FxMap;
+use xxmi_logic::beside::{fixed_where, one_beside};
 use xxmi_logic::{Compare, Diagram};
 use xxmi_program::{identity, is_identity, Range};
 
@@ -138,7 +139,7 @@ pub(super) fn unnamed(program: &Program, ran: &mut FxMap<usize, When>, shots: &m
     for (at, when) in ran.iter_mut().filter(|(_, when)| identified(when)) {
         *when = match index.draws.get(at % statements).copied().unwrap_or(false) {
             true => when.exists(is_identity),
-            false => when.fixed_where(is_identity, 0),
+            false => fixed_where(when, is_identity, 0),
         };
     }
     let mut interned: FxMap<(u32, Vec<Leaf>), u32> = FxMap::default();
@@ -156,7 +157,7 @@ pub(super) fn unnamed(program: &Program, ran: &mut FxMap<usize, When>, shots: &m
             }
             let named = index.bindings.get(*slot as usize).filter(|name| xxmi_syntax::pixel_texture(name).is_some());
             let table = named.and_then(|name| swapped((*slot, value), &identity(name), &mut swaps, &mut interned));
-            (*slot, table.unwrap_or_else(|| value.fixed_where(is_identity, 0)))
+            (*slot, table.unwrap_or_else(|| fixed_where(value, is_identity, 0)))
         };
         *bound = Arc::clone(made.entry(Arc::clone(bound)).or_insert_with(|| bound.iter().map(&mut read).collect()));
     }
@@ -169,9 +170,9 @@ fn swapped((slot, value): (u32, &Sym), own: &str, swaps: &mut Swaps, interned: &
     if others && !value.support().contains(&own) {
         return None;
     }
-    let first = value.fixed_where(is_identity, 0).map(|leaf| vec![*leaf]);
+    let first = fixed_where(value, is_identity, 0).map(|leaf| vec![*leaf]);
     let game = |leaf: &Leaf| matches!(leaf, Leaf::Num(n) if is_game(*n));
-    let value = &if others { value.one_beside(other, swaps.hashes.len() as i32).map(|(none, one)| one.filter(|_| game(none)).unwrap_or(*none)) } else { value.clone() };
+    let value = &if others { one_beside(value, other, swaps.hashes.len() as i32).map(|(none, one)| one.filter(|_| game(none)).unwrap_or(*none)) } else { value.clone() };
     let rows = (1..=swaps.hashes.len() as i32).fold(first, |rows, k| rows.apply(&value.fixed(own, k), |row, leaf| row.iter().copied().chain([*leaf]).collect()));
     let mut cut: FxMap<&Vec<Leaf>, u32> = FxMap::default();
     for row in rows.leaves().filter(|row| row.iter().any(|leaf| *leaf != row[0])) {

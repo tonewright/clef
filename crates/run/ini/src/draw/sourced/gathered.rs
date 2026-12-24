@@ -4,7 +4,7 @@
 //! The ways to one call, gathered run by run: where the runs of each way, of what it wears and of what it draws beside
 //! hold, joined once every run is in.
 
-use xxmi_logic::diagram::Unions;
+use xxmi_logic::Unions;
 
 use super::{DrawSource, Slots, Way, Ways, Worn};
 

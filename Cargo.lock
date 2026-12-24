@@ -102,6 +102,7 @@ version = "0.1.0"
 [[package]]
 name = "fx-hash"
 version = "0.1.0"
+source = "git+https://github.com/tonewright/tacet?rev=97a520fd61277267962131f8bd7b8970ef1773c2#97a520fd61277267962131f8bd7b8970ef1773c2"
 
 [[package]]
 name = "itoa"
@@ -256,6 +257,17 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "tacet"
+version = "0.1.0"
+source = "git+https://github.com/tonewright/tacet?rev=97a520fd61277267962131f8bd7b8970ef1773c2#97a520fd61277267962131f8bd7b8970ef1773c2"
+dependencies = [
+ "fx-hash",
+ "serde",
+ "smallvec",
+ "ts-rs",
 ]
 
 [[package]]
@@ -527,10 +539,7 @@ name = "xxmi-logic"
 version = "0.1.0"
 dependencies = [
  "fx-hash",
- "serde",
- "serde_json",
- "smallvec",
- "ts-rs",
+ "tacet",
  "xxmi-expr",
 ]
 

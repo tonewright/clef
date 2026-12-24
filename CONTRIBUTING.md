@@ -23,6 +23,16 @@ cargo doc --locked --workspace --no-deps
 
 [The workflow](.github/workflows/check.yml) runs them all on Windows and Linux.
 
+## Tacet
+
+Conditions and diagrams are [Tacet](https://github.com/tonewright/tacet)'s, pinned by commit in the root manifest. A
+change there is tried here first through a `[patch]`, as its CONTRIBUTING says, then committed there and its commit
+pinned here for both of its crates; Stave and Overtone move to the same one.
+
+CI reads it through the Tonewright Dependencies GitHub App: the app needs read access to Tacet, and this repository the
+Actions variable `DEPENDENCIES_APP_CLIENT_ID` and the secret `DEPENDENCIES_APP_PRIVATE_KEY`.
+[The step](.github/actions/tacet/action.yml) asks for a token that reads Tacet alone and lasts for that step.
+
 ## Commits
 
 One commit holds one whole change with its tests and docs. Its subject is a Conventional Commit of at most 72

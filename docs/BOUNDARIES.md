@@ -9,7 +9,9 @@ Clef takes text and replies and gives an answer. What needs a file's bytes, a ga
 | Change | Home |
 | :--- | :--- |
 | How the loader parses, orders and runs an ini | Clef, `syntax` to `run` |
-| A condition over a mod's switches, its spelling and its algebra | Clef, `conditions` |
+| A condition over named numbers, its clauses and its algebra | [Tacet](https://github.com/tonewright/tacet), which Stave uses too |
+| What an ini's expressions come to in those conditions | Clef, `conditions` |
+| The language a description writes its conditions in | Stave |
 | What a framework mods are written for calls things (WWMI, ZZMI) | Clef, a row of its table in `frameworks` |
 | What one mod's inis do wrong in the loader too | nowhere: Clef says what they do |
 | Finding a mod's files, hashing a texture, decoding a picture, reading a vertex buffer | the host, which answers Clef's questions |
@@ -28,19 +30,18 @@ commit. At the switch Overtone's copy is deleted.
 
 ## The crates Overtone needs too
 
-`crc32c`, `dxgi-family`, `fnv-hash`, `fx-hash` and `side-by-side` are Clef's, and Overtone takes them from here at the
+`crc32c`, `dxgi-family`, `fnv-hash` and `side-by-side` are Clef's, and Overtone takes them from here at the
 switch. They are moved, never copied: two of `side-by-side` would be two pools of threads. Of `dxgi-family` Clef keeps
 what a format is; what only drawing asks of one goes to a crate of Overtone's built on it. Whether `texture-name` and
 `texture-words` stay too is open, and decided before the switch.
 
-A repository of their own was turned down: Overtone depends on Clef anyway, and a third repository makes each fix three
-commits. It is made once a project that does not use Clef needs one of them, as Stave, under these rules:
+A repository of their own was turned down: Overtone depends on Clef anyway, and each fix would be three commits.
 
-1. A crate enters where two products that do not depend on each other use it today, and leaves when one of them is left.
-2. It depends on nothing of ours, the other crates there among them.
-3. It holds pure mechanism, or what an outside specification fixes; nothing of a mod, a game or a format of ours.
-4. A test holds a ceiling of size and the list of crates, and the owner decides each new one.
-5. None is a `util` or a `common`.
+## What Tacet holds
+
+Conditions, their diagrams and `fx-hash` are Tacet's, as Stave needs them and does not use Clef for them. What enters it
+is its own guide's to say; what only Clef runs, the values an expression comes to, stays here. A type of one commit of
+Tacet is another type than the next commit's, so Clef, Stave and Overtone pin the same one and move together.
 
 ## Beside its sister projects
 
@@ -48,7 +49,7 @@ Overtone, Cadenza and Clef share their rules: code, comments, tests, commits, do
 
 | Clef | Because |
 | :--- | :--- |
-| A workspace of small crates in layers; Cadenza is one crate | a reader of conditions alone should not build the evaluator |
+| A workspace of small crates in layers; Cadenza is one crate | a user of one rule, as how a key is named, should not build the evaluator |
 | `tools/checks` holds the sizes, layers and docs | Overtone's `layers` does the same there; Cadenza is small enough to read |
 | `cargo test --workspace` before a commit | it is one library and takes seconds; Overtone picks packages because its passes take minutes |
 | Stable Rust, as Cadenza | a host brings its own toolchain, Overtone's nightly included, and anyone can build it |

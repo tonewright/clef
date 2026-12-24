@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_logic::diagram::Union;
+use xxmi_logic::Union;
 use xxmi_logic::{Condition, Diagram, Rows};
 
 /// Why a register or a parameter the ini sets is left out of a render's statement.

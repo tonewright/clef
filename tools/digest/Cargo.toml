@@ -1,0 +1,17 @@
+[package]
+name = "clef-digest"
+version.workspace = true
+edition.workspace = true
+description = "What Clef answers of the mods in some folders, digested and timed, so two builds can be compared"
+license.workspace = true
+
+[dependencies]
+xxmi-ini.workspace = true
+xxmi-syntax.workspace = true
+xxmi-frameworks.workspace = true
+fnv-hash.workspace = true
+# The allocator a host of Clef runs on, which a time here is taken under.
+mimalloc.workspace = true
+
+[lints]
+workspace = true

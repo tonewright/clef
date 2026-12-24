@@ -1,0 +1,10 @@
+[package]
+name = "checks"
+version.workspace = true
+edition.workspace = true
+description = "The rules of AGENTS.md a machine can hold: the layers, the sizes, the headers and the links"
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true

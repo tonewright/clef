@@ -1,0 +1,17 @@
+[package]
+name = "xxmi-bound"
+version.workspace = true
+edition.workspace = true
+description = "What the slots and resources of a mod's ini hold as it runs"
+license.workspace = true
+
+[dependencies]
+# Which bindings hold themselves until a line binds them.
+xxmi-program = { workspace = true }
+# The values a run holds in its slots.
+xxmi-logic = { workspace = true }
+# The hash a draw's list is found again by.
+fx-hash.workspace = true
+
+[lints]
+workspace = true

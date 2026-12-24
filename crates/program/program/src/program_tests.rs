@@ -1,0 +1,104 @@
+// SPDX-FileCopyrightText: 2026 stringwright
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use crate::{LayoutChange, LayoutOverride, Program};
+
+#[test]
+fn a_layout_override_counts_where_a_matched_section_runs_its_list() {
+    let program = Program::read(
+        "[TextureOverrideComponent0]\nhash = 46159a16\nrun = CommandListLayout\n\
+         [CommandListLayout]\nvb4->ElementFormat(ATTRIBUTE, 3) = R16G16B16A16_UINT\nvb4->ElementOffset(ATTRIBUTE, $i) = 8.5\n\
+         [CommandListUnused]\nvb4->ElementFormat(ATTRIBUTE, 4) = R16G16B16A16_UNORM\n",
+    );
+    let format = LayoutOverride {
+        slot: 4,
+        semantic: String::from("attribute"),
+        index: Some(3),
+        change: LayoutChange::Format(12),
+        line: String::from("vb4->ElementFormat(ATTRIBUTE, 3) = R16G16B16A16_UINT"),
+    };
+    let offset = LayoutOverride {
+        index: None,
+        change: LayoutChange::Offset(None),
+        line: String::from("vb4->ElementOffset(ATTRIBUTE, $i) = 8.5"),
+        ..format.clone()
+    };
+    assert_eq!(program.layouts(), [&format, &offset]);
+    let regex = Program::read("[ShaderRegexBlend]
+shader_model = vs_5_0
+if $x == 1
+run = CommandListLayout
+endif
+[CommandListLayout]
+vb4->ElementFormat(ATTRIBUTE, 3) = R16G16B16A16_UINT
+");
+    assert_eq!(regex.layouts(), [&format]);
+    assert_eq!(regex.overrides().map(|(_, section)| section.name.as_str()).collect::<Vec<_>>(), ["shaderregexblend"]);
+}
+
+#[test]
+fn a_namespaced_ini_reads_a_name_as_the_global_another_ini_of_its_namespace_declares() {
+    let declares = "namespace = Mine\n[Constants]\nglobal persist $skin = 0\n";
+    let reads = "namespace = Mine\n[TextureOverrideComponent0]\nif $skin == 1\n    drawindexed = 10, 0, 0\nendif\n";
+    let programs = Program::read_beside(&[], &[("a.ini", declares), ("b.ini", reads)]);
+    assert!(programs[1].index.slots.contains_key(r"\mine\skin"));
+    assert_eq!(programs[1].declared_namespace(), Some("Mine"));
+}
+
+#[test]
+fn a_sections_local_is_told_from_the_mods_variables() {
+    let program = Program::read("[TextureOverrideSeen]\nhash = 01\nlocal $t\n$t = 1\n$g = $t\n");
+    assert_eq!(program.index.names.iter().filter(|name| crate::is_local(name)).count(), 1);
+}
+
+#[test]
+fn a_shader_parameter_set_around_a_filters_draw_is_sent_and_not_taken_for_the_filters_tag() {
+    let program = Program::read("[Constants]\nx1 = 0\n[ShaderOverrideLit]\nhash = 9061d137d16120bc\nfilter_index = 1718.1\nx1 = 1\npost x1 = 0\n");
+    let lit = program.sections.iter().find(|section| section.name == "shaderoverridelit").expect("the override");
+    assert_eq!(lit.body.iter().filter(|stmt| matches!(stmt, crate::Stmt::Set { .. })).count(), 2);
+}
+
+#[test]
+fn a_variable_constants_declares_at_a_number_is_told_by_its_name_in_any_namespace() {
+    let program = Program::read("namespace = m
+[Constants]
+global $a = 2
+global persist $b = 0.5
+global $c
+global $d = $a + 1
+[Present]
+$e = 7
+");
+    assert_eq!(["a", "b", "c", "d", "e"].map(|name| program.declared(name)), [Some(2.0), Some(0.5), Some(0.0), None, None]);
+    assert_eq!((program.declared(r"\m\a"), program.declared(r"\n\a")), (Some(2.0), None));
+    assert_eq!(program.constants().map(|(_, number)| number).collect::<Vec<_>>(), [2.0, 0.5, 0.0]);
+}
+
+#[test]
+fn a_drawindexed_whose_count_or_first_index_a_variable_gives_keeps_both_as_expressions() {
+    let ranged = ["drawindexed = $n, 0, 0", "drawindexed = 30, 0, 0", "draw = $n, 0"].map(|line| Program::read(&format!("[Constants]\nglobal $n = 3\n[CommandListDraw]\n{line}\n")).index.ranged.len());
+    assert_eq!(ranged, [1, 0, 0]);
+}
+
+#[test]
+fn an_ini_param_read_reads_the_slot_its_line_writes() {
+    let program = Program::read("[Present]\nx87 = 1\nif x87 == 1 && y87 == 0\n    $a = 1\nendif\n");
+    let atom = |name: &str| program.index.atoms.iter().position(|atom| atom == name).expect("read");
+    let parameters = program.index.parameters();
+    assert_eq!([parameters[atom("x87")], parameters[atom("y87")]], [program.index.slots.get("\u{2}x87").copied(), None]);
+    assert_eq!(program.index.slots.keys().filter_map(|name| crate::parameter_of(name)).collect::<Vec<_>>(), ["x87"]);
+}
+
+#[test]
+fn a_colour_target_s_format_is_a_sighting_and_no_other_register_read_is() {
+    let program = Program::read("[TextureOverrideBody]\nhash = 01\nif o0->format == 10 && ps-t0->format == 10 && o0 == 1\n    drawindexed = 3, 0, 0\nendif\n");
+    let sighted: Vec<&str> = program.index.atoms.iter().zip(&program.index.sighted).filter(|(_, sighted)| **sighted).map(|(atom, _)| atom.as_str()).collect();
+    assert_eq!(sighted, ["o0->format"], "{:?}", program.index.atoms);
+}
+
+#[test]
+fn a_target_past_the_first_is_bound_or_null_by_its_own_part_s_facts() {
+    let program = Program::read("").seeing(crate::Seen::default().targeted(0, 3, [(0, 10), (1, 24), (7, 0)]));
+    let read = ["o1@0,3", "o7@0,3", "o4@0,3", "o7@3,6", "o7", "ps-t7@0,3"].map(|name| program.target_atom(name));
+    assert_eq!(read, [Some(Program::BOUND_TARGET), Some(0.0), None, None, None, None]);
+}

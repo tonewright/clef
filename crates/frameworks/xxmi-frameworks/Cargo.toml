@@ -1,0 +1,34 @@
+[package]
+name = "xxmi-frameworks"
+version.workspace = true
+edition.workspace = true
+description = "The frameworks XXMI mods are loaded by, and the libraries mods run beside them, as tables"
+license.workspace = true
+autotests = false
+
+[[test]]
+name = "all"
+path = "tests/main.rs"
+
+[dependencies]
+# The shapes a table fills in, and the tags and roles its rows name.
+xxmi-framework-table = { workspace = true }
+xxmi-program = { workspace = true }
+# The loader's own reading of the files a framework's names are registered from.
+xxmi-syntax = { workspace = true }
+# The closed set a role's word is one of.
+texture-words = { workspace = true }
+# An extraction's listing, which WWMI-Tools writes as JSON.
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# A mod run under each table, as the evaluator runs it.
+xxmi-eval = { workspace = true }
+# What each variable of a mod drives, under WWMI's own table.
+xxmi-kinds = { workspace = true }
+# The agreement of a symbolic run and a concrete one, over a real library, under WWMI's own table.
+xxmi-settle = { workspace = true, features = ["agreement"] }
+
+[lints]
+workspace = true

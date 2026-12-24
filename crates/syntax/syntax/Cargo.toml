@@ -1,0 +1,27 @@
+[package]
+name = "xxmi-syntax"
+version.workspace = true
+edition.workspace = true
+description = "The ini dialect the XXMI build of 3DMigoto reads, parsed the way the loader parses it"
+license.workspace = true
+autotests = false
+
+[features]
+# The loader's folder as a test gives it.
+fixture = []
+
+[[test]]
+name = "all"
+path = "tests/main.rs"
+
+[dependencies]
+# The expressions and targets a line holds, and the bytes and slots they are read by.
+xxmi-expr.workspace = true
+# A section's name hashed, folded to lower case.
+fnv-hash.workspace = true
+
+[dev-dependencies]
+xxmi-syntax = { path = ".", features = ["fixture"] }
+
+[lints]
+workspace = true

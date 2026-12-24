@@ -1,0 +1,29 @@
+[package]
+name = "xxmi-kinds"
+version.workspace = true
+edition.workspace = true
+description = "What kind each variable of a WWMI / 3DMigoto mod is, decided by what writes it"
+license.workspace = true
+
+[features]
+# `xxmi-eval`'s fixture, for its condition tests, which read their inputs from kinds.
+fixture = ["xxmi-eval/fixture"]
+
+[dependencies]
+# The program a mod's inis are lowered to, which the walk reads.
+xxmi-eval = { workspace = true }
+# Which variables its lines read before they write them.
+xxmi-fate = { workspace = true }
+# The expressions a write computes its value from.
+xxmi-logic = { workspace = true }
+# Which namespace a variable reads in, and whether it is the program's own.
+xxmi-syntax = { workspace = true }
+# The hash a walk's names are looked up by.
+fx-hash.workspace = true
+
+[dev-dependencies]
+# The loader's own framework and the ult ring the tests run under.
+xxmi-eval = { workspace = true, features = ["fixture"] }
+
+[lints]
+workspace = true

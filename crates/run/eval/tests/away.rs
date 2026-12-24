@@ -1,0 +1,379 @@
+// SPDX-FileCopyrightText: 2026 stringwright
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use xxmi_eval::fixture::LOADER;
+use xxmi_eval::{Binding, Conditions, Param, Program, Scene, DEPTH};
+use xxmi_kinds::{inputs, kinds};
+use xxmi_syntax::link::{File, LoadSet, Registry};
+use xxmi_syntax::{Document, Origin};
+
+const MINE: &str = r"namespace = Mine
+[Constants]
+global persist $form = 0
+[KeyForm]
+key = VK_F1
+type = cycle
+$form = 0,1
+[TextureOverrideComponent0]
+hash = aa
+match_first_index = 0
+run = CommandList\Theirs\Draw
+[TextureOverrideComponent1]
+hash = aa
+match_first_index = 100
+drawindexed = 3, 0, 0
+";
+
+const PASS: &str = "cs = Pass.hlsl\ndispatch = 1, 1, 1\n";
+
+type Way = Vec<(String, String)>;
+
+fn walked(theirs: &str) -> (Vec<Program>, Conditions) {
+    walked_among(&[("mine.ini", MINE), ("theirs.ini", theirs)])
+}
+
+pub(crate) fn walked_among(inis: &[(&str, &str)]) -> (Vec<Program>, Conditions) {
+    walked_beside(&[], inis)
+}
+
+fn walked_beside(outside: &[&Registry], inis: &[(&str, &str)]) -> (Vec<Program>, Conditions) {
+    let programs = Program::read_beside(outside, inis);
+    let inputs = inputs(&kinds(&LOADER, &programs.iter().collect::<Vec<_>>()), &Scene::at_rest(&LOADER));
+    let found = xxmi_eval::load_set::read(&LOADER, &programs, &inputs, &Default::default()).found.remove(0);
+    (programs, found)
+}
+
+fn passes(theirs: &str, entry: &str) -> Vec<(usize, String, Vec<Way>)> {
+    let (programs, found) = walked(theirs);
+    let way = |way: &Vec<(&str, &str)>| way.iter().map(|(at, held)| (at.to_string(), held.to_string())).collect();
+    found.computes_away(found.entry(entry)).into_iter().map(|away| (away.program, programs[away.program].sections[away.section].name.clone(), away.bound.iter().map(way).collect())).collect()
+}
+
+fn named(theirs: &str, entry: &str) -> Vec<String> {
+    passes(theirs, entry).into_iter().map(|(_, name, _)| name).collect()
+}
+
+fn way(at: &str, held: &str) -> Way {
+    vec![(at.to_string(), held.to_string())]
+}
+
+#[test]
+fn a_pass_a_list_in_another_ini_runs_is_listed_for_the_entry_reaching_it_with_what_each_way_bound_at_its_own_stage() {
+    let theirs = format!("namespace = Theirs\n[Constants]\nglobal persist $own = 0\n[KeyOwn]\nkey = VK_F2\ntype = cycle\n$own = 0,1\n[CommandListDraw]\nif $own == 1\n    ps-t7 = ResourceA\n    vb0 = ResourceN\nendif\nif $\\Mine\\form == 0\n    cs-t60 = ResourceN\nelse\n    cs-t60 = ResourceA\nendif\nrun = CustomShaderPass\n[CustomShaderPass]\n{PASS}[ResourceN]\n[ResourceA]\n");
+    let listed = passes(&theirs, "TextureOverrideComponent0");
+    assert_eq!(listed.len(), 1);
+    let (program, name, mut ways) = listed.into_iter().next().unwrap();
+    ways.sort();
+    assert_eq!((program, name.to_lowercase().as_str()), (1, "customshaderpass"));
+    assert_eq!(ways, [way("cs-t60", r"resource\theirs\a"), way("cs-t60", r"resource\theirs\n")]);
+    assert_eq!(named(&theirs, "TextureOverrideComponent1"), Vec::<String>::new());
+}
+
+#[test]
+fn a_pass_another_ini_runs_reads_what_was_bound_since_the_pass_run_before_it_on_its_way_across_the_lists_it_calls() {
+    let theirs = format!("namespace = Theirs\n[CommandListDraw]\ncs-t1 = ResourceN\nrun = CustomShaderOne\ncs-t2 = ResourceA\nrun = CommandListPlain\nrun = CommandList\\Third\\Plain\nif $\\Mine\\form == 1\n    run = CustomShaderOne\nelse\n    run = CustomShaderTwo\nendif\ncs-t5 = ResourceA\nif $\\Mine\\form == 1\n    cs-t6 = ResourceN\nelse\n    run = CustomShaderThree\nendif\nrun = CustomShaderFour\n[CommandListPlain]\ncs-t3 = ResourceN\n[CustomShaderOne]\n{PASS}[CustomShaderTwo]\n{PASS}[CustomShaderThree]\n{PASS}[CustomShaderFour]\n{PASS}[ResourceN]\n[ResourceA]\n");
+    let third = "namespace = Third\n[CommandListPlain]\ncs-t4 = ResourceB\n[ResourceB]\n";
+    let (programs, found) = walked_among(&[("mine.ini", MINE), ("theirs.ini", &theirs), ("third.ini", third)]);
+    let held = |away: &xxmi_eval::Away<'_>| {
+        let ways = away.bound.iter().map(|way| way.iter().map(|&(at, held)| (at.to_string(), held.to_string())).collect());
+        (programs[away.program].sections[away.section].name.to_lowercase(), ways.collect::<Vec<Way>>())
+    };
+    let ways: Vec<(String, Vec<Way>)> = found.computes_away(found.entry("TextureOverrideComponent0")).iter().map(held).collect();
+    let two: Way = [("cs-t2", r"resource\theirs\a"), ("cs-t3", r"resource\theirs\n"), ("cs-t4", r"resource\third\b")].map(|(at, held)| (at.to_string(), held.to_string())).to_vec();
+    let four: Way = [("cs-t5", r"resource\theirs\a"), ("cs-t6", r"resource\theirs\n")].map(|(at, held)| (at.to_string(), held.to_string())).to_vec();
+    let named = |name: &str, ways: Vec<Way>| (name.to_string(), ways);
+    let expected = [named("customshaderone", vec![way("cs-t1", r"resource\theirs\n"), two.clone()]), named("customshadertwo", vec![two]), named("customshaderthree", vec![way("cs-t5", r"resource\theirs\a")]), named("customshaderfour", vec![four, way("cs-t5", r"resource\theirs\a")])];
+    assert_eq!(ways, expected);
+}
+
+#[test]
+fn a_pass_lists_in_another_ini_reach_is_listed_to_the_depth_limit_and_no_further() {
+    let lists = DEPTH + 2;
+    let mut theirs = String::from("namespace = Theirs\n[CommandListDraw]\nrun = CommandListL0\n");
+    for list in 0..lists {
+        theirs += &format!("[CommandListL{list}]\nrun = CustomShaderP{list}\nrun = CommandListL{}\n[CustomShaderP{list}]\n{PASS}", list + 1);
+    }
+    assert_eq!(named(&theirs, "TextureOverrideComponent0").len(), DEPTH - 2);
+}
+
+#[test]
+fn a_pass_another_ini_runs_while_its_constants_load_belongs_to_no_entry() {
+    let theirs = format!("namespace = Theirs\n[Constants]\ncs-t1 = ResourceN\nrun = CustomShaderInit\n[CustomShaderInit]\n{PASS}[CommandListDraw]\ndrawindexed = 3, 0, 0\n[ResourceN]\n");
+    for entry in ["Constants", "TextureOverrideComponent0", "TextureOverrideComponent1"] {
+        assert_eq!(named(&theirs, entry), Vec::<String>::new());
+    }
+}
+
+const MERGE: &str = "cs-cb8 = ref vs-cb4\ncs-u6 = ResourceMergedRW\nrun = CustomShader\\Loader\\SkeletonMerger\n";
+
+const RANGE: &str = "namespace = Loader\n[Constants]\nglobal $vg_offset = 0\nglobal $vg_count = 0\n";
+
+fn merged(mine: &str, theirs: &str) -> Conditions {
+    walked_among(&[("mine.ini", mine), ("theirs.ini", theirs), ("loader.ini", &format!("{RANGE}[CustomShaderSkeletonMerger]\n{PASS}"))]).1
+}
+
+fn ranges(found: &Conditions, entry: &str) -> Vec<(Option<f64>, Option<f64>)> {
+    found.merges(found.entry(entry)).into_iter().map(|run| (run.offset, run.count)).collect()
+}
+
+fn merges(mine: &str, theirs: &str, entry: &str) -> Vec<(Option<f64>, Option<f64>)> {
+    ranges(&merged(mine, theirs), entry)
+}
+
+#[test]
+fn a_merge_a_list_in_another_ini_runs_is_the_entrys_once_whatever_else_its_switches_bind_by_the_frameworks_name_or_as_a_copy_given_a_range() {
+    let stock = format!("namespace = Theirs\n[CommandListDraw]\n$\\Loader\\vg_offset = 4\n$\\Loader\\vg_count = 9\nif $\\Mine\\form == 0\n    cs-t1 = ResourceN\nelse\n    cs-t1 = ResourceA\nendif\nrun = CommandListMerge\n[CommandListMerge]\n{MERGE}[ResourceMergedRW]\n[ResourceN]\n[ResourceA]\n");
+    assert_eq!(merges(MINE, &stock, "TextureOverrideComponent0"), [(Some(4.0), Some(9.0))]);
+    assert_eq!(merges(MINE, &stock, "TextureOverrideComponent1"), []);
+    let copy = stock.replace("run = CustomShader\\Loader\\SkeletonMerger", "run = CustomShaderBones") + "[CustomShaderBones]\n" + PASS;
+    assert_eq!(merges(MINE, &copy, "TextureOverrideComponent0"), [(Some(4.0), Some(9.0))]);
+    assert_eq!(merges(MINE, &copy.replace("$\\Loader\\vg_count = 9\n", ""), "TextureOverrideComponent0"), []);
+    assert_eq!(merges(MINE, &copy.replace("cs-cb8 = ref vs-cb4\n", ""), "TextureOverrideComponent0"), []);
+    let loader = format!("{RANGE}[CustomShaderSkeletonMerger]\n{PASS}[CommandListOther]\n");
+    let outside = Registry::of(&LoadSet::new(vec![File { path: String::from("loader.ini"), document: Document::parse(loader.as_bytes(), Origin::Included), origin: Origin::Included }]));
+    let other = stock.replace("run = CommandListMerge\n", "run = CommandListMerge\n$\\Loader\\vg_offset = 7\nrun = CommandList\\Loader\\Other\n");
+    let (_, unloaded) = walked_beside(&[&outside], &[("mine.ini", MINE), ("theirs.ini", &other)]);
+    assert_eq!(ranges(&unloaded, "TextureOverrideComponent0"), [(Some(4.0), Some(9.0))]);
+}
+
+#[test]
+fn a_merge_a_second_part_runs_in_its_own_ini_by_the_frameworks_name_or_as_a_copy_given_a_range_is_that_parts_alone() {
+    let merging = MERGE.replace("CustomShader\\Loader\\SkeletonMerger", "{run}");
+    let mine = |run: &str| format!("namespace = Mine\n[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\ndrawindexed = 3, 0, 0\n[TextureOverrideComponent1]\nhash = aa\nmatch_first_index = 50\ndrawindexed = 3, 0, 0\n[TextureOverrideComponent2]\nhash = aa\nmatch_first_index = 100\n$\\Loader\\vg_offset = 4\n$\\Loader\\vg_count = 9\n{}drawindexed = 3, 0, 0\n[CustomShaderBones]\n{PASS}[ResourceMergedRW]\n", merging.replace("{run}", run));
+    for run in ["CustomShader\\Loader\\SkeletonMerger", "CustomShaderBones"] {
+        assert_eq!(merges(&mine(run), "namespace = Theirs\n", "TextureOverrideComponent2"), [(Some(4.0), Some(9.0))], "{run}");
+        assert_eq!(merges(&mine(run), "namespace = Theirs\n", "TextureOverrideComponent0"), [], "{run}");
+    }
+    assert_eq!(merges(&mine("CustomShaderBones").replace("$\\Loader\\vg_count = 9\n", ""), "namespace = Theirs\n", "TextureOverrideComponent2"), []);
+}
+
+#[test]
+fn a_run_another_ini_makes_at_its_present_or_on_a_press_belongs_to_no_entry() {
+    let at = |section: &str| format!("namespace = Theirs\n[{section}]\n{MERGE}cs-t1 = ResourceN\nrun = CustomShaderPass\n[CustomShaderPass]\n{PASS}[CommandListDraw]\ndrawindexed = 3, 0, 0\n[ResourceMergedRW]\n[ResourceN]\n");
+    let pressed = format!("{MINE}[KeyMerge]\nkey = VK_F2\nrun = CommandList\\Theirs\\Both\n");
+    for (mine, theirs) in [(MINE, at("Present")), (pressed.as_str(), at("CommandListBoth"))] {
+        for entry in ["TextureOverrideComponent0", "TextureOverrideComponent1"] {
+            let found = merged(mine, &theirs);
+            assert_eq!((found.merges(found.entry(entry)), found.computes_away(found.entry(entry))), (vec![], vec![]), "{theirs}");
+        }
+    }
+}
+
+const HERE: &str = "namespace = Mine\n[Constants]\nglobal persist $form = 0\n[KeyForm]\nkey = VK_F1\ntype = cycle\n$form = 0,1\n[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\nif $form == 0\n    cs-t1 = ResourceA\nelse\n    cs-t1 = ResourceB\nendif\nrun = CustomShaderPass\ndrawindexed = 3, 0, 0\n[CustomShaderPass]\ncs = Pass.hlsl\ndispatch = 1, 1, 1\n[ResourceA]\n[ResourceB]\n";
+
+#[test]
+fn a_pass_of_the_ini_itself_says_what_each_way_to_it_held_and_when() {
+    let programs = Program::read_beside(&[], &[("mine.ini", HERE)]);
+    let inputs = inputs(&kinds(&LOADER, &programs.iter().collect::<Vec<_>>()), &Scene::at_rest(&LOADER));
+    let found = xxmi_eval::load_set::read(&LOADER, &programs, &inputs, &Default::default()).found.remove(0);
+    let ran = found.computes(found.entry("textureoverridecomponent0"));
+    let [pass] = &ran[..] else { panic!("{ran:?}") };
+    assert!(pass.pass.eq_ignore_ascii_case("customshaderpass"));
+    let [(first, one), (second, other)] = &pass.ways[..] else { panic!("{:?}", pass.ways) };
+    assert_ne!(first, second);
+    assert_ne!(one.iter().find(|(at, _)| *at == "cs-t1"), other.iter().find(|(at, _)| *at == "cs-t1"));
+}
+
+#[test]
+fn a_list_in_another_ini_a_plain_run_calls_runs_its_post_lines_after_the_callers_draw() {
+    let mine = "namespace = Mine\n[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\nrun = CommandList\\Theirs\\Set\nif $\\Theirs\\v == 1\n    drawindexed = 3, 0, 0\nendif\n";
+    let theirs = "namespace = Theirs\n[Constants]\nglobal $v = 0\n[CommandListSet]\n$v = 1\npost $v = 0\n";
+    let programs = Program::read_beside(&[], &[("mine.ini", mine), ("theirs.ini", theirs)]);
+    let inputs = inputs(&kinds(&LOADER, &programs.iter().collect::<Vec<_>>()), &Scene::at_rest(&LOADER));
+    let found = xxmi_eval::load_set::read(&LOADER, &programs, &inputs, &Default::default()).found.remove(0);
+    assert!(found.at("TextureOverrideComponent0", 6).is_always());
+}
+
+#[test]
+fn a_pass_another_ini_runs_once_a_frame_by_a_flag_its_present_clears_runs_every_frame_and_never_without_it_beside_an_ini_out_of_reach() {
+    let theirs = |present: &str| format!("namespace = Theirs\n[Constants]\nglobal $applied = 0\n[Present]\n{present}[CommandListDraw]\nif $applied == 0\n    $applied = 1\n    run = CustomShaderPass\nendif\n[CustomShaderPass]\n{PASS}");
+    let whens = |present: &str| {
+        let unreached = "namespace = Other\n[Constants]\nglobal $v = 0\n[Present]\n$v = 1\n";
+        let (_, found) = walked_among(&[("mine.ini", MINE), ("theirs.ini", &theirs(present)), ("other.ini", unreached)]);
+        found.computes_away(found.entry("TextureOverrideComponent0")).into_iter().flat_map(|away| away.when).collect::<Vec<_>>()
+    };
+    let cleared = whens("$applied = 0\n");
+    assert!(!cleared.is_empty() && cleared.iter().all(|when| when.is_always()), "{cleared:?}");
+    assert!(whens("").iter().all(|when| when.is_never()));
+}
+
+#[test]
+fn a_pass_of_the_ini_itself_reads_what_an_earlier_run_left_bound_beside_what_it_binds() {
+    let ini = "namespace = Mine
+[TextureOverrideComponent0]
+hash = aa
+match_first_index = 0
+cs-t1 = ResourceN
+run = CustomShaderOne
+cs-t2 = ResourceA
+run = CustomShaderTwo
+drawindexed = 3, 0, 0
+[CustomShaderOne]
+cs = One.hlsl
+dispatch = 1, 1, 1
+[CustomShaderTwo]
+cs = Two.hlsl
+dispatch = 1, 1, 1
+[ResourceN]
+[ResourceA]
+";
+    let (_, found) = walked_among(&[("mine.ini", ini)]);
+    let bound: Vec<Vec<(&str, &str)>> = found.computes(found.entry("TextureOverrideComponent0")).into_iter().map(|pass| pass.bound).collect();
+    assert_eq!(bound, [vec![("cs-t1", "resourcen")], vec![("cs-t1", "resourcen"), ("cs-t2", "resourcea")]]);
+}
+
+#[test]
+fn a_pass_s_parameter_a_test_sets_is_rows_by_that_test_whatever_the_others_hold_and_splits_no_way() {
+    let ini = "namespace = Mine\n[Constants]\nglobal persist $d = 0\nglobal persist $e = 0\n[KeyD]\nkey = VK_F2\ntype = cycle\n$d = 0,1\n[KeyE]\nkey = VK_F3\ntype = cycle\n$e = 0,1\n[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\nx88 = 2\nif $d == 1\n    y88 = 0.6\nendif\nif $e == 1\n    z88 = 0.7\nendif\nrun = CustomShaderPass\ndrawindexed = 3, 0, 0\n[CustomShaderPass]\ncs = Pass.hlsl\ndispatch = 1, 1, 1\n";
+    let (_, found) = walked_among(&[("mine.ini", ini)]);
+    let ran = found.computes(found.entry("TextureOverrideComponent0"));
+    let [pass] = &ran[..] else { panic!("{}", ran.len()) };
+    let [(way, _)] = &pass.ways[..] else { panic!("{}", pass.ways.len()) };
+    assert!(found.condition(way).is_always());
+    let given = |state: [(&str, i32); 2]| -> Vec<Option<Param<'_>>> {
+        let state = state.iter().map(|&(name, value)| (String::from(name), value)).collect();
+        pass.params[0].iter().map(|(_, rows)| rows.at(&state).copied()).collect()
+    };
+    let number = |n: f64| Some(Param::Number(n));
+    assert_eq!(pass.params[0].iter().map(|(name, _)| *name).collect::<Vec<_>>(), ["x88", "y88", "z88"]);
+    assert_eq!(given([(r"\mine\d", 0), (r"\mine\e", 1)]), [number(2.0), number(0.0), number(0.7)]);
+    assert_eq!(given([(r"\mine\d", 1), (r"\mine\e", 0)]), [number(2.0), number(0.6), number(0.0)]);
+}
+
+#[test]
+fn a_pass_of_the_ini_itself_holds_no_register_another_ini_alone_names() {
+    let mine = format!("namespace = Mine\n[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\nrun = CommandList\\Theirs\\Draw\ncs-t1 = ResourceN\nrun = CustomShaderPass\n[CustomShaderPass]\n{PASS}[ResourceN]\n");
+    let (_, found) = walked_among(&[("mine.ini", &mine), ("theirs.ini", "namespace = Theirs\n[CommandListDraw]\ncs-t60 = ResourceA\n[ResourceA]\n")]);
+    let bound: Vec<Vec<(&str, &str)>> = found.computes(found.entry("TextureOverrideComponent0")).into_iter().map(|pass| pass.bound).collect();
+    assert_eq!(bound, [vec![("cs-t1", "resourcen")]]);
+}
+
+#[test]
+fn an_ini_parameter_is_one_value_whichever_ini_sets_it() {
+    let mine = "namespace = Mine\n[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\nx88 = 2\nrun = CommandList\\Theirs\\Draw\nrun = CustomShaderOver\n[CustomShaderOver]\nps = Over.hlsl\ndrawindexed = 3, 0, 0\n";
+    let theirs = format!("namespace = Theirs\n[CommandListDraw]\nrun = CustomShaderPass\nx88 = 4\ny88 = 5\nz88 = 0\n[CustomShaderPass]\n{PASS}");
+    let (_, found) = walked_among(&[("mine.ini", mine), ("theirs.ini", &theirs)]);
+    let entry = found.entry("TextureOverrideComponent0");
+    let passed: Vec<_> = found.computes_away(entry).into_iter().map(|pass| pass.params).collect();
+    let always = |n: f64| xxmi_logic::Rows::always(Param::Number(n));
+    assert_eq!(passed, [vec![vec![("x88", always(2.0)), ("y88", always(5.0)), ("z88", always(0.0))]]]);
+    let drawn: Vec<_> = found.runs(entry, 9).into_iter().map(|run| run.params.iter().map(|(name, rows)| (*name, rows.rows()[0].1)).collect::<Vec<_>>()).collect();
+    assert_eq!(drawn, [vec![("x88", Param::Number(4.0)), ("y88", Param::Number(5.0))]]);
+}
+
+#[test]
+fn the_merger_runs_with_the_offset_and_count_its_section_sets_before_it() {
+    let ini = "[TextureOverrideComponent0]\nhash = 0a0b0c0d\nmatch_first_index = 0\nmatch_index_count = 6\n$\\loader\\vg_offset = 4\n$\\loader\\vg_count = 5\nrun = CommandListMerge\ndrawindexed = 3, 0, 0\n[CommandListMerge]\ncs-cb8 = ref vs-cb4\ncs-u6 = ResourceSkeleton\nrun = CustomShader\\loader\\SkeletonMerger\n[ResourceSkeleton]\ntype = RWBuffer\narray = 768\n";
+    let merger = "namespace = loader\n[Constants]\nglobal $vg_offset = 0\nglobal $vg_count = 0\n[CustomShaderSkeletonMerger]\ncs = Merge.hlsl\ndispatch = 1, 1, 1\n";
+    let (_, found) = walked_among(&[("mine.ini", ini), ("loader.ini", merger)]);
+    let merged: Vec<_> = found.merges(found.entry("TextureOverrideComponent0")).iter().map(|run| (run.offset, run.count)).collect();
+    assert_eq!(merged, [(Some(4.0), Some(5.0))]);
+}
+
+#[test]
+fn every_pass_run_after_the_merger_reads_what_it_left_bound_and_is_named_not_taken_for_it() {
+    let ini = r"[TextureOverrideComponent0]
+hash = 0a0b0c0d
+match_first_index = 0
+match_index_count = 6
+$\loader\vg_offset = 4
+$\loader\vg_count = 5
+run = CommandListMerge
+drawindexed = 3, 0, 0
+[CommandListMerge]
+cs-cb8 = ref vs-cb4
+cs-u6 = ResourceSkeleton
+run = CustomShader\loader\SkeletonMerger
+vb0 = ResourceOut
+run = CustomShaderMine
+run = CustomShaderTheirs
+[CustomShaderMine]
+cs = Mine.hlsl
+cs-u5 = ResourceOut
+dispatch = 1, 1, 1
+[CustomShaderTheirs]
+cs = Theirs.hlsl
+cs-u5 = ResourceOut
+dispatch = 1, 1, 1
+[ResourceSkeleton]
+type = RWBuffer
+array = 768
+[ResourceOut]
+";
+    let merger = "namespace = loader\n[Constants]\nglobal $vg_offset = 0\nglobal $vg_count = 0\n[CustomShaderSkeletonMerger]\ncs = Merge.hlsl\ndispatch = 1, 1, 1\n";
+    let (_, found) = walked_among(&[("mine.ini", ini), ("loader.ini", merger)]);
+    let entry = found.entry("TextureOverrideComponent0");
+    assert_eq!(found.computed_into(entry), ["customshadermine", "customshadertheirs"]);
+    let bound: Vec<Vec<(&str, &str)>> = found.computes(entry).into_iter().map(|pass| pass.bound).collect();
+    assert_eq!(bound, [[("cs-u5", "resourceout"), ("cs-u6", "resourceskeleton")]; 2]);
+}
+
+#[test]
+fn a_ranged_run_binding_the_merger_s_registers_that_reads_a_copy_of_what_the_merger_wrote_is_the_mod_s_own_pass() {
+    let ini = |reads: &str| format!("namespace = Mine\n[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\n$\\loader\\vg_offset = 0\n$\\loader\\vg_count = 4\nrun = CommandListBuild\ndrawindexed = 3, 0, 0\n[CommandListBuild]\ncs-cb8 = ref vs-cb4\ncs-u6 = ResourceMerged\nrun = CustomShaderMerge\nResourceCopy = copy ResourceMerged\ncs-cb8 = ref vs-cb4\n{reads}cs-u6 = ResourcePose\nrun = CustomShaderPose\n[CustomShaderMerge]\ncs = Merge.hlsl\ndispatch = 1, 1, 1\n[CustomShaderPose]\ncs = Pose.hlsl\ndispatch = 1, 1, 1\n[ResourceMerged]\n[ResourceCopy]\n[ResourcePose]\n[ResourceOther]\n");
+    let merged = |reads: &str| {
+        let (_, found) = walked_among(&[("mine.ini", &ini(reads)), ("loader.ini", "namespace = loader\n[Constants]\nglobal $vg_offset = 0\nglobal $vg_count = 0\n")]);
+        let writes = found.slot("cs-u6").expect("the merger's output");
+        let runs = found.merges(found.entry("TextureOverrideComponent0"));
+        runs.iter().filter_map(|run| run.bound.iter().find(|(slot, _)| *slot == writes).map(|(_, held)| format!("{held:?}"))).collect::<Vec<_>>()
+    };
+    assert_eq!(merged("cs-t38 = ResourceCopy\n"), ["Resource(\"resourcemerged\")"]);
+    assert_eq!(merged("cs-t38 = ResourceOther\n"), ["Resource(\"resourcemerged\")", "Resource(\"resourcepose\")"]);
+}
+
+#[test]
+fn what_a_run_nothing_knows_binds_at_a_compute_view_is_written_every_way_the_loader_reaches_it_but_not_what_the_framework_s_pass_binds() {
+    let ini = "namespace = Mine\n[Constants]\nglobal persist $form = 0\n[KeyForm]\nkey = VK_F1\ntype = cycle\n$form = 0,1\n[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\ndrawindexed = 3, 0, 0\n[TextureOverrideComponent1]\nhash = aa\nmatch_first_index = 100\nrun = CommandListBuild\nrun = CommandList\\Theirs\\Draw\ndrawindexed = 3, 0, 0\n\
+[CommandListBuild]\ncs-u6 = ResourceMerged\nrun = CustomShader\\loader\\SkeletonMerger\nif $form == 0\n    cs-u6 = ResourceA\nelse\n    cs-u6 = ResourceB\nendif\nrun = CustomShaderPass\n[CommandListNobodyRuns]\ncs-u6 = ResourceC\nrun = CustomShaderPass\n[CustomShaderPass]\ncs = Pass.hlsl\ndispatch = 1, 1, 1\n[ResourceMerged]\n[ResourceA]\n[ResourceB]\n[ResourceC]\n";
+    let theirs = format!("namespace = Theirs\n[CommandListDraw]\ncs-u5 = ResourceFar\nrun = CustomShaderPass\n[CustomShaderPass]\n{PASS}[ResourceFar]\n");
+    let (_, found) = walked_among(&[("mine.ini", ini), ("theirs.ini", &theirs)]);
+    assert_eq!(found.written().into_iter().collect::<Vec<_>>(), [r"resource\theirs\far", "resourcea", "resourceb"]);
+}
+
+const BONES: &str = "namespace = Mine\n[TextureOverrideBones]\nhash = f02baf77\nfilter_index = 9933.5\n[TextureOverrideComponent1]\nhash = aa\nmatch_first_index = 100\nResourceOtherNow = copy vs-cb4\nResourceOtherBefore = copy vs-cb3\nResourceTwice = copy vs-cb3\ndrawindexed = 3, 100, 0\n[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\ncs-cb8 = ref vs-cb4\nif vs-cb3 == 9933.5\n    cs-cb9 = ref vs-cb3\nelse\n    cs-cb9 = ref cs-cb8\nendif\ncs-cb10 = ref ResourceOtherNow\ncs-cb11 = ref ResourceOtherBefore\ncs-cb12 = ref ResourceOtherKept\ncs-cb13 = ref ResourceTwice\ncs-t3 = null\ncs-u5 = ResourceOut\nrun = CustomShaderPass\ndrawindexed = 3, 0, 0\n[CustomShaderPass]\ncs = Pass.hlsl\ndispatch = 1, 1, 1\n[ResourceOtherNow]\n[ResourceOtherBefore]\n[ResourceOtherKept]\n[ResourceTwice]\n[ResourceOut]\n[Present]\nResourceOtherKept = copy ResourceOtherNow\nResourceTwice = copy ResourceOtherNow\n";
+
+#[test]
+fn what_a_pass_holds_that_is_no_resource_is_the_game_s_bones_by_the_part_that_saved_them_or_nothing_one_way_where_the_mark_holds() {
+    let programs = Program::read_beside(&[], &[("mine.ini", BONES)]);
+    let inputs = inputs(&kinds(&LOADER, &programs.iter().collect::<Vec<_>>()), &Scene::at_rest(&LOADER));
+    let found = xxmi_eval::load_set::read(&LOADER, &programs, &inputs, &Default::default()).found.remove(0);
+    let ran = found.computes(found.entry("textureoverridecomponent0"));
+    let [pass] = &ran[..] else { panic!("{ran:?}") };
+    let [others] = &pass.others[..] else { panic!("{:?}", pass.others) };
+    let (own, other) = (found.entry("textureoverridecomponent0"), found.entry("textureoverridecomponent1"));
+    let mut held: Vec<(&str, Binding)> = others.clone();
+    held.sort_by_key(|(at, _)| *at);
+    assert_eq!(held, [("cs-cb10", Binding::Saved("vs-cb4", other)), ("cs-cb11", Binding::Saved("vs-cb3", other)), ("cs-cb12", Binding::Kept("vs-cb4", other)), ("cs-cb13", Binding::Saved("vs-cb3", other)), ("cs-cb8", Binding::Saved("vs-cb4", own)), ("cs-cb9", Binding::Saved("vs-cb3", own)), ("cs-t3", Binding::Null)]);
+}
+
+const MIXED: &str = "namespace = Mine\n[Constants]\nglobal persist $m = 0\n[KeyM]\nkey = VK_F2\ntype = cycle\n$m = 0,1\n[TextureOverrideComponent1]\nhash = aa\nmatch_first_index = 100\nif $m == 1\n    ResourceMixed = copy vs-cb4\nelse\n    ResourceMixed = ref ResourceOut\nendif\ndrawindexed = 3, 100, 0\n[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\ncs-cb8 = ref ResourceMixedKept\nrun = CustomShaderPass\ndrawindexed = 3, 0, 0\n[CustomShaderPass]\ncs = Pass.hlsl\ndispatch = 1, 1, 1\n[ResourceMixed]\n[ResourceMixedKept]\n[ResourceOut]\n[Present]\nResourceMixedKept = copy ResourceMixed\n";
+
+#[test]
+fn what_a_copy_at_present_holds_is_kept_as_the_game_s_bones_one_way_and_the_resource_it_held_the_other() {
+    let programs = Program::read_beside(&[], &[("mine.ini", MIXED)]);
+    let inputs = inputs(&kinds(&LOADER, &programs.iter().collect::<Vec<_>>()), &Scene::at_rest(&LOADER));
+    let found = xxmi_eval::load_set::read(&LOADER, &programs, &inputs, &Default::default()).found.remove(0);
+    let ran = found.computes(found.entry("textureoverridecomponent0"));
+    let [pass] = &ran[..] else { panic!("{ran:?}") };
+    let other = found.entry("textureoverridecomponent1");
+    assert_eq!(pass.bound, [("cs-cb8", "resourceout")]);
+    assert_eq!(pass.others, [vec![], vec![("cs-cb8", Binding::Kept("vs-cb4", other))]]);
+}
+
+#[test]
+fn what_a_pass_writes_is_read_a_register_at_a_time_however_many_ways_its_registers_switch_apart() {
+    const REGISTERS: usize = 32;
+    let (mut keys, mut declared, mut binds) = (String::new(), String::new(), String::new());
+    for n in 0..REGISTERS {
+        keys += &format!("[KeyA{n}]\nkey = VK_F1\ntype = cycle\n$a{n} = 0,1\n");
+        declared += &format!("global persist $a{n} = 0\n");
+        binds += &format!("if $a{n} == 0\n    cs-t{n} = ResourceA\nelse\n    cs-t{n} = ResourceB\nendif\n");
+    }
+    let ini = format!("namespace = Mine\n[Constants]\n{declared}{keys}[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\n{binds}if $a0 == 0\n    cs-u5 = ResourceOut\nelse\n    cs-u5 = ResourceOther\nendif\nrun = CustomShaderPass\nvb0 = ResourceOther\ndrawindexed = 3, 0, 0\n[CustomShaderPass]\n{PASS}[ResourceA]\n[ResourceB]\n[ResourceOut]\n[ResourceOther]\n[ResourceElsewhere]\n");
+    let (_, found) = walked_among(&[("mine.ini", &ini)]);
+    assert_eq!(found.written().into_iter().collect::<Vec<_>>(), ["resourceother", "resourceout"]);
+    let entry = found.entry("TextureOverrideComponent0");
+    assert_eq!(found.computed_into(entry), ["customshaderpass"]);
+    let (_, apart) = walked_among(&[("mine.ini", &ini.replace("vb0 = ResourceOther", "vb0 = ResourceElsewhere"))]);
+    assert!(apart.computed_into(apart.entry("TextureOverrideComponent0")).is_empty());
+}

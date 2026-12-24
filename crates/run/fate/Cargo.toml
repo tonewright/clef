@@ -1,0 +1,17 @@
+[package]
+name = "xxmi-fate"
+version.workspace = true
+edition.workspace = true
+description = "What an ini's lines read before every way through them writes it, and what every way writes"
+license.workspace = true
+
+[dependencies]
+# The program whose lines are walked.
+xxmi-program = { workspace = true }
+# The expressions a line reads its variables in.
+xxmi-logic = { workspace = true }
+# The hash a walked list is remembered by.
+fx-hash.workspace = true
+
+[lints]
+workspace = true

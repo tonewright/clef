@@ -1,0 +1,30 @@
+[package]
+name = "xxmi-shaded"
+version.workspace = true
+edition.workspace = true
+description = "What a WWMI / 3DMigoto custom shader draws with, read off the loader's way to a draw"
+license.workspace = true
+
+[dependencies]
+# The inis run as the loader runs them: the way to a draw a shader is read off.
+xxmi-eval = { workspace = true }
+xxmi-program = { workspace = true }
+# The loader's own reading of a file: a section's lines and a register's name.
+xxmi-syntax = { workspace = true }
+# How a draw blends, which a shader states.
+xxmi-blend = { workspace = true }
+# The conditions a render's ways are drawn under.
+xxmi-logic = { workspace = true }
+# A typed buffer's element format, and those a sheet is drawn in.
+dxgi-family.workspace = true
+# The name a composed texture is spelled by as a sheet.
+xxmi-texture = { workspace = true }
+
+[dev-dependencies]
+# The loader's own framework, which a test's ini is run under.
+xxmi-eval = { workspace = true, features = ["fixture"] }
+# What each variable is, which a test's run reads its inputs from.
+xxmi-kinds = { workspace = true }
+
+[lints]
+workspace = true

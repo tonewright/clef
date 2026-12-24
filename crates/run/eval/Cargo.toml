@@ -1,0 +1,49 @@
+[package]
+name = "xxmi-eval"
+version.workspace = true
+edition.workspace = true
+description = "A WWMI / 3DMigoto mod's inis run as the loader runs them, to rest"
+license.workspace = true
+autotests = false
+
+[features]
+# The loader's own framework, for the tests of a crate that runs what this one reads.
+fixture = ["xxmi-framework-table/fixture"]
+
+[dependencies]
+# The program a run executes, lowered from an ini. This crate opens no files.
+xxmi-program = { workspace = true }
+# What each slot and resource holds as a run's number: re-exported.
+xxmi-bound = { workspace = true }
+# What its lines read before they write it.
+xxmi-fate = { workspace = true }
+# What the framework a mod is loaded by says of itself, which a scene asks: re-exported, so a caller names it here.
+xxmi-framework-table = { workspace = true }
+# What the world outside the ini states to a run, and the scene a mod is run in: re-exported.
+xxmi-host.workspace = true
+# The loader's own reading of a file.
+xxmi-syntax = { workspace = true }
+# The algebra a run works its conditions out in.
+xxmi-logic = { workspace = true }
+# A press's writes spelled as pieces over the state it is pressed at.
+xxmi-pieces = { workspace = true }
+# A mod's own menu, which a click is read into: re-exported.
+xxmi-menu = { workspace = true }
+# The hash a run's names and slots are looked up by.
+fx-hash.workspace = true
+# A load set's runs that read nothing of each other, worked side by side.
+side-by-side.workspace = true
+
+[dev-dependencies]
+# The loader's own framework, which the tests here run under.
+xxmi-framework-table = { workspace = true, features = ["fixture"] }
+# What each variable is, which the condition tests' inputs are read from. It reads this crate: the tests under
+# `tests/` link the same build of it, so its types are theirs.
+xxmi-kinds = { workspace = true, features = ["fixture"] }
+
+[[test]]
+name = "all"
+path = "tests/main.rs"
+
+[lints]
+workspace = true

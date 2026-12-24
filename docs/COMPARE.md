@@ -1,0 +1,20 @@
+# Comparing answers over real mods
+
+**Status:** built, 2026-12-24. How a change is held to the build before it over mods on your own disk, and timed.
+
+`clef-digest` reads each folder you name as one mod, every ini below it together, and prints a line a mod: how long it
+took, how many inis, and a digest of everything it answered. It writes nothing.
+
+```
+cargo run --release -p clef-digest -- <mod folder>...
+```
+
+1. Build it at the commit before the change and copy the executable out of `target/release`.
+2. Run both over the same folders, the heavy mods among them.
+3. The digests must be equal. Where one is not, `--text <file>` writes the answer itself; compare the two texts, and say
+   in the commit what moved and why.
+
+Times are the machine's as it was: run the two builds in turn, more than once, with nothing else busy, and compare those.
+
+It asks the game nothing, so a test of the game's textures is left open. A line of `clef-digest` is not what an import
+of the mod costs, only what its inis cost to read.

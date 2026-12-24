@@ -1,0 +1,9 @@
+[package]
+name = "side-by-side"
+version.workspace = true
+edition.workspace = true
+description = "Work over a list side by side on the hands its caller lent it, and one item after another anywhere else"
+license.workspace = true
+
+[lints]
+workspace = true

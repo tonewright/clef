@@ -1,0 +1,71 @@
+[workspace]
+resolver = "2"
+members = ["crates/*/*", "tools/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[workspace.lints.clippy]
+all = "warn"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rayon = "1"
+mimalloc = { version = "0.1", default-features = false }
+smallvec = "1.15"
+ts-rs = "10"
+
+crc32c = { path = "crates/base/crc32c" }
+dxgi-family = { path = "crates/base/dxgi-family" }
+fnv-hash = { path = "crates/base/fnv-hash" }
+fx-hash = { path = "crates/base/fx-hash" }
+side-by-side = { path = "crates/base/side-by-side" }
+texture-name = { path = "crates/base/texture-name" }
+texture-words = { path = "crates/base/texture-words" }
+xxmi-blend = { path = "crates/answers/blend" }
+xxmi-bound = { path = "crates/run/bound" }
+xxmi-captured = { path = "crates/run/captured" }
+xxmi-cycle = { path = "crates/program/cycle" }
+xxmi-eval = { path = "crates/run/eval" }
+xxmi-expr = { path = "crates/conditions/expr" }
+xxmi-fate = { path = "crates/run/fate" }
+xxmi-framework-table = { path = "crates/program/framework-table" }
+xxmi-frameworks = { path = "crates/frameworks/xxmi-frameworks" }
+xxmi-host = { path = "crates/run/host" }
+xxmi-identity = { path = "crates/syntax/identity" }
+xxmi-ini = { path = "crates/run/ini" }
+xxmi-key = { path = "crates/syntax/key" }
+xxmi-kinds = { path = "crates/run/kinds" }
+xxmi-logic = { path = "crates/conditions/logic" }
+xxmi-menu = { path = "crates/run/menu" }
+xxmi-order = { path = "crates/conditions/order" }
+xxmi-picture-match = { path = "crates/program/picture-match" }
+xxmi-pieces = { path = "crates/run/pieces" }
+xxmi-program = { path = "crates/program/program" }
+xxmi-remaps = { path = "crates/run/remaps" }
+xxmi-rest = { path = "crates/run/rest" }
+xxmi-settle = { path = "crates/run/settle" }
+xxmi-shaded = { path = "crates/run/shaded" }
+xxmi-syntax = { path = "crates/syntax/syntax" }
+xxmi-texture = { path = "crates/run/texture" }
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.dev.package.fnv-hash]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+# The release build with its symbols, for a sampling profiler.
+[profile.profiling]
+inherits = "release"
+debug = "line-tables-only"
+lto = false
+codegen-units = 16

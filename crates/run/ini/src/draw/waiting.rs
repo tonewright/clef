@@ -1,0 +1,79 @@
+// SPDX-FileCopyrightText: 2026 stringwright
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! A mod's draws worked out, and worked out again taking what a pass writes where one way waits on it;
+//! none where what an ini's lines run under is not `wanted` either way, which is known before any draw is. One held
+//! against a `first` run starts from what that settled on, and where that took nothing a pass writes is not worked out
+//! again taking it.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use xxmi_eval::load_set::Settled;
+use xxmi_eval::{Clicks, Conditions, Framework, Inputs, Menu, Program, Scene};
+use xxmi_shaded::Refused;
+
+use super::{draws_in, lists, Proven, Draws, Loaded};
+
+pub(super) type Clicked<'a> = (&'a [Clicks], &'a mut Vec<Menu>);
+
+pub(super) type Wanted<'a> = &'a dyn Fn(usize, &Conditions) -> bool;
+
+pub(super) struct Ran {
+    pub(super) run: (Vec<Conditions>, Vec<Draws>),
+    pub(super) composing: Option<Vec<Program>>,
+}
+
+pub(super) fn drawn(framework: &Framework, sources: &[&str], (documents, registered): Loaded, (programs, paths): (&[Program], &[&str]), (own, drawn): (usize, &BTreeSet<String>), (inputs, worked, rest): (Inputs, &xxmi_eval::load_set::Worked, Option<&Proven>), (clicks, wanted): (Option<Clicked<'_>>, Wanted<'_>)) -> Option<Ran> {
+    let every: Vec<&Program> = programs.iter().collect();
+    let replays = xxmi_settle::Replays::of(framework, &every);
+    let over = |found: &[Conditions]| {
+        let elsewhere = lists::elsewhere(sources, documents, (programs, paths), found, drawn, registered, rest.cloned());
+        side_by_side::side_by_side(&(0..own).collect::<Vec<_>>(), |&at| super::lanes::read(&replays, at, draws_in(sources[at], documents[at], &found[at], &Scene::drawing(framework, &programs[at]), (&elsewhere, at), &registered[at].repeated)))
+    };
+    let read = xxmi_eval::load_set::read(framework, programs, &inputs, worked);
+    let unwanted: Vec<usize> = (0..own).filter(|&at| !wanted(at, &read.found[at])).collect();
+    if !unwanted.is_empty() {
+        let again = read.taking_written();
+        if unwanted.iter().any(|&at| again.as_ref().is_none_or(|again| !wanted(at, &again[at]))) {
+            return None;
+        }
+    }
+    if let Some((tables, menus)) = clicks {
+        *menus = read.clicks(tables);
+    }
+    let draws = over(&read.found);
+    if let Some(composing) = composed(programs, &read.found, &draws) {
+        let ran = self::drawn(framework, sources, (documents, registered), (&composing, paths), (own, drawn), (inputs, worked, rest), (None, wanted))?;
+        return Some(Ran { composing: ran.composing.or(Some(composing)), ..ran });
+    }
+    let again = if draws.iter().all(|one| one.remaps.undrawn == 0) { None } else { read.taking_written() };
+    let first = read.found;
+    let Some(again) = again else { return Some(Ran { run: (first, draws), composing: None }) };
+    let mixed: Vec<Conditions> = first.iter().zip(again).enumerate().map(|(at, (first, again))| if draws.get(at).is_some_and(|read| read.remaps.undrawn != 0) { again } else { first.clone() }).collect();
+    let redrawn = over(&mixed);
+    let left = |read: &[Draws]| read.iter().map(|one| one.remaps.undrawn).sum::<usize>();
+    Some(Ran { run: if left(&redrawn) < left(&draws) { (mixed, redrawn) } else { (first, draws) }, composing: None })
+}
+
+pub(super) fn guarded(programs: &[Program]) -> Option<Vec<Program>> {
+    let made: Vec<Option<Program>> = programs.iter().map(|program| program.composing(&program.guarded())).collect();
+    made.iter().any(Option::is_some).then(|| made.into_iter().zip(programs).map(|(made, program)| made.unwrap_or_else(|| program.clone())).collect())
+}
+
+fn composed(programs: &[Program], found: &[Conditions], draws: &[Draws]) -> Option<Vec<Program>> {
+    let live = |render: &Result<xxmi_shaded::Render, Refused>| match render {
+        Ok(render) => render.left.iter().any(|(_, left)| *left == xxmi_shaded::Left::Picture),
+        Err(why) => why.may_compose(),
+    };
+    let refused = draws.iter().enumerate().flat_map(|(at, read)| read.renders.iter().filter(|(_, render)| live(render)).map(move |(section, _)| (at, section.to_ascii_lowercase())));
+    let guarded = found.iter().enumerate().flat_map(|(home, found)| found.guarded().iter().map(move |(at, shader)| (at.unwrap_or(home), shader.clone())));
+    let mut shaders: BTreeMap<usize, Vec<String>> = BTreeMap::new();
+    refused.chain(guarded).for_each(|(at, shader)| shaders.entry(at).or_default().push(shader));
+    let mut more: Option<Vec<Program>> = None;
+    for (at, shaders) in shaders {
+        if let Some(made) = programs[at].composing(&shaders) {
+            more.get_or_insert_with(|| programs.to_vec())[at] = made;
+        }
+    }
+    more
+}

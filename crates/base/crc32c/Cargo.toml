@@ -1,0 +1,9 @@
+[package]
+name = "crc32c"
+version.workspace = true
+edition.workspace = true
+description = "CRC-32C, forwards, backwards and joined from the checksums of pieces"
+license.workspace = true
+
+[lints]
+workspace = true

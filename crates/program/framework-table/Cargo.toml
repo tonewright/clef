@@ -1,0 +1,19 @@
+[package]
+name = "xxmi-framework-table"
+version.workspace = true
+edition.workspace = true
+description = "What the framework a WWMI / 3DMigoto mod is loaded by says of itself: its names, passes and libraries"
+license.workspace = true
+
+[features]
+# The loader's own framework, for the tests of the crates that read a mod under one.
+fixture = []
+
+[dependencies]
+# The tags a framework's inis give and the roles its libraries bind.
+xxmi-program = { workspace = true }
+# The names a framework's inis declare, and a section's kind and namespace as the loader reads them.
+xxmi-syntax = { workspace = true }
+
+[lints]
+workspace = true

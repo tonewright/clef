@@ -1,0 +1,60 @@
+[package]
+name = "xxmi-ini"
+version.workspace = true
+edition.workspace = true
+description = "Reading WWMI / 3DMigoto mod ini files"
+license.workspace = true
+
+[dependencies]
+# Everything here crosses the IPC boundary eventually, so the types carry their
+# own serialisation and their own TypeScript. Nothing else: this crate opens no
+# files, makes no requests and knows nothing about a library of mods.
+serde = { workspace = true }
+ts-rs = { workspace = true }
+# The loader's own reading of a file; this crate lowers it to meaning.
+xxmi-syntax = { workspace = true }
+# The inis run as the loader runs them, which a draw's condition is read from:
+# re-exported as `eval`, so a caller names it here.
+xxmi-eval = { workspace = true }
+# A library's draws worked side by side on the hands its caller lent.
+side-by-side.workspace = true
+xxmi-program = { workspace = true }
+# What kind each variable is, which the inputs a draw's condition is read over come from: re-exported as `kinds`.
+xxmi-kinds = { workspace = true }
+# The inis run concretely to rest, for the variables' values before anybody moves them: re-exported as
+# `settle`.
+xxmi-settle = { workspace = true }
+# How a draw blends, which a draw states.
+xxmi-blend = { workspace = true }
+# What a custom shader draws a draw with: re-exported as the draw's `Shaded`, so a caller names it here.
+xxmi-shaded = { workspace = true }
+# The palettes a mod compacts its merged skeleton into: re-exported by `draw`, so a caller names them here.
+xxmi-remaps = { workspace = true }
+# What a stream a mod's passes write holds at rest, by what a row proves of each.
+xxmi-rest = { workspace = true }
+# Which textures a mod supplies and what each stands in for: re-exported as `draw::texture`, so a caller names it here.
+xxmi-texture = { workspace = true }
+# The conditions a draw hangs under and the algebra a run works them out in:
+# `Condition` and its terms are re-exported, so a caller names them here.
+xxmi-logic = { workspace = true }
+xxmi-order = { workspace = true }
+xxmi-captured = { workspace = true }
+# A `[Key*]` section's key, in the dialect's spelling: re-exported, so a caller names it here.
+xxmi-key = { workspace = true }
+# The parts an exported texture's file name ties it to, as the exporter spells them.
+texture-name.workspace = true
+# The colour space a resource's `color_space` names.
+dxgi-family.workspace = true
+
+[dev-dependencies]
+# What a mod says of itself, which the read-cost benchmark and the loader agreement measure the draw walk beside.
+xxmi-identity = { workspace = true }
+# The disk the tests that read an installed loader's folder read it from.
+xxmi-syntax = { workspace = true, features = ["fixture"] }
+# The framework a test's ini text is written for, which a mod is read as: upwards, and only here.
+xxmi-frameworks = { workspace = true }
+# The read-cost benchmark reads the library across threads as well as on one.
+rayon = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,11 @@
+[package]
+name = "fnv-hash"
+version.workspace = true
+edition.workspace = true
+description = "FNV-1a, 64-bit: bytes or whole words folded one at a time into a digest that is the same on every build"
+license.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

@@ -1,0 +1,19 @@
+[package]
+name = "xxmi-host"
+version.workspace = true
+edition.workspace = true
+description = "What the world outside an ini states to a run of it, and the scene a mod is run in under a framework"
+license.workspace = true
+
+[dependencies]
+# The program a scene is of, and the roles a framework's library gives.
+xxmi-program = { workspace = true }
+# What the framework a mod is loaded by says of itself, which a scene asks.
+xxmi-framework-table = { workspace = true }
+# A resource's name and a namespace, as the loader reads them.
+xxmi-syntax = { workspace = true }
+# The values a run reads its names at.
+xxmi-logic = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,24 @@
+[package]
+name = "xxmi-logic"
+version.workspace = true
+edition.workspace = true
+description = "Conditions over a mod's variables, as decision diagrams and in normal form, and the values and expressions they are worked out from"
+license.workspace = true
+
+[dependencies]
+# A condition crosses the IPC boundary inside a draw, so it carries its own
+# serialisation and its own TypeScript. Nothing else: this crate reads no ini.
+serde = { workspace = true }
+ts-rs = { workspace = true }
+# A diagram's built tests by hash: almost every hash holds one, kept inline.
+smallvec.workspace = true
+# The hash a diagram is identified by and its memos are keyed by.
+fx-hash.workspace = true
+# The loader's operators and its arithmetic, one f32 at a time: what an operator comes to is what the game computes.
+xxmi-expr.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

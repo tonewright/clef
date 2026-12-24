@@ -1,0 +1,30 @@
+[package]
+name = "xxmi-program"
+version.workspace = true
+edition.workspace = true
+description = "A WWMI / 3DMigoto mod's ini read as the program the loader runs"
+license.workspace = true
+
+[dependencies]
+# A texture role and a key's kind cross the IPC boundary inside a draw, so they
+# carry their own serialisation and their own TypeScript. Nothing else: this
+# crate opens no files.
+serde = { workspace = true }
+ts-rs = { workspace = true }
+# The loader's own reading of a file, which a program is lowered from.
+xxmi-syntax = { workspace = true }
+# A key's cycle list, which a program's keys read their positions from.
+xxmi-cycle.workspace = true
+# The expressions a program's conditions and values are lowered to.
+xxmi-logic = { workspace = true }
+# The hash a program's names and slots are looked up by.
+fx-hash.workspace = true
+# How far a picture lies from a filter's, as the loader counts it.
+xxmi-picture-match.workspace = true
+# The length a constant buffer's hash gives.
+crc32c.workspace = true
+# A texture's format family, which a format filter's `match_format` and the game's bound view are compared by.
+dxgi-family = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,186 @@
+// SPDX-FileCopyrightText: 2026 stringwright
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The first arm of a test whose condition holds, and what a slot two arms of one wrote holds after it. An arm
+//! [`crate::derived::shader_derived`] marked lies under a test of the game's shader, which a draw under it keeps.
+
+use crate::Stmt;
+use xxmi_syntax::Register;
+use super::super::super::symbolic::{decided, unknown, Leaf, Sym, Want};
+use xxmi_logic::forks::Fork;
+use super::{Arms, Machine, Path, Phase};
+
+impl<'a> Machine<'a> {
+    pub(super) fn branch(&mut self, arms: &'a Arms, phase: Phase, path: &Path, depth: usize) {
+        for (at, (condition, body)) in arms.iter().enumerate() {
+            let Some(condition) = condition else { return self.exec(body, phase, path, depth) };
+            let value = self.tested(*condition);
+            if self.click.is_some() {
+                self.met(*condition, &value);
+            }
+            let marked = u32::from(self.here().unreached.get(condition.0 as usize) == Some(&true));
+            match decided(&value) {
+                Some(true) => return self.arm(marked, body, phase, path, depth),
+                Some(false) => continue,
+                None => match self.memo.reached_side(&value, || path.when(&self.memo)) {
+                    Some(true) => return self.arm(marked, body, phase, path, depth),
+                    Some(false) => continue,
+                    None => return self.split(&arms[at..], &value, marked, phase, path, depth),
+                },
+            }
+        }
+    }
+
+    pub(super) fn arm(&mut self, marked: u32, body: &'a [Stmt], phase: Phase, path: &Path, depth: usize) {
+        self.under += marked;
+        self.exec(body, phase, path, depth);
+        self.under -= marked;
+    }
+
+    pub(super) fn joined(&mut self, slot: u32, condition: &Sym, (a, b, before): (Option<Sym>, Option<Sym>, Option<Sym>), dressed: Option<(bool, bool)>) -> Option<Sym> {
+        if a == b {
+            return a;
+        }
+        let binding = self.binding(slot as usize);
+        let sheet = binding.is_some_and(|name| xxmi_syntax::pixel_texture(name).is_some());
+        let bound = binding.is_some();
+        if let Some((taken_dresses, _)) = dressed.filter(|(t, p)| t != p && own(if *t { &a } else { &b }) && condition.leaves().any(|leaf| matches!(leaf, Leaf::Sighted(_)))) {
+            let side = if taken_dresses { 1.0 } else { 0.0 };
+            let told = condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Num(side) } else { *leaf });
+            return Some(self.memo.select(&told, &self.resolved(slot, &a), &self.resolved(slot, &b)));
+        }
+        let sighted = condition.leaves().any(|leaf| matches!(leaf, Leaf::Sighted(_)));
+        if self.tells(slot) {
+            let unsighted = condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Unknown } else { *leaf });
+            return Some(self.memo.either(&unsighted, &self.resolved(slot, &a), &self.resolved(slot, &b)));
+        }
+        if sighted && !bound {
+            if self.answers(slot, condition, [&a, &b, &before]) {
+                self.flags.tell(slot, before);
+                let told = condition.map(|leaf| if let Leaf::Sighted(colour) = leaf { Leaf::Num(if *colour == 0.0 { 0.0 } else { 1.0 }) } else { *leaf });
+                return Some(self.memo.select(&told, &self.resolved(slot, &a), &self.resolved(slot, &b)));
+            }
+            if matches!(condition.constant(), Some(Leaf::Sighted(_))) {
+                return before;
+            }
+            let unsighted = condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Num(0.0) } else { *leaf });
+            let joined = self.memo.select(&unsighted, &self.resolved(slot, &a), &self.resolved(slot, &b));
+            return Some(condition.map(|leaf| matches!(leaf, Leaf::Sighted(_))).select(&self.resolved(slot, &before), &joined));
+        }
+        if sighted && bound && (a != before) != (b != before) && !condition.leaves().any(|leaf| *leaf == Leaf::Unknown) {
+            let written = if a != before { 1.0 } else { 0.0 };
+            let told = condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Num(written) } else { *leaf });
+            return Some(self.memo.select(&told, &self.resolved(slot, &a), &self.resolved(slot, &b)));
+        }
+        let unsighted = sighted.then(|| condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Unknown } else { *leaf }));
+        let condition = unsighted.as_ref().unwrap_or(condition);
+        if bound && condition.constant() == Some(&Leaf::Unknown) {
+            // On game state no switch decides, a resource holds what the way that writes it gave it; two ways giving a
+            // texture register different sheets leave it unknown, since which one the game binds is not in the ini.
+            return match (a != before, b != before && sheet) {
+                (true, true) => Some(unknown()),
+                (true, false) => a,
+                (false, _) => b,
+            };
+        }
+        let (taken, passed) = (self.resolved(slot, &a), self.resolved(slot, &b));
+        if bound && !sheet && condition.leaves().any(|leaf| *leaf == Leaf::Unknown) && (pass_wrote(&a) || pass_wrote(&b) || self.takes_written()) {
+            let written = if a != before { 1.0 } else { 0.0 };
+            let told = condition.map(|leaf| if *leaf == Leaf::Unknown { Leaf::Num(written) } else { *leaf });
+            return Some(self.memo.select(&told, &taken, &passed));
+        }
+        Some(self.memo.select(condition, &taken, &passed))
+    }
+
+    fn answers(&self, slot: u32, condition: &Sym, values: [&Option<Sym>; 3]) -> bool {
+        let open = |leaf: &Leaf| matches!(leaf, Leaf::Unknown) || matches!(leaf, Leaf::Sighted(colour) if colour.is_nan());
+        let numbers = |value: &Option<Sym>| value.as_ref().is_some_and(|value| value.leaves().all(|leaf| matches!(leaf, Leaf::Num(_))));
+        !condition.leaves().any(open) && values.into_iter().all(numbers) && !crate::is_parameter(&self.memo.names()[slot as usize]) && self.flags.reset(slot)
+    }
+
+    fn dresses(&self, wrote: &[(u32, Option<Sym>)]) -> bool {
+        wrote.iter().any(|(slot, value)| self.binding(*slot as usize).is_some_and(|name| xxmi_syntax::pixel_texture(name).is_some()) && own(value))
+    }
+
+    fn stream(&self, slot: u32) -> bool {
+        self.binding(slot as usize).is_some_and(|name| matches!(xxmi_syntax::slot(name), Some((Register::Vertex | Register::Index, _))))
+    }
+
+    // The one read of the switch, so a run that answered without it is known to read the same either way.
+    fn takes_written(&mut self) -> bool {
+        self.met_written = true;
+        self.takes_written
+    }
+
+    pub(super) fn split(&mut self, arms: &'a Arms, condition: &Sym, marked: u32, phase: Phase, path: &Path, depth: usize) {
+        let key = arms[0].0.filter(|_| unknowable(condition)).and_then(|expr| self.forks.key(&self.here().nodes, expr, &|slot| self.cell(slot as usize)));
+        let again = key.as_ref().map(|key| self.forks.again(key)).unwrap_or_default();
+        let mark = self.journal.len();
+        self.watching.window.split();
+        again.iter().for_each(|(slot, taken, _)| self.assign(*slot, taken.clone()));
+        self.arm(marked, &arms[0].1, phase, &Path::within(path, condition, Want::Taken), depth);
+        let taken = self.undo(mark);
+        self.watching.window.next_arm();
+        again.iter().for_each(|(slot, _, passed)| self.assign(*slot, passed.clone()));
+        self.branch(&arms[1..], phase, &Path::within(path, condition, Want::Passed), depth);
+        let passed = self.undo(mark);
+        self.watching.window.join();
+        let mut forks = key.as_ref().map(|_| Vec::new());
+        self.rejoin_keeping(condition, taken, passed, forks.as_mut());
+        if let (Some(key), Some(forks)) = (key, forks) {
+            self.forks.keep(key, forks);
+        }
+    }
+
+    pub(super) fn rejoin(&mut self, condition: &Sym, taken: Vec<(u32, Option<Sym>)>, passed: Vec<(u32, Option<Sym>)>) {
+        self.rejoin_keeping(condition, taken, passed, None);
+    }
+
+    fn rejoin_keeping(&mut self, condition: &Sym, mut taken: Vec<(u32, Option<Sym>)>, mut passed: Vec<(u32, Option<Sym>)>, mut forks: Option<&mut Vec<Fork<Option<Sym>>>>) {
+        self.stamp += 1;
+        let mut written = self.slots.pop().unwrap_or_default();
+        written.extend(taken.iter().chain(&passed).map(|(slot, _)| *slot));
+        let mut dressed = None;
+        // Looked up once per slot written: a chain of thirty arms each setting its own flags is quadratic otherwise.
+        taken.sort_unstable_by_key(|(slot, _)| *slot);
+        passed.sort_unstable_by_key(|(slot, _)| *slot);
+        for &slot in &written {
+            if self.stamps[slot as usize] == self.stamp {
+                continue;
+            }
+            self.stamps[slot as usize] = self.stamp;
+            let before = self.values[slot as usize].clone();
+            let find = |from: &[(u32, Option<Sym>)]| match from.binary_search_by_key(&slot, |(s, _)| *s) {
+                Ok(at) => from[at].1.clone(),
+                Err(_) => before.clone(),
+            };
+            let (a, b) = (find(&taken), find(&passed));
+            let streams = (a != b && self.stream(slot)).then(|| *dressed.get_or_insert_with(|| (self.dresses(&taken), self.dresses(&passed))));
+            let sides = forks.is_some().then(|| (a.clone(), b.clone()));
+            let joined = if self.unread(slot as usize) { Some(unknown()) } else { self.joined(slot, condition, (a, b, before), streams).map(|joined| self.weigh(slot as usize, joined)) };
+            self.flags.met(slot as usize, joined.as_ref());
+            self.assign(slot as usize, joined);
+            if let Some((forks, sides)) = forks.as_deref_mut().zip(sides).filter(|_| self.values[slot as usize].as_ref().is_some_and(unknowable)) {
+                forks.push(self.forks.fork(slot as usize, sides));
+            }
+        }
+        written.clear();
+        self.slots.push(written);
+        taken.clear();
+        passed.clear();
+        self.spare.push(taken);
+        self.spare.push(passed);
+    }
+}
+
+fn unknowable(value: &Sym) -> bool {
+    value.leaves().any(|leaf| leaf.modelled() == Leaf::Unknown)
+}
+
+fn pass_wrote(value: &Option<Sym>) -> bool {
+    value.as_ref().is_some_and(|value| value.leaves().any(|leaf| matches!(*leaf, Leaf::Num(n) if super::super::writer(n).is_some())))
+}
+
+fn own(value: &Option<Sym>) -> bool {
+    value.as_ref().is_some_and(|value| value.leaves().all(|leaf| matches!(*leaf, Leaf::Num(n) if crate::standing(n).is_some())))
+}

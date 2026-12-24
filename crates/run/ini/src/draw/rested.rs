@@ -1,0 +1,116 @@
+// SPDX-FileCopyrightText: 2026 stringwright
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! A mod's dressed draws, worked out again with the `persist` menu choices its keys read at rest, and kept so where
+//! every draw and every key's writes come out the same.
+
+use std::collections::BTreeSet;
+
+use xxmi_eval::{Clicks, Conditions, Framework, Inputs, Menu, Program, Scene};
+use xxmi_kinds::{Kind, Variable};
+
+use super::{preceding, waiting, Proven, Condition, DrawCall, Draws, Loaded};
+
+type Read<'a> = (&'a [Program], &'a [&'a str]);
+type Run = (Vec<Conditions>, Vec<Draws>);
+type Written = Vec<BTreeSet<(usize, usize, String, u64)>>;
+
+pub(super) fn chosen(framework: &Framework, sources: &[&str], loaded: Loaded, read: Read, (own, drawn_by, keyed): (usize, &BTreeSet<String>, bool), (variables, clicks): (&[Variable], &[Clicks]), (inputs, worked, rest): (Inputs, &xxmi_eval::load_set::Worked, Option<&Proven>)) -> (Run, Vec<Menu>) {
+    let guarded = waiting::guarded(read.0);
+    let read = (guarded.as_deref().unwrap_or(read.0), read.1);
+    let dressed = |ran: waiting::Ran| dress(framework, sources, loaded.0, read, ran.run);
+    let mut buttons = Vec::new();
+    let menus: BTreeSet<String> = variables.iter().filter(|v| v.kind == Kind::Menu && inputs.values.contains_key(&v.name)).map(|v| v.name.to_ascii_lowercase()).collect();
+    if let (false, _) | (_, true) = (keyed, menus.is_empty()) {
+        let run = dressed(waiting::drawn(framework, sources, loaded, read, (own, drawn_by), (inputs, worked, rest), (keyed.then_some((clicks, &mut buttons)), &|_, _| true)).expect("every draw is wanted"));
+        return (run, buttons);
+    }
+    let rested = |programs: &[Program], names: &BTreeSet<String>, clicks: Option<waiting::Clicked<'_>>, wanted: waiting::Wanted<'_>| {
+        let mut resting = inputs.clone();
+        resting.values.retain(|name, _| !names.contains(&name.to_ascii_lowercase()));
+        resting.resting.extend(variables.iter().filter(|v| names.contains(&v.name.to_ascii_lowercase())).map(|v| v.name.clone()));
+        waiting::drawn(framework, sources, loaded, (programs, read.1), (own, drawn_by), (resting, worked, rest), (clicks, wanted))
+    };
+    let mut first = rested(read.0, &BTreeSet::new(), Some((clicks, &mut buttons)), &|_, _| true).expect("every draw is wanted");
+    let composing = first.composing.take();
+    let running = composing.as_deref().unwrap_or(read.0);
+    let first = dressed(first);
+    let programs = &read.0[..own];
+    let told = told_apart(&menus, programs, (&first.0, &first.1));
+    if told.is_empty() {
+        return (first, buttons);
+    }
+    let writes: Vec<Written> = programs.iter().zip(&first.0).map(|(program, found)| written(program, found)).collect();
+    let writing = |at: usize, found: &Conditions| written(&programs[at], found) == writes[at];
+    let same = |again: &Run| (0..own).all(|at| writing(at, &again.0[at])) && again.1 == first.1;
+    let told: Vec<&String> = told.iter().collect();
+    let (mut names, mut kept, mut next) = (BTreeSet::new(), None, 0);
+    while next < told.len() {
+        let wave = &told[next..told.len().min(next + side_by_side::width())];
+        let tried = side_by_side::side_by_side(wave, |&name| {
+            let mut with = names.clone();
+            with.insert(name.clone());
+            rested(running, &with, None, &writing).map(dressed).filter(same)
+        });
+        match tried.into_iter().enumerate().find_map(|(at, again)| Some((at, again?))) {
+            Some((at, again)) => {
+                names.insert(wave[at].clone());
+                kept = Some(again);
+                next += at + 1;
+            }
+            None => next += wave.len(),
+        }
+    }
+    (kept.unwrap_or(first), buttons)
+}
+
+fn dress(framework: &Framework, sources: &[&str], documents: &[&xxmi_syntax::Document], (programs, paths): Read, (found, mut draws): Run) -> Run {
+    if let [_, _, ..] = sources {
+        let dressings: Vec<_> = sources.iter().zip(documents).zip(programs).zip(&found).map(|(((source, document), program), conditions)| preceding::of(source, document, conditions, &Scene::drawing(framework, program))).collect();
+        draws.iter_mut().enumerate().for_each(|(at, one)| preceding::dress(one, at, paths, &dressings));
+    }
+    (found, draws)
+}
+
+// A resting choice is no input of the run, so no draw of a trial can depend on it: a trial of a choice a draw of the
+// first run depends on never comes out as the first run did.
+fn told_apart(menus: &BTreeSet<String>, programs: &[Program], (found, draws): (&[Conditions], &[Draws])) -> BTreeSet<String> {
+    let drawn: BTreeSet<String> = draws.iter().flat_map(|one| one.calls.iter().chain(&one.layers)).flat_map(ways).flat_map(|condition| condition.meaning().support()).map(str::to_ascii_lowercase).collect();
+    let mut told = BTreeSet::new();
+    for (program, found) in programs.iter().zip(found) {
+        for position in program.keys().iter().flat_map(|k| found.pressed(&k.section)) {
+            let pieces = position.groups.iter().flatten().map(|piece| &piece.when);
+            for name in std::iter::once(&position.guard).chain(pieces).flat_map(|when| when.support()) {
+                let name = name.to_ascii_lowercase();
+                if menus.contains(&name) && !drawn.contains(&name) {
+                    told.insert(name);
+                }
+            }
+        }
+    }
+    told
+}
+
+fn ways(call: &DrawCall) -> impl Iterator<Item = &Condition> {
+    std::iter::once(&call.condition).chain(&call.cut).chain(call.bound.iter().flatten().map(|way| &way.condition))
+}
+
+fn written(program: &Program, found: &Conditions) -> Written {
+    let pair = |(name, value): &(String, f64)| (name.to_ascii_lowercase(), value.to_bits());
+    let named = |(name, _): &(String, _)| (name.to_ascii_lowercase(), u64::MAX);
+    let mut out = Vec::new();
+    for key in program.keys() {
+        let mut one = BTreeSet::new();
+        for (at, p) in found.pressed(&key.section).iter().enumerate() {
+            let written = p.sets.iter().map(pair).chain(p.before.iter().chain(&p.after).map(named));
+            let taken = std::iter::once((String::new(), u64::from(p.guard.is_never())));
+            one.extend(taken.chain(written).map(|(name, value)| (at, usize::MAX, name, value)));
+            for (piece, piece_of) in p.groups.iter().flatten().enumerate() {
+                let taken = std::iter::once((String::new(), u64::from(piece_of.when.is_never())));
+                one.extend(taken.chain(piece_of.sets.iter().map(pair)).map(|(name, value)| (at, piece, name, value)));
+            }
+        }
+        out.push(one);
+    }
+    out
+}

@@ -1,0 +1,14 @@
+[package]
+name = "xxmi-blend"
+version.workspace = true
+edition.workspace = true
+description = "How a WWMI / 3DMigoto draw blends, as its section's blend asks"
+license.workspace = true
+
+[dependencies]
+# A run's blend crosses the IPC boundary inside a draw, so it carries its own serialisation and its own TypeScript.
+serde = { workspace = true }
+ts-rs = { workspace = true }
+
+[lints]
+workspace = true

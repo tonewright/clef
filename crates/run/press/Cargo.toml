@@ -1,0 +1,16 @@
+[package]
+name = "xxmi-press"
+version.workspace = true
+edition.workspace = true
+description = "A mod's [Key*] sections as the loader keeps them: which of its inis' variables are one, the order a press runs them in, and how a cycle steps"
+license.workspace = true
+
+[dependencies]
+xxmi-eval = { workspace = true }
+xxmi-key = { workspace = true }
+xxmi-logic = { workspace = true }
+# The namespace a file's keys are registered in, and the name each is registered under.
+xxmi-syntax = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,9 @@
+[package]
+name = "xxmi-cycle"
+version.workspace = true
+edition.workspace = true
+description = "A [Key*] cycle list as the WWMI / 3DMigoto loader reads its positions and steps through them"
+license.workspace = true
+
+[lints]
+workspace = true

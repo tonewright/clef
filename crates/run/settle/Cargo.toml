@@ -1,0 +1,29 @@
+[package]
+name = "xxmi-settle"
+version.workspace = true
+edition.workspace = true
+description = "A WWMI / 3DMigoto mod's inis run concretely to rest at one set of values"
+license.workspace = true
+
+[features]
+# The symbolic run held against a concrete one, for a framework's own tests to run over a real library.
+agreement = []
+
+[dependencies]
+# The program a run executes, and the symbolic run the agreement holds it against.
+xxmi-eval = { workspace = true }
+# What each variable is, which a run to rest settles and the agreement's inputs are read from.
+xxmi-kinds = { workspace = true }
+# The expressions a run evaluates.
+xxmi-logic = { workspace = true }
+# What a slot's name holds, as the loader reads it.
+xxmi-syntax = { workspace = true }
+# The hash a run's names and slots are looked up by.
+fx-hash.workspace = true
+
+[dev-dependencies]
+# The loader's own framework the tests run under.
+xxmi-eval = { workspace = true, features = ["fixture"] }
+
+[lints]
+workspace = true

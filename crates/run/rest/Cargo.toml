@@ -1,0 +1,13 @@
+[package]
+name = "xxmi-rest"
+version.workspace = true
+edition.workspace = true
+description = "What a stream a mod's own passes write holds at rest, by what a row proves each pass writes"
+license.workspace = true
+
+[dependencies]
+# When a pass ran, and so when what it wrote is drawn.
+xxmi-logic = { workspace = true }
+
+[lints]
+workspace = true

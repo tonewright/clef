@@ -1,0 +1,13 @@
+[package]
+name = "xxmi-identity"
+version.workspace = true
+edition.workspace = true
+description = "What a WWMI / 3DMigoto mod's ini says of the mod: its object, credits and variables"
+license.workspace = true
+
+[dependencies]
+# The loader's own reading of a file, which a mod's identity is read from.
+xxmi-syntax = { workspace = true }
+
+[lints]
+workspace = true

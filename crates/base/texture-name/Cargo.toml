@@ -1,0 +1,11 @@
+[package]
+name = "texture-name"
+version.workspace = true
+edition.workspace = true
+description = "A texture file's name as the XXMI exporters write it: the parts it is tied to, the game's hash and its picture's dHash"
+license.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

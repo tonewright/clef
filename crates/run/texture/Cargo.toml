@@ -1,0 +1,26 @@
+[package]
+name = "xxmi-texture"
+version.workspace = true
+edition.workspace = true
+description = "Which textures a WWMI / 3DMigoto mod supplies, what each stands in for and when, grouped into the game's slots"
+license.workspace = true
+
+[dependencies]
+# What crosses to Timbre carries its own serialisation and its own TypeScript.
+serde = { workspace = true }
+ts-rs = { workspace = true }
+# The loader's own reading of a file: a section's kind.
+xxmi-syntax = { workspace = true }
+# The framework a role is spelled in and a hash is read against.
+xxmi-eval = { workspace = true }
+# The conditions a texture is swapped under.
+xxmi-logic = { workspace = true }
+# What a resource section declares.
+xxmi-program = { workspace = true }
+# The colour space a resource's `color_space` names.
+dxgi-family.workspace = true
+# The parts an exported texture's file name ties it to, as the exporter spells them.
+texture-name.workspace = true
+
+[lints]
+workspace = true

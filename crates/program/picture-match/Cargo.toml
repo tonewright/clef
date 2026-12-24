@@ -1,0 +1,9 @@
+[package]
+name = "xxmi-picture-match"
+version.workspace = true
+edition.workspace = true
+description = "How near the XXMI loader reads two pictures' dHashes, and the most bits a filter lets them differ in"
+license.workspace = true
+
+[lints]
+workspace = true

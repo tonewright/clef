@@ -29,12 +29,14 @@ xxmi-program = { workspace = true }
 xxmi-facts = { workspace = true }
 xxmi-framework-table = { workspace = true }
 xxmi-syntax = { workspace = true }
+# The limit an ask works under.
+xxmi-logic = { workspace = true }
+# The room its recursions have.
+side-by-side.workspace = true
 
 [dev-dependencies]
 # The framework the examples' and tests' inis are written for: upwards, and only here.
 xxmi-frameworks = { workspace = true }
-# The hands a test reads on.
-side-by-side.workspace = true
 
 [lints]
 workspace = true

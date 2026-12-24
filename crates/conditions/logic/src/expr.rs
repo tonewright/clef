@@ -200,6 +200,15 @@ pub fn reads(nodes: &[Node], expr: Expr, slots: &mut Vec<usize>, atoms: &mut Vec
     }
 }
 
+/// How many operators, names and numbers an expression is written with.
+pub fn size(nodes: &[Node], expr: Expr) -> usize {
+    1 + match nodes[expr.0 as usize] {
+        Node::Num(_) | Node::Var(_) | Node::Atom(_) => 0,
+        Node::Not(inner) | Node::Neg(inner) | Node::Unary(_, inner) => size(nodes, inner),
+        Node::Binary(_, l, r) => size(nodes, l) + size(nodes, r),
+    }
+}
+
 /// Whether two expressions of one arena are written alike: the same operators over the same names and numbers.
 pub fn same(nodes: &[Node], a: Expr, b: Expr) -> bool {
     match (nodes[a.0 as usize], nodes[b.0 as usize]) {

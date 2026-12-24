@@ -8,13 +8,14 @@ use std::cell::{Cell, RefCell};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use fx_hash::FxMap;
+use fx_hash::{FxMap, FxSet};
 
 use super::expr::{apply, unary, Expr, Node, Op, Unary, Value};
-use crate::{Compare, Diagram, Reach};
+use crate::{limited, Compare, Diagram, Reach, STEPS};
 
 mod either;
 mod joins;
+mod limits;
 pub use either::widened;
 pub use joins::Joins;
 pub use xxmi_expr::Side;
@@ -23,7 +24,10 @@ pub use xxmi_expr::Side;
 #[derive(Debug, Clone, Copy)]
 pub enum Leaf {
     Num(f64),
+    /// What the game or the player decides and no fact states.
     Unknown,
+    /// Given up as too much to work out, whatever decides it: unknown, and never taken for the game's.
+    Lost,
     /// An input, as itself.
     Input(u32),
     /// The loader's `time`, in seconds, times a number: only scaling keeps it, anything else of it is unknown.
@@ -51,13 +55,18 @@ impl Leaf {
             other => other,
         }
     }
+
+    /// Whether nothing says what it comes to, given up or not.
+    pub fn is_unknown(&self) -> bool {
+        matches!(self, Self::Unknown | Self::Lost)
+    }
 }
 
 impl PartialEq for Leaf {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::Num(a), Self::Num(b)) => a.to_bits() == b.to_bits(),
-            (Self::Unknown, Self::Unknown) => true,
+            (Self::Unknown, Self::Unknown) | (Self::Lost, Self::Lost) => true,
             (Self::Input(a), Self::Input(b)) => a == b,
             (Self::Clock(a), Self::Clock(b)) => a.to_bits() == b.to_bits(),
             (Self::Sighted(a), Self::Sighted(b)) => a.to_bits() == b.to_bits(),
@@ -80,6 +89,7 @@ impl Hash for Leaf {
             Self::Sighted(colour) => (4u8, colour.to_bits()).hash(state),
             Self::Screen(side, model) => (5u8, *side, model.to_bits()).hash(state),
             Self::Either(values) => (6u8, *values).hash(state),
+            Self::Lost => 7u8.hash(state),
         }
     }
 }
@@ -107,6 +117,11 @@ pub fn num(n: f64) -> Sym {
 /// Unknown whatever the inputs are.
 pub fn unknown() -> Sym {
     Diagram::leaf(Leaf::Unknown)
+}
+
+/// Given up whatever the inputs are.
+pub fn lost() -> Sym {
+    Diagram::leaf(Leaf::Lost)
 }
 
 /// The input in `slot`, as itself.
@@ -183,8 +198,9 @@ pub struct Memo {
     picked: RefCell<FxMap<(Compare, u32, i32), Sym>>,
     paired: RefCell<FxMap<(Op, Sym, Sym), Option<Sym>>>,
     past: Cell<bool>,
-    joined: RefCell<FxMap<joins::Join, Sym>>,
+    joined: RefCell<FxMap<joins::Join, Option<Sym>>>,
     regions: RefCell<FxMap<(Sym, bool), Diagram<bool>>>,
+    written: RefCell<FxSet<Diagram<bool>>>,
     beside: Option<Arc<joins::Made>>,
 }
 
@@ -208,6 +224,7 @@ impl Memo {
             past: Cell::default(),
             joined: RefCell::default(),
             regions: RefCell::default(),
+            written: RefCell::default(),
             beside: None,
         }
     }
@@ -253,12 +270,6 @@ impl Memo {
         &self.names
     }
 
-    /// What `work` gives, and whether an operation in it passed [`Diagram::BUDGET`] and was given up as unknown.
-    pub fn weighed<R>(&self, work: impl FnOnce() -> R) -> (R, bool) {
-        self.past.set(false);
-        (work(), self.past.get())
-    }
-
     /// One number whatever the inputs are, made once a run.
     pub fn num(&self, n: f64) -> Sym {
         // A whole number's bits lie at the top, which the hash leaves in a few buckets under one tag.
@@ -299,6 +310,7 @@ impl Memo {
     fn select_by(&self, condition: &Sym, taken: &Sym, passed: &Sym, sets: bool) -> Sym {
         let agreed = |mark: Leaf| taken.apply(passed, |a, b| match (a, b) {
             _ if a == b => *a,
+            _ if [mark, *a, *b].contains(&Leaf::Lost) => Leaf::Lost,
             _ if sets && mark == Leaf::Unknown => either::of(*a, *b),
             (Leaf::Unknown | Leaf::Either(_), _) | (_, Leaf::Unknown | Leaf::Either(_)) => Leaf::Unknown,
             _ => at_colour(mark, *a, *b),
@@ -306,27 +318,26 @@ impl Memo {
         match condition.constant().map(|leaf| leaf.modelled()).as_ref() {
             _ if taken == passed => return taken.clone(),
             Some(Leaf::Num(n)) => return if *n != 0.0 { taken.clone() } else { passed.clone() },
-            Some(Leaf::Unknown) => return agreed(Leaf::Unknown),
-            Some(&sighted @ Leaf::Sighted(_)) => return agreed(sighted),
+            Some(&mark @ (Leaf::Unknown | Leaf::Lost | Leaf::Sighted(_))) => return self.within(|| agreed(mark)),
             _ => {}
         }
         let key = (condition.clone(), taken.clone(), passed.clone(), sets);
         if let Some(had) = self.joined.borrow().get(&key) {
-            return had.clone();
+            return self.or_lost(had.clone());
         }
         let work = || condition.bind(|leaf| match &leaf.modelled() {
             Leaf::Num(n) if *n != 0.0 => taken.clone(),
             Leaf::Num(_) => passed.clone(),
             Leaf::Unknown | Leaf::Clock(_) | Leaf::Screen(..) | Leaf::Either(_) => agreed(Leaf::Unknown),
-            &sighted @ Leaf::Sighted(_) => agreed(sighted),
+            &mark @ (Leaf::Lost | Leaf::Sighted(_)) => agreed(mark),
             Leaf::Input(slot) => self.compared(*slot, Compare::Ne, 0).select(taken, passed),
         });
-        let made = match &self.beside {
+        let made = limited(STEPS, || match &self.beside {
             Some(beside) => beside.joined(&key, work),
             None => work(),
-        };
+        });
         self.joined.borrow_mut().insert(key, made.clone());
-        made
+        self.or_lost(made)
     }
 
     /// Where a condition's leaves are what `want` asks for: an input where it is not zero for `Taken`, zero for
@@ -336,7 +347,7 @@ impl Memo {
         let of = |leaf: &Leaf| match &leaf.modelled() {
             Leaf::Num(n) => Diagram::leaf((*n != 0.0) == taken),
             Leaf::Sighted(colour) if !colour.is_nan() => Diagram::leaf((*colour != 0.0) == taken),
-            Leaf::Unknown | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) => Diagram::always(),
+            Leaf::Unknown | Leaf::Lost | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) => Diagram::always(),
             Leaf::Input(slot) => self.compared(*slot, if taken { Compare::Ne } else { Compare::Eq }, 0),
         };
         if let Some(leaf) = value.constant() {
@@ -432,10 +443,10 @@ fn both(left: &Sym, right: &Sym, memo: &Memo) -> Sym {
     if !sighted(left) && !sighted(right) {
         return memo.select(left, right, &truth(false, memo));
     }
-    let kept = |by: &Sym, of: &Sym| by.apply(of, |by, of| match (*by, *of) {
+    let kept = |by: &Sym, of: &Sym| memo.within(|| by.apply(of, |by, of| match (*by, *of) {
         (Leaf::Sighted(colour), Leaf::Unknown) => at_pass(if colour == 0.0 { 0.0 } else { f64::NAN }),
         _ => *of,
-    });
+    }));
     memo.select(&kept(right, left), &kept(left, right), &truth(false, memo))
 }
 
@@ -454,7 +465,9 @@ fn pairwise(left: &Sym, right: &Sym, op: Op, domain: Domain, memo: &Memo) -> Sym
     }
     match (left.constant().map(|one| one.modelled()).as_ref(), right.constant().map(|one| one.modelled()).as_ref()) {
         (Some(Leaf::Num(x)), Some(Leaf::Num(y))) => return leaf(apply(op, *x, *y)),
-        (Some(Leaf::Unknown), _) | (_, Some(Leaf::Unknown)) => return unknown(),
+        (Some(Leaf::Lost), _) | (_, Some(Leaf::Lost)) => return lost(),
+        (Some(Leaf::Unknown), _) if !right.leaves().any(|leaf| *leaf == Leaf::Lost) => return unknown(),
+        (_, Some(Leaf::Unknown)) if !left.leaves().any(|leaf| *leaf == Leaf::Lost) => return unknown(),
         (Some(Leaf::Input(slot)), Some(Leaf::Num(y))) => {
             if let (Some(compare), Some(y)) = (comparison(op), whole(*y)) {
                 return memo.picked(compare, *slot, y);
@@ -470,15 +483,12 @@ fn pairwise(left: &Sym, right: &Sym, op: Op, domain: Domain, memo: &Memo) -> Sym
     let key = (op, left.clone(), right.clone());
     let had = memo.paired.borrow().get(&key).cloned();
     let made = had.unwrap_or_else(|| {
-        let made = left.apply(right, |a, b| (*a, *b)).bind(|(a, b)| combine(op, *a, *b, domain, memo));
-        let kept = Some(made).filter(|made| made.size() <= Sym::BUDGET);
+        let made = limited(STEPS, || left.apply(right, |a, b| (*a, *b)).bind(|(a, b)| combine(op, *a, *b, domain, memo)));
+        let kept = made.filter(|made| made.size() <= Sym::BUDGET);
         memo.paired.borrow_mut().insert(key, kept.clone());
         kept
     });
-    made.unwrap_or_else(|| {
-        memo.past.set(true);
-        unknown()
-    })
+    memo.or_lost(made)
 }
 
 fn leaf(value: Value) -> Sym {
@@ -496,12 +506,13 @@ fn lifted(value: &Sym, op: Unary, domain: Domain, memo: &Memo) -> Sym {
     if undecidable {
         return unknown();
     }
-    value.bind(|held| match &held.modelled() {
+    memo.within(|| value.bind(|held| match &held.modelled() {
         Leaf::Num(n) => leaf(unary(op, *n)),
+        Leaf::Lost => lost(),
         Leaf::Unknown | Leaf::Clock(_) | Leaf::Screen(..) | Leaf::Either(_) => unknown(),
         Leaf::Sighted(colour) => sighted(known(*colour, 0.0, |x, _| unary(op, x))),
         Leaf::Input(slot) => over(*slot, domain, memo, |v| leaf(unary(op, v))),
-    })
+    }))
 }
 
 /// What `slot` reads as each case's value, the last's where it holds none of them.
@@ -556,6 +567,7 @@ fn combine(op: Op, a: Leaf, b: Leaf, domain: Domain, memo: &Memo) -> Sym {
     }
     match (a.modelled(), b.modelled()) {
         (Leaf::Num(x), Leaf::Num(y)) => leaf(apply(op, x, y)),
+        (Leaf::Lost, _) | (_, Leaf::Lost) => lost(),
         (Leaf::Unknown, _) | (_, Leaf::Unknown) => unknown(),
         (Leaf::Sighted(_), _) | (_, Leaf::Sighted(_)) => sighted(known(colour(a), colour(b), |x, y| apply(op, x, y))),
         (Leaf::Clock(scale), Leaf::Num(by)) | (Leaf::Num(by), Leaf::Clock(scale)) if op == Op::Mul => clock(scale * by),

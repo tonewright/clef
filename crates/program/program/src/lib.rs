@@ -37,6 +37,7 @@ mod rendered;
 mod role;
 mod same;
 mod shown;
+mod spread;
 mod tested;
 mod tree;
 mod writes;
@@ -45,6 +46,10 @@ use xxmi_logic::expr;
 
 /// How many `run`s deep a command list is followed; one deeper runs nothing.
 pub const DEPTH: usize = 16;
+
+/// The levels an expression, the arms of a section or a run through them may nest before the mod is given up: many times
+/// what a real mod's do.
+pub const NESTED: usize = 512;
 
 pub use checked::Checks;
 pub use xxmi_cycle::{cycle, entries, entry_at, step, stood, Step, Stepping};

@@ -12,7 +12,7 @@ use xxmi_syntax::{Document, Fate, Flow, Kind, Names, Node as Syntax, Nodes, Orig
 use super::expr::{self, Expr, Names as _, Node};
 use super::names::{plain, Namer};
 use super::program::{finish, Index, Key, Program, Section, Source, Stmt};
-use crate::ToggleKind;
+use crate::{ToggleKind, NESTED};
 
 mod pictured;
 
@@ -146,6 +146,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
             targets: &mut targets,
             persist: &mut persist,
             scratch: &mut scratch,
+            level: 0,
         };
         let matched = match kind {
             SectionKind::ShaderRegex => crate::matched::pattern(document, &name).map(|pattern| format!("{};pattern={pattern}", crate::matched::matched(source, document, at, &list))),
@@ -275,7 +276,7 @@ fn within(span: Span, whole: &str, part: &str) -> Span {
 pub(super) fn key_condition(source: &[u8], value: Span, names: &dyn Names, namer: &mut Namer, scratch: &mut Nodes) -> Option<Expr> {
     let context = xxmi_syntax::Context { source, names, locals: None };
     let root = xxmi_syntax::expr::parse(&context, value, scratch).ok()?;
-    Some(lower(scratch, root, source, namer))
+    Some(lower(scratch, root, source, namer, 0))
 }
 
 /// Whether a copy destination holds what a draw reads or writes as content: the index buffer, a vertex buffer, a
@@ -304,6 +305,7 @@ struct Lower<'a, 's> {
     persist: &'a mut FxMap<usize, bool>,
     /// Where a `[Constants]` initialiser is parsed, the loader having found it static.
     scratch: &'a mut Nodes,
+    level: usize,
 }
 
 impl<'s> Lower<'_, 's> {
@@ -333,6 +335,10 @@ impl<'s> Lower<'_, 's> {
 
     /// An `if` and its arms, an `elif` chain flattened into the arms of the `if` it continues.
     fn branch(&mut self, head: u32, then: u32, otherwise: u32, end: u32, at: &mut usize) -> Stmt {
+        self.level += 1;
+        if self.level > NESTED {
+            xxmi_logic::give_up();
+        }
         let condition = match self.list.lines[head as usize].statement {
             Statement::If(e) | Statement::ElseIf(e) => self.expression(e),
             _ => expr::unreadable(self.namer),
@@ -357,6 +363,7 @@ impl<'s> Lower<'_, 's> {
             }
         }
         arms.iter_mut().for_each(|(_, body)| crate::permuted::unmoved(body, &self.namer.binding_names));
+        self.level -= 1;
         Stmt::If(arms)
     }
 
@@ -495,19 +502,22 @@ impl<'s> Lower<'_, 's> {
     fn initialiser(&mut self, span: Span) -> Expr {
         let context = xxmi_syntax::Context { source: self.document.source(), names: &xxmi_syntax::Optimistic, locals: None };
         match xxmi_syntax::expr::parse(&context, span, self.scratch) {
-            Ok(root) => lower(self.scratch, root, self.document.source(), self.namer),
+            Ok(root) => lower(self.scratch, root, self.document.source(), self.namer, 0),
             Err(_) => expr::unreadable(self.namer),
         }
     }
 
     fn expression(&mut self, root: xxmi_syntax::Expr) -> Expr {
-        lower(&self.list.nodes, root, self.document.source(), self.namer)
+        lower(&self.list.nodes, root, self.document.source(), self.namer, 0)
     }
 }
 
 /// A syntax expression as the evaluator's nodes, every operator the loader's own. A number keeps the text it was
 /// written as, so a value written back reads as written; the operators compute in the loader's f32.
-fn lower(nodes: &Nodes, root: xxmi_syntax::Expr, source: &[u8], namer: &mut Namer) -> Expr {
+fn lower(nodes: &Nodes, root: xxmi_syntax::Expr, source: &[u8], namer: &mut Namer, level: usize) -> Expr {
+    if level > NESTED {
+        xxmi_logic::give_up();
+    }
     let text = |span: Span| std::str::from_utf8(span.of(source)).unwrap_or("");
     let node = match nodes.get(root) {
         Syntax::Number { at, value } => Node::Num(text(at).parse::<f64>().unwrap_or(f64::from(value))),
@@ -519,14 +529,14 @@ fn lower(nodes: &Nodes, root: xxmi_syntax::Expr, source: &[u8], namer: &mut Name
             None => Node::Atom(namer.atom(text(span)) as u32),
         },
         Syntax::IniParam(span) | Syntax::Scissor(span) | Syntax::Shader(span) => Node::Atom(namer.atom(text(span)) as u32),
-        Syntax::Unary(Unary::Plus, inner) => return lower(nodes, inner, source, namer),
-        Syntax::Unary(Unary::Not, inner) => Node::Not(lower(nodes, inner, source, namer)),
-        Syntax::Unary(Unary::Minus, inner) => Node::Neg(lower(nodes, inner, source, namer)),
-        Syntax::Unary(op, inner) => Node::Unary(op, lower(nodes, inner, source, namer)),
+        Syntax::Unary(Unary::Plus, inner) => return lower(nodes, inner, source, namer, level + 1),
+        Syntax::Unary(Unary::Not, inner) => Node::Not(lower(nodes, inner, source, namer, level + 1)),
+        Syntax::Unary(Unary::Minus, inner) => Node::Neg(lower(nodes, inner, source, namer, level + 1)),
+        Syntax::Unary(op, inner) => Node::Unary(op, lower(nodes, inner, source, namer, level + 1)),
         Syntax::Binary(op @ (expr::Op::Same | expr::Op::NotSame | expr::Op::Eq | expr::Op::Ne), left, right) if let Some(sides) = super::same::resources(nodes, op, (left, right), source) => super::same::lowered(op, sides, namer),
         Syntax::Binary(op, left, right) => {
-            let left = lower(nodes, left, source, namer);
-            let right = lower(nodes, right, source, namer);
+            let left = lower(nodes, left, source, namer, level + 1);
+            let right = lower(nodes, right, source, namer, level + 1);
             Node::Binary(op, left, right)
         }
     };
@@ -534,4 +544,3 @@ fn lower(nodes: &Nodes, root: xxmi_syntax::Expr, source: &[u8], namer: &mut Name
     arena.push(node);
     Expr(arena.len() as u32 - 1)
 }
-

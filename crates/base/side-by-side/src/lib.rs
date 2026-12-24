@@ -9,6 +9,11 @@ use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
+use tacet::Limit;
+
+// Reserved, not used: a page of it costs nothing until a job recurses there.
+const STACK: usize = 64 << 20;
+
 /// The threads a pass may keep busy at once, shared by the jobs it runs and the lists inside each, a list given a hand
 /// before a job not yet begun.
 pub struct Hands {
@@ -149,7 +154,8 @@ pub fn side_by_side<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync
         let answer = work(&items[at]);
         done.lock().expect("no answer is added by a thread that panics").push((at, answer));
     };
-    let helps = || {
+    let limit = Limit::here();
+    let helps = || limit.over(|| {
         let Some(_hand) = hands.help(|| next.load(Ordering::Relaxed) >= items.len()) else { return };
         (hands.begin)();
         let _lent = Lent::now(&hands);
@@ -159,12 +165,12 @@ pub fn side_by_side<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync
                 *panicked.lock().expect("no panic is kept by a thread that panics") = Some(why);
             }
         }
-    };
+    });
     let rested = Rested(&hands);
     std::thread::scope(|scope| {
         let _over = Over(&hands, &next, items.len());
         for _ in 1..items.len().min(hands.count) {
-            scope.spawn(helps);
+            std::thread::Builder::new().stack_size(STACK).spawn_scoped(scope, helps).expect("a thread to help on");
         }
         while let Some(at) = claimed() {
             works(at);
@@ -177,6 +183,23 @@ pub fn side_by_side<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync
     let mut done = done.into_inner().expect("no answer is added by a thread that panics");
     done.sort_unstable_by_key(|(at, _)| *at);
     done.into_iter().map(|(_, answer)| answer).collect()
+}
+
+/// `job` on a thread of its own with room to recurse however little the caller's has, sharing the hands and the limit the
+/// caller works under. The thread is set up as the hands' threads are, and as nothing else the caller's was.
+pub fn deep<R: Send>(job: impl FnOnce() -> R + Send) -> R {
+    let (hands, limit) = (LENT.with_borrow(Option::clone), Limit::here());
+    let job = || {
+        if let Some(hands) = &hands {
+            (hands.begin)();
+        }
+        let _lent = hands.as_ref().map(Lent::now);
+        limit.over(job)
+    };
+    std::thread::scope(|scope| {
+        let run = std::thread::Builder::new().stack_size(STACK).spawn_scoped(scope, job).expect("a thread to work on");
+        run.join().unwrap_or_else(|why| resume_unwind(why))
+    })
 }
 
 /// This thread's hand, given to whoever waits for one until this is dropped: held while waiting on another thread's work.

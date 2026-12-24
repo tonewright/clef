@@ -7,7 +7,7 @@ use std::sync::Arc;
 use fx_hash::FxMap;
 
 use xxmi_eval::{Host, Program, Source, Stmt, Value, CYCLE, DEPTH, FRAMES, NULL};
-use xxmi_logic::expr;
+use xxmi_logic::{expr, Spent};
 
 use super::{Bound, Rests, Settled};
 
@@ -23,6 +23,7 @@ mod wired;
 
 pub(crate) use clicked::clicked;
 pub(crate) use lanes::{replayed, warmed, Frame, Heard, Ran, Slot, Warm};
+use wired::atoms_of;
 pub(crate) use wired::{clicking, column, replaying, wired, Column, Wired};
 
 pub(super) fn run_wired(wiring: (&Wired, &[&Column]), programs: &[&Program], hosts: &[&dyn Host], pinned: &[&BTreeMap<String, f64>], reversed: bool) -> Vec<Settled> {
@@ -38,10 +39,6 @@ pub(super) fn run_wired(wiring: (&Wired, &[&Column]), programs: &[&Program], hos
 
 fn present(programs: &[&Program], sections: &[(usize, usize, bool)]) -> usize {
     sections.len() - programs.iter().filter(|program| program.section("present").is_some()).count()
-}
-
-fn atoms_of<'a>(columns: &[&'a Column], programs: usize) -> Vec<Vec<&'a [Vec<Value>]>> {
-    (0..programs).map(|home| columns.iter().map(|column| column[home].as_slice()).collect()).collect()
 }
 
 fn start<'a>((wired, columns): (&'a Wired, &[&'a Column]), programs: &'a [&'a Program], hosts: &[&dyn Host], pinned: &[&BTreeMap<String, f64>]) -> Machine<'a> {
@@ -106,6 +103,7 @@ fn start<'a>((wired, columns): (&'a Wired, &[&'a Column]), programs: &'a [&'a Pr
         entry: None,
         checking: 0,
         this: None,
+        spent: Spent::default(),
     };
     for (p, program) in programs.iter().enumerate() {
         if let Some(at) = program.section("constants") {
@@ -245,6 +243,7 @@ struct Machine<'a> {
     entry: Option<xxmi_eval::Range>,
     checking: u32,
     this: Option<usize>,
+    spent: Spent,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -375,6 +374,7 @@ impl Machine<'_> {
             if stmt.post().is_some_and(|post| post != (phase == Phase::Post)) {
                 continue;
             }
+            self.spent.statement();
             match stmt {
                 Stmt::If(arms) => self.branch(arms, phase, depth),
                 Stmt::Set { slot, value, id, .. } => {

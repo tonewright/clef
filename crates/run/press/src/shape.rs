@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 
 use xxmi_eval::{entry_at, Program, Stmt};
 use xxmi_logic::expr::{Expr, Node};
+use xxmi_logic::Spent;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct Shape {
@@ -22,12 +23,16 @@ pub(crate) struct Entered {
 
 const DEPTH: usize = 8;
 
+// What a word spelled weighs beside one read, as all that is spelled is held at once.
+const SPELLED: usize = 512;
+
 pub(crate) fn key_shapes(program: &Program) -> Vec<Shape> {
+    let spent = Spent::default();
     program
         .keys()
         .iter()
         .map(|key| {
-            let mut s = Spelling::new(program);
+            let mut s = Spelling::new(program, &spent);
             let chord = |list: &[String]| {
                 let mut chords: Vec<String> = list.iter().map(|k| words(k)).collect();
                 chords.sort();
@@ -60,7 +65,7 @@ pub(crate) fn key_shapes(program: &Program) -> Vec<Shape> {
 }
 
 pub(crate) fn entered(program: &Program, wanted: &dyn Fn(&str) -> bool) -> Vec<Entered> {
-    let mut out = Vec::new();
+    let (mut out, spent) = (Vec::new(), Spent::default());
     for (at, section) in program.sections.iter().enumerate() {
         let event = match section.name.as_str() {
             "constants" | "present" => section.name.clone(),
@@ -73,7 +78,7 @@ pub(crate) fn entered(program: &Program, wanted: &dyn Fn(&str) -> bool) -> Vec<E
         let mut written: Vec<usize> = Vec::new();
         written_in(program, &section.body, 0, &mut written);
         for slot in written.into_iter().filter(|&slot| wanted(&program.index.names[slot])) {
-            let mut s = Spelling::new(program);
+            let mut s = Spelling::new(program, &spent);
             s.only = Some(slot);
             s.section(at, 0);
             out.push(Entered { event: event.clone(), whole: whole.clone(), shape: s.done() });
@@ -93,11 +98,13 @@ fn written_in(program: &Program, body: &[Stmt], depth: usize, out: &mut Vec<usiz
     }
 }
 
-fn writes_in(program: &Program, body: &[Stmt], slot: usize, depth: usize) -> bool {
+fn writes_in((program, spent): (&Program, &Spent), body: &[Stmt], slot: usize, depth: usize) -> bool {
+    spent.statement();
+    spent.took(body.len());
     body.iter().any(|stmt| match stmt {
-        Stmt::If(arms) => arms.iter().any(|(_, inner)| writes_in(program, inner, slot, depth)),
+        Stmt::If(arms) => arms.iter().any(|(_, inner)| writes_in((program, spent), inner, slot, depth)),
         Stmt::Set { slot: written, .. } => *written == slot,
-        Stmt::Run { to: Some(to), .. } => depth < DEPTH && writes_in(program, &program.sections[*to].body, slot, depth + 1),
+        Stmt::Run { to: Some(to), .. } => depth < DEPTH && writes_in((program, spent), &program.sections[*to].body, slot, depth + 1),
         _ => false,
     })
 }
@@ -117,15 +124,16 @@ struct Spelling<'a> {
     vars: Vec<String>,
     writes: Vec<usize>,
     only: Option<usize>,
+    spent: &'a Spent,
 }
 
 impl<'a> Spelling<'a> {
-    fn new(program: &'a Program) -> Self {
-        Self { program, text: String::new(), vars: Vec::new(), writes: Vec::new(), only: None }
+    fn new(program: &'a Program, spent: &'a Spent) -> Self {
+        Self { program, text: String::new(), vars: Vec::new(), writes: Vec::new(), only: None, spent }
     }
 
     fn kept(&self, stmt: &Stmt, depth: usize) -> bool {
-        self.only.is_none_or(|slot| writes_in(self.program, std::slice::from_ref(stmt), slot, depth))
+        self.only.is_none_or(|slot| writes_in((self.program, self.spent), std::slice::from_ref(stmt), slot, depth))
     }
 
     fn done(mut self) -> Shape {
@@ -164,6 +172,7 @@ impl<'a> Spelling<'a> {
     }
 
     fn stmt(&mut self, stmt: &Stmt, depth: usize) {
+        self.spent.took(SPELLED);
         match stmt {
             Stmt::If(arms) => {
                 self.text.push_str(" if[");
@@ -207,6 +216,7 @@ impl<'a> Spelling<'a> {
     }
 
     fn expr(&mut self, expr: Expr) {
+        self.spent.took(SPELLED);
         match self.program.nodes[expr.0 as usize] {
             Node::Num(n) => {
                 let _ = write!(self.text, "{:x}", n.to_bits());

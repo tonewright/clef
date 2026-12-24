@@ -30,6 +30,7 @@ dependencies = [
  "xxmi-ini",
  "xxmi-key",
  "xxmi-kinds",
+ "xxmi-logic",
  "xxmi-press",
  "xxmi-program",
  "xxmi-rest",
@@ -71,7 +72,7 @@ version = "0.1.0"
 [[package]]
 name = "fx-hash"
 version = "0.1.0"
-source = "git+https://github.com/tonewright/tacet?rev=4df9cbeeac751b8a6e57f5d8e120d1343cc86f7c#4df9cbeeac751b8a6e57f5d8e120d1343cc86f7c"
+source = "git+https://github.com/tonewright/tacet?rev=ed0283e915ca7265910b85a7edeae3678e97051f#ed0283e915ca7265910b85a7edeae3678e97051f"
 
 [[package]]
 name = "itoa"
@@ -179,6 +180,9 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 [[package]]
 name = "side-by-side"
 version = "0.1.0"
+dependencies = [
+ "tacet",
+]
 
 [[package]]
 name = "smallvec"
@@ -211,7 +215,7 @@ dependencies = [
 [[package]]
 name = "tacet"
 version = "0.1.0"
-source = "git+https://github.com/tonewright/tacet?rev=4df9cbeeac751b8a6e57f5d8e120d1343cc86f7c#4df9cbeeac751b8a6e57f5d8e120d1343cc86f7c"
+source = "git+https://github.com/tonewright/tacet?rev=ed0283e915ca7265910b85a7edeae3678e97051f#ed0283e915ca7265910b85a7edeae3678e97051f"
 dependencies = [
  "fx-hash",
  "serde",

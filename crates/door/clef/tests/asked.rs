@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use clef::{Click, Clicked, Draws, Held, Ini, Key, Mod, NotHere, Pressed, Question, Reply, Replying, Silent, Texture, Whole};
+use clef::{Click, Clicked, Draws, Held, Ini, Key, Mod, Pressed, Question, Refused, Reply, Replying, Silent, Texture, Whole};
 use xxmi_frameworks::WWMI;
 
 const BODY: &str = r"Mods\A\z\body.ini";
@@ -45,7 +45,7 @@ endif
 ";
 
 fn both() -> Mod {
-    Mod::open(&WWMI, vec![Ini::own(BODY, PART), Ini::own(MENU, CLICKS)])
+    Mod::open(&WWMI, vec![Ini::own(BODY, PART), Ini::own(MENU, CLICKS)]).unwrap()
 }
 
 #[test]
@@ -62,8 +62,8 @@ fn inis_asked_together_answer_in_the_order_asked_and_one_asked_alone_is_read_bes
 
 #[test]
 fn an_ask_naming_an_ini_that_is_not_the_mod_s_own_is_refused_by_its_path() {
-    let of = Mod::open(&WWMI, vec![Ini::own(BODY, PART), Ini::lent(MENU, CLICKS)]);
-    assert_eq!(of.ask(&Whole { inis: &[BODY, MENU] }, &Silent).unwrap_err(), NotHere(String::from(MENU)));
+    let of = Mod::open(&WWMI, vec![Ini::own(BODY, PART), Ini::lent(MENU, CLICKS)]).unwrap();
+    assert_eq!(of.ask(&Whole { inis: &[BODY, MENU] }, &Silent).unwrap_err(), Refused::NotHere(String::from(MENU)));
 }
 
 #[test]
@@ -132,7 +132,7 @@ fn an_answer_rests_on_the_questions_its_tests_ask_and_on_the_same_ones_at_any_nu
         _ => Reply::Unknown,
     });
     let read = |hands: usize| {
-        let of = Mod::open(&WWMI, vec![Ini::own(BODY, TESTED)]);
+        let of = Mod::open(&WWMI, vec![Ini::own(BODY, TESTED)]).unwrap();
         let answer = on_hands(hands, || of.ask(&Whole { inis: &[BODY] }, &world).unwrap());
         (format!("{:?}", answer.said.draws), answer.asked)
     };
@@ -145,7 +145,7 @@ fn an_answer_rests_on_the_questions_its_tests_ask_and_on_the_same_ones_at_any_nu
 
 #[test]
 fn presses_rest_on_what_the_game_replies_now_whatever_the_whole_was_asked_under() {
-    let of = Mod::open(&WWMI, vec![Ini::own(BODY, TESTED)]);
+    let of = Mod::open(&WWMI, vec![Ini::own(BODY, TESTED)]).unwrap();
     let knowing = |format| Replying(move |question: &Question| match question {
         Question::Texture { .. } => Reply::Texture(Texture { binds: true, shifted: false, format: Some(format) }),
         _ => Reply::Unknown,

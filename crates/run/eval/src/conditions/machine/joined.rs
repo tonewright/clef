@@ -93,7 +93,7 @@ impl<'a> Machine<'a> {
     }
 
     fn answers(&self, slot: u32, condition: &Sym, values: [&Option<Sym>; 3]) -> bool {
-        let open = |leaf: &Leaf| matches!(leaf, Leaf::Unknown) || matches!(leaf, Leaf::Sighted(colour) if colour.is_nan());
+        let open = |leaf: &Leaf| leaf.is_unknown() || matches!(leaf, Leaf::Sighted(colour) if colour.is_nan());
         let numbers = |value: &Option<Sym>| value.as_ref().is_some_and(|value| value.leaves().all(|leaf| matches!(leaf, Leaf::Num(_))));
         !condition.leaves().any(open) && values.into_iter().all(numbers) && !crate::is_parameter(&self.memo.names()[slot as usize]) && self.flags.reset(slot)
     }
@@ -122,7 +122,9 @@ impl<'a> Machine<'a> {
         let taken = self.undo(mark);
         self.watching.window.next_arm();
         again.iter().for_each(|(slot, _, passed)| self.assign(*slot, passed.clone()));
+        self.work.down();
         self.branch(&arms[1..], phase, &Path::within(path, condition, Want::Passed), depth);
+        self.work.up();
         let passed = self.undo(mark);
         self.watching.window.join();
         let mut forks = key.as_ref().map(|_| Vec::new());
@@ -174,7 +176,7 @@ impl<'a> Machine<'a> {
 }
 
 fn unknowable(value: &Sym) -> bool {
-    value.leaves().any(|leaf| leaf.modelled() == Leaf::Unknown)
+    value.leaves().any(|leaf| leaf.modelled().is_unknown())
 }
 
 fn pass_wrote(value: &Option<Sym>) -> bool {

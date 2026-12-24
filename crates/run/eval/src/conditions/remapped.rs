@@ -23,7 +23,7 @@ impl Conditions {
                 let taken = |kind: u32| -> Vec<&Shot> { (0..=self.index.rows).filter_map(|row| self.shots.get(&(row * statements + id, HOME, kind))).flatten().filter(|(path, _)| !path.is_never()).collect() };
                 let shots = taken(HOME);
                 let at = self.passes.remapper_at;
-                let written = at.is_some_and(|at| shots.iter().any(|(_, bound)| bound.iter().any(|(slot, value)| *slot == WATCHED + at as u32 && value.leaves().any(|leaf| leaf.modelled() != Leaf::Unknown))));
+                let written = at.is_some_and(|at| shots.iter().any(|(_, bound)| bound.iter().any(|(slot, value)| *slot == WATCHED + at as u32 && value.leaves().any(|leaf| !leaf.modelled().is_unknown()))));
                 let ways: Vec<[Option<Vec<f64>>; 4]> = shots.iter().map(|(_, bound)| watched(bound, at)).collect();
                 let [map, count, length, weights] = std::array::from_fn(|lane| {
                     let mut values = ways.iter().map(|way| way[lane].as_deref()).collect::<Option<Vec<_>>>().unwrap_or_default().concat();

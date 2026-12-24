@@ -114,7 +114,8 @@ pub struct Position {
     /// Where it runs a list, everything a press writes over the state it is pressed at, but `unsaid`: groups of pieces
     /// that read no variable in common, each group's first piece whose `when` holds written.
     pub groups: Vec<Vec<Piece>>,
-    /// What a list it runs writes that no piece can say: a value the state's known values give no number for.
+    /// What a list it runs writes that no piece can say, a value the state's known values give no number for, and what it
+    /// sets where its condition was given up, which `guard` then always holds.
     pub unsaid: Vec<String>,
     /// Whether its condition reads what the ini's own overrides set: whether one of its meshes is on screen.
     pub on_screen: bool,
@@ -536,7 +537,7 @@ fn watched(bound: &[(u32, Sym)], at: Option<usize>) -> [Option<Vec<f64>>; 4] {
 fn number(leaf: Leaf) -> Option<f64> {
     match leaf.modelled() {
         Leaf::Num(n) => Some(n),
-        Leaf::Unknown | Leaf::Input(_) | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) => None,
+        Leaf::Unknown | Leaf::Lost | Leaf::Input(_) | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) => None,
     }
 }
 

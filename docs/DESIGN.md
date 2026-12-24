@@ -21,7 +21,7 @@ with, behind the one door below, and two things about them are wrong:
    work its asks share.
 
    ```rust
-   let m = Mod::open(framework, inis);
+   let m = Mod::open(framework, inis)?;
    m.ask(&Whole { inis }, world)                       // draws, switches, keys and menus
    m.ask(&Draws { inis }, world)                       // the draws alone, for one more pipeline
    m.ask(&Held { ini, states }, world)                 // what draws with some variables held
@@ -41,8 +41,10 @@ with, behind the one door below, and two things about them are wrong:
 4. **An answer is plain data.** It names conditions by number in one table of nodes, each distinct node once, and holds
    what a caller reads off a program today. No program leaves Clef.
 5. **What cannot be worked out is unknown, and named.** Work is counted and charged by the size of what it uses, against
-   a budget fixed before it starts, so neither shared work nor threads move it. Past it, the values still growing are
-   unknown, the answer names each, and the rest of the mod is answered.
+   limits fixed before it starts, so neither shared work nor threads move them. A value or an `if` that grows past them
+   is unknown, so what it decides may happen in any state, and the answer names it; the rest is answered. Inis that nest
+   too deep, run too much or join too much in one draw are refused whole, `Refused::TooLarge`: what is left of them
+   would be a guess. An ask works on a thread of its own, with room to recurse as deep as the limits let it.
 
 ## Kept answers
 
@@ -100,7 +102,7 @@ To come:
 | 4 | Answers as data, the layers cut by it, no program leaving | the same answers |
 | 5 | The fast parts, one at a time | the same answers, each timed |
 | 6 | Kept answers | the same bytes back, and nothing run |
-| 7 | The budget, and inis made at random | no real mod reaches it |
+| 7 | The limits (built), and inis made at random | no real mod reaches them |
 | 8 | Overtone over to Clef, its own evaluator deleted | every description the same |
 
 Overtone moves over at step 8 in one change. Steps 5 to 7 may change places.

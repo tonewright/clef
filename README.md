@@ -12,7 +12,7 @@ however they were written.
 ```rust
 use clef::{Ini, Mod, Silent, Whole};
 
-let hat = Mod::open(&xxmi_frameworks::WWMI, vec![Ini::own(r"Mods\Hat\mod.ini", text)]);
+let hat = Mod::open(&xxmi_frameworks::WWMI, vec![Ini::own(r"Mods\Hat\mod.ini", text)])?;
 let whole = hat.ask(&Whole { inis: &[r"Mods\Hat\mod.ini"] }, &Silent)?;
 ```
 

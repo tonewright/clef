@@ -28,6 +28,10 @@ pub(crate) fn column(programs: &[&Program], program: &Program, host: &dyn Host) 
     programs.iter().map(|home| xxmi_eval::entry_sets_in(program, host, home)).collect()
 }
 
+pub(super) fn atoms_of<'a>(columns: &[&'a Column], programs: usize) -> Vec<Vec<&'a [Vec<Value>]>> {
+    (0..programs).map(|home| columns.iter().map(|column| column[home].as_slice()).collect()).collect()
+}
+
 pub(crate) fn clicking(programs: &[&Program]) -> Wired {
     Wired { parameters: programs.iter().map(|program| program.index.parameters()).collect(), ..wired(programs, false) }
 }

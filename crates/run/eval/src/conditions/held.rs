@@ -16,7 +16,7 @@ impl Conditions {
                 saver => Binding::Saved(name, saver.and_then(|saver| saver.row)),
             }),
             Leaf::Num(n) => standing(n).and_then(|at| self.bindings().nth(at)).filter(|name| !name.is_empty()).map_or(Binding::Unknown, |name| Binding::Resource(name)),
-            Leaf::Unknown | Leaf::Input(_) | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) => Binding::Unknown,
+            Leaf::Unknown | Leaf::Lost | Leaf::Input(_) | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) => Binding::Unknown,
         }
     }
 

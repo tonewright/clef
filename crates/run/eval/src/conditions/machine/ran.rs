@@ -12,6 +12,7 @@ impl Machine<'_> {
         }
         let at = self.row * self.program.index.statements + id;
         let here = path.when(&self.memo);
+        self.work.spent.took(here.size());
         match self.ran.entry(at) {
             std::collections::hash_map::Entry::Occupied(mut had) => {
                 if had.get() != here {

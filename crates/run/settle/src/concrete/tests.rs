@@ -117,3 +117,17 @@ fn a_name_the_hosts_answer_differently_is_unknown_to_every_ini() {
     let settled = settle_together(&programs.iter().collect::<Vec<_>>(), &hosts, &[&none, &none]);
     assert!(settled.iter().all(|one| one.draws().contains(&("textureoverridecomponent0", 7, false))));
 }
+
+#[test]
+fn a_run_past_the_most_statements_is_given_up() {
+    let program = Program::read("[Present]\n$x = 1\n");
+    let (programs, host, wired) = ([&program], Scene::drawing(&LOADER, &program), super::wired(&[&program], false));
+    let column = super::column(&programs, &program, &host);
+    let most = (0..).map(|bit| 1 << bit).find(|&size| xxmi_logic::limited(1, || xxmi_logic::Spent::default().took(size + 1)).is_none()).unwrap();
+    let run = |before: usize| xxmi_logic::limited(xxmi_logic::STEPS, || {
+        let mut machine = super::start((&wired, &[&column]), &programs, &[&host], &[&BTreeMap::new()]);
+        machine.spent.took(before);
+        machine.frame(&xxmi_eval::order(&programs, &[&host], false), 0);
+    });
+    assert_eq!((run(0), run(most)), (Some(()), None));
+}

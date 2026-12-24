@@ -4,7 +4,7 @@
 use xxmi_logic::{Compare, Diagram};
 use xxmi_program::{held_of, identity, same_of, Side};
 
-use super::super::super::symbolic::{unknown, Leaf, Sym};
+use super::super::super::symbolic::{lost, unknown, Leaf, Sym};
 use super::super::{cell_of, game_slot, is_game, slot_of, standing};
 use super::Machine;
 use crate::NULL;
@@ -52,9 +52,10 @@ impl Machine<'_> {
         let filled = |leaf: &Leaf| match leaf {
             leaf if target && game(leaf) => Leaf::Unknown,
             Leaf::Num(n) => Leaf::Num(f64::from(u8::from(*n != NULL && !(declared_empty && Some(leaf) == unfilled)))),
+            Leaf::Lost => Leaf::Lost,
             _ => Leaf::Unknown,
         };
-        held.leaves().any(|leaf| *leaf == Leaf::Num(NULL) || target && !game(leaf)).then(|| held.map(filled))
+        held.leaves().any(|leaf| matches!(leaf, Leaf::Lost | Leaf::Num(NULL)) || target && !game(leaf)).then(|| held.map(filled))
     }
 
     pub(super) fn held_read(&self, atom: usize) -> Option<Sym> {
@@ -73,7 +74,11 @@ fn truth(same: bool) -> Sym {
 // values may or may not be one texture, and one is a resource of the mod's only where a hash section's `this` swaps
 // that resource in at a slot a check names, as the import places a hash's sheet.
 fn same(left: Leaf, right: Leaf, swapping: &dyn Fn(f64, f64) -> Option<Sym>) -> Sym {
-    let (Leaf::Num(left), Leaf::Num(right)) = (left, right) else { return unknown() };
+    let (left, right) = match (left, right) {
+        (Leaf::Num(left), Leaf::Num(right)) => (left, right),
+        (Leaf::Lost, _) | (_, Leaf::Lost) => return lost(),
+        _ => return unknown(),
+    };
     let answer = match (is_game(left), is_game(right)) {
         _ if left < 0.0 || right < 0.0 => None,
         (false, false) => Some(truth(left == right)),

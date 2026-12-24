@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::hash::{Hash, Hasher};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use fx_hash::{Fx, FxMap, FxSet};
 
@@ -173,7 +173,7 @@ fn run(kept: &Mutex<Kept>, framework: &Framework, near: &Near<'_>, (known, at): 
 }
 
 fn held<T>(kept: &Mutex<T>) -> MutexGuard<'_, T> {
-    kept.lock().expect("a mod's worked conditions")
+    kept.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[cfg(test)]

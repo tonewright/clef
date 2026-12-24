@@ -13,7 +13,7 @@ use xxmi_settle::{Click, Named};
 use xxmi_syntax::link::walked;
 use xxmi_world::{Asked, Asking};
 
-use crate::{answer, Ask, Mod, NotHere, Read, Whose};
+use crate::{answer, Ask, Mod, Read, Refused, Whose};
 
 pub trait Sealed {}
 
@@ -103,9 +103,9 @@ pub(crate) struct Kept {
 type Inis<'a> = &'a [(&'a str, &'a str)];
 
 impl Mod {
-    fn places(&self, inis: &[&str]) -> Result<Vec<usize>, NotHere> {
+    fn places(&self, inis: &[&str]) -> Result<Vec<usize>, Refused> {
         let own = |path: &&str| self.gathered.place(path).filter(|&at| self.gathered.inis()[at].whose == Whose::Own);
-        inis.iter().map(|path| own(path).ok_or_else(|| NotHere(path.to_string()))).collect()
+        inis.iter().map(|path| own(path).ok_or_else(|| Refused::NotHere(path.to_string()))).collect()
     }
 
     fn texts(&self, places: &[usize]) -> Vec<(&str, &str)> {
@@ -113,7 +113,7 @@ impl Mod {
     }
 
     // The loader's order decides which of two inis' names wins, and the answers go back in the order they were asked in.
-    fn loaded<T>(&self, inis: &[&str], read: impl FnOnce(&[usize], Inis, Inis) -> T) -> Result<T, NotHere> {
+    fn loaded<T>(&self, inis: &[&str], read: impl FnOnce(&[usize], Inis, Inis) -> T) -> Result<T, Refused> {
         let places = self.places(inis)?;
         let mut own = places.clone();
         own.sort_by_cached_key(|&at| (walked(&self.gathered.inis()[at].path), at));
@@ -124,7 +124,7 @@ impl Mod {
 }
 
 impl Mod {
-    fn whole(&self, inis: &[&str], asking: &Asking<'_>) -> Result<Read, NotHere> {
+    fn whole(&self, inis: &[&str], asking: &Asking<'_>) -> Result<Read, Refused> {
         let Mod { gathered, worked, .. } = self;
         self.loaded(inis, |order, own, beside| {
             let named = |path: &str, variable: &str| gathered.named(path, variable);
@@ -135,7 +135,7 @@ impl Mod {
     }
 
     // What was kept answers another world too, where that one replies to each of its questions the same.
-    fn kept(&self, inis: &[&str], asking: &Asking<'_>) -> Result<Arc<Kept>, NotHere> {
+    fn kept(&self, inis: &[&str], asking: &Asking<'_>) -> Result<Arc<Kept>, Refused> {
         let places = self.places(inis)?;
         let kept = self.wholes.lock().unwrap_or_else(PoisonError::into_inner).get(&places).cloned();
         let trial = asking.trial();
@@ -172,7 +172,7 @@ impl Sealed for Whole<'_> {}
 impl Ask for Whole<'_> {
     type Said = Read;
 
-    fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, NotHere> {
+    fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, Refused> {
         let trial = asking.trial();
         let read = of.whole(self.inis, &trial)?;
         let asked = trial.asked();
@@ -187,7 +187,7 @@ impl Sealed for Draws<'_> {}
 impl Ask for Draws<'_> {
     type Said = Vec<answer::Draws>;
 
-    fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, NotHere> {
+    fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, Refused> {
         let Mod { gathered, worked, .. } = of;
         of.loaded(self.inis, |order, own, beside| {
             let named = |path: &str, variable: &str| gathered.named(path, variable);
@@ -201,7 +201,7 @@ impl Sealed for Shape<'_> {}
 impl Ask for Shape<'_> {
     type Said = answer::Draws;
 
-    fn said(&self, Call { of, .. }: Call<'_>) -> Result<Self::Said, NotHere> {
+    fn said(&self, Call { of, .. }: Call<'_>) -> Result<Self::Said, Refused> {
         let at = of.places(&[self.ini])?[0];
         Ok(xxmi_ini::shape(of.gathered.framework(), &of.gathered.inis()[at].text))
     }
@@ -212,7 +212,7 @@ impl Sealed for Held<'_> {}
 impl Ask for Held<'_> {
     type Said = Vec<BTreeSet<usize>>;
 
-    fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, NotHere> {
+    fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, Refused> {
         let at = of.places(&[self.ini])?[0];
         let (gathered, inis) = (&of.gathered, of.texts(&[at]));
         let programs = vec![Program::read_beside(&gathered.beside(), &inis).remove(0).renamed(&|variable| gathered.named(inis[0].0, variable))];
@@ -239,7 +239,7 @@ impl Sealed for Clicked<'_> {}
 impl Ask for Clicked<'_> {
     type Said = Vec<Option<[Named; 2]>>;
 
-    fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, NotHere> {
+    fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, Refused> {
         let kept = of.kept(self.inis, asking)?;
         let programs: Vec<&Program> = kept.programs.iter().collect();
         let scenes: Vec<Scene> = programs.iter().map(|program| Scene::drawing(of.gathered.framework(), program)).collect();
@@ -254,7 +254,7 @@ impl Sealed for Pressed<'_> {}
 impl Ask for Pressed<'_> {
     type Said = Presses;
 
-    fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, NotHere> {
+    fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, Refused> {
         let (places, kept) = (of.places(self.inis)?, of.kept(self.inis, asking)?);
         let inis: Vec<xxmi_press::Ini> = places.iter().zip(&kept.programs).map(|(&at, program)| xxmi_press::Ini { loaded: &of.gathered.inis()[at].path, path: of.gathered.under(at), program }).collect();
         let taken: Vec<_> = kept.keys.iter().collect();

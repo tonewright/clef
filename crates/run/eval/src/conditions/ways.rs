@@ -177,7 +177,7 @@ impl Conditions {
             Leaf::Input(slot) => self.inputs.get(slot as usize).filter(|name| !name.is_empty()).map_or(Param::Unknown, |name| Param::Variable(name)),
             Leaf::Clock(scale) => Param::Time(scale),
             Leaf::Screen(side, _) => Param::Screen(side),
-            Leaf::Unknown | Leaf::Sighted(_) | Leaf::Either(_) => Param::Unknown,
+            Leaf::Unknown | Leaf::Lost | Leaf::Sighted(_) | Leaf::Either(_) => Param::Unknown,
         }
     }
 }

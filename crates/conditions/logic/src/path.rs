@@ -27,7 +27,8 @@ impl<'a> Path<'a> {
         Self { parent: Some(parent), step: Some((condition, want)), when: OnceCell::new() }
     }
 
-    /// Where it may run: a condition no one can tell counts as holding.
+    /// Where it may run: a condition no one can tell counts as holding, and so does one too large to join to those
+    /// around it.
     pub fn when(&self, memo: &Memo) -> &Diagram<bool> {
         self.when.get_or_init(|| match (self.parent, self.step) {
             (Some(parent), Some((condition, want))) => {
@@ -35,7 +36,7 @@ impl<'a> Path<'a> {
                 if above.is_never() {
                     return Diagram::never();
                 }
-                memo.and(above, &memo.region(condition, want))
+                memo.narrowed(above, || memo.region(condition, want))
             }
             _ => Diagram::always(),
         })

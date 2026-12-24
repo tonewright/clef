@@ -13,6 +13,8 @@ impl Machine<'_> {
         if self.home() {
             self.reached[at] = true;
         }
+        // A list of another ini is told of by the section here that runs it.
+        let from = self.home().then(|| self.stands_in(Some(at)));
         let section = &self.here().sections[at];
         let shades = self.shade(at);
         let targets = self.targets_held(at);
@@ -33,6 +35,9 @@ impl Machine<'_> {
         }
         if part != Some(Phase::Pre) {
             self.exec(&section.body, Phase::Post, path, depth);
+        }
+        if let Some(from) = from {
+            self.stands_in(from);
         }
         self.targets_back(targets);
         self.unshade(shades);

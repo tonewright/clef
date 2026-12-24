@@ -3,29 +3,37 @@
 
 //! What a written value weighs: past the budget it is given up.
 
-use super::super::super::symbolic::{unknown, Sym};
+use super::super::super::symbolic::{lost, Leaf, Sym};
 use super::Machine;
 
 // A value given up grows again under the switches after it, so a run pays the budget once a regrowth: 4.6 s at four times
 // it. A menu's places are held to it too (`click/places.rs`), and with them its pages (`clicked.rs`).
 pub(super) const BUDGET: usize = xxmi_logic::Diagram::<bool>::BUDGET;
 
+pub(super) fn holds_lost(value: &Sym) -> bool {
+    value.leaves().any(|leaf| *leaf == Leaf::Lost)
+}
+
 impl Machine<'_> {
     pub(super) fn weigh(&mut self, cell: usize, value: Sym) -> Sym {
+        self.work.spent.took(value.size());
+        // Another ini gave it up in a section this one does not have, so it is told by the variable.
+        self.given_up[cell] |= self.resting_away && holds_lost(&value);
         if value.size() <= BUDGET {
             return value;
         }
         self.given_up[cell] = true;
-        unknown()
+        lost()
     }
 
     pub(super) fn given_up(&self) -> Vec<String> {
         let names = self.memo.names();
         let spelled = |cell: usize| match names[cell].as_str() {
             "" => self.binding(cell).map(str::to_string),
-            name => Some(format!("${name}")),
+            name => Some(xxmi_program::parameter_of(name).map_or_else(|| format!("${name}"), str::to_string)),
         };
         let mut out: Vec<String> = self.given_up.iter().enumerate().filter(|(_, up)| **up).filter_map(|(cell, _)| spelled(cell)).collect();
+        out.extend(self.work.wide.iter().map(|section| format!("[{section}]")));
         out.sort_unstable();
         out.dedup();
         out

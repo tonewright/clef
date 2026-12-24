@@ -41,6 +41,7 @@ pub(super) mod saved;
 mod sets;
 mod shots;
 mod weigh;
+mod work;
 
 pub(crate) use beside::{away, Beside};
 use beside::Cell;
@@ -143,6 +144,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
         pools,
         atom_sets,
         atom_set: 0,
+        given_up: fallback.iter().map(weigh::holds_lost).collect(),
         fallback,
         held,
         resting,
@@ -152,7 +154,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
         copies,
         scratch,
         ahead: Vec::new(),
-        given_up: vec![false; total],
+        work: work::Work::default(),
         counted: None,
         rests: live::Rests::default(),
         takes_written: inputs.takes_written,
@@ -360,6 +362,7 @@ struct Machine<'a> {
     copies: Vec<bool>,
     scratch: Vec<bool>,
     ahead: Vec<live::Ahead<'a>>,
+    work: work::Work,
     given_up: Vec<bool>,
     counted: Option<xxmi_fate::Counted>,
     rests: live::Rests,
@@ -419,7 +422,9 @@ type Arms = [(Option<Expr>, Vec<Stmt>)];
 impl<'a> Machine<'a> {
     fn exec(&mut self, body: &'a [Stmt], phase: Phase, path: &Path, depth: usize) {
         self.ahead.push(live::Ahead::Lines { q: self.at, body, next: 0, post: phase == Phase::Post });
+        self.work.down();
         self.lines(body, phase, path, depth);
+        self.work.up();
         self.ahead.pop();
     }
 
@@ -429,6 +434,7 @@ impl<'a> Machine<'a> {
                 continue;
             }
             self.passing_to(at + 1);
+            self.work.spent.statement();
             match stmt {
                 Stmt::If(arms) => self.branch(arms, phase, path, depth),
                 Stmt::Set { slot, value, id, .. } => {

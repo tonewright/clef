@@ -557,6 +557,7 @@ pub(super) fn finish(mut program: Program, mut index: Index, namer: Namer, targe
     index.entries = entries;
     index.rows = rows;
     index.follows = crate::follows::follows(&program);
+    crate::spread::bounded(&program);
     through_runs(&mut program, &mut index);
     index.mask = vec![0; (index.rows * index.statements).div_ceil(64)];
     let showing: Vec<usize> = (0..index.statements).filter(|&id| index.shows[id]).collect();

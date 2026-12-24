@@ -131,7 +131,7 @@ impl Composing {
         let unset = num(0.0);
         later.iter().filter(|(slot, _)| *slot >= PARAMS && *slot < SHADED || self.registers.contains(slot)).fold(When::always(), |all, (slot, now)| {
             let had = first.iter().find(|(at, _)| at == slot).map_or(&unset, |(_, had)| had);
-            if had == now { all } else { all.and(&now.bind(|now| had.map(|had| matches!(now, Leaf::Unknown) || now == had))) }
+            if had == now { all } else { all.and(&now.bind(|now| had.map(|had| now.is_unknown() || now == had))) }
         })
     }
 }

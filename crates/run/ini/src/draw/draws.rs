@@ -66,7 +66,8 @@ pub struct Draws {
     #[serde(default)]
     pub removals: Vec<Removal>,
     /// Each part of a mesh whose section skips the game's draw where no draw of it is sure to stand in, a part it never
-    /// draws among them, under the skip's condition less where it is drawn again by no range read here.
+    /// draws among them, under the skip's condition less where it is drawn again by no range read here. A draw under a test no one can
+    /// tell may stand in at any state, and counts as sure to.
     #[serde(default)]
     pub skipped: Vec<Removal>,
     /// Each part whose section neither skips the game's draw nor draws, binds an index buffer or reaches a draw: the

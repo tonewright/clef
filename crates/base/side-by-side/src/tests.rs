@@ -4,7 +4,9 @@
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Barrier;
 
-use super::{resting, side_by_side, Hands};
+use tacet::{give_up, limited, Limit};
+
+use super::{deep, resting, side_by_side, width, Hands};
 
 #[test]
 fn a_thread_lent_no_hands_works_every_item_itself_in_order() {
@@ -120,4 +122,16 @@ fn a_job_shared_the_hands_begins_with_none_free_its_lists_worked_by_those_given_
     assert_eq!(BEGUN.load(Ordering::Relaxed), 1);
     assert_eq!(other.lend(|| two.share(super::width)), 3);
     assert_eq!((hands.now().free, two.now().free, other.now().free), (1, 2, 3));
+}
+
+#[test]
+fn a_deep_job_runs_on_a_thread_set_up_as_the_hands_are_with_the_hands_and_the_limit_of_its_caller() {
+    static BEGUN: AtomicUsize = AtomicUsize::new(0);
+    let hands = Hands::beginning(3, || { BEGUN.fetch_add(1, Ordering::Relaxed); });
+    let here = || limited(7, || (deep(|| (width(), Limit::here())), Limit::here()));
+    let (own, limit) = hands.lend(here).unwrap();
+    assert_eq!((own, BEGUN.load(Ordering::Relaxed)), ((3, limit), 1));
+    assert_eq!((deep(width), BEGUN.load(Ordering::Relaxed)), (1, 1));
+    assert_eq!(limited(7, || deep(|| give_up())), None::<()>);
+    assert_eq!(limited(7, || hands.lend(|| side_by_side(&[0, 1], |_| give_up()))), None::<Vec<()>>);
 }

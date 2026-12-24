@@ -65,7 +65,7 @@ fn said(asked: &Asked) -> Result<(), String> {
             asks.entry(path.get(..path.rfind('\\').filter(|_| asked.by_folder).unwrap_or(0)).unwrap_or("")).or_default().push(path);
         }
         let started = Instant::now();
-        let of = Mod::open(asked.framework, inis.iter().map(|(path, text)| Ini::own(path, text)).collect());
+        let of = Mod::open(asked.framework, inis.iter().map(|(path, text)| Ini::own(path, text)).collect()).map_err(|why| why.to_string())?;
         let said = asks.values().map(|inis| of.ask(&Whole { inis }, &seen)).collect::<Result<Vec<_>, _>>().map_err(|why| why.to_string())?;
         let took = started.elapsed();
         let questions = said.iter().flat_map(|answer| answer.asked.keys()).collect::<BTreeSet<_>>().len();

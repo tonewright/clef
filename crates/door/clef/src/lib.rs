@@ -12,13 +12,13 @@
 //! let ini = "[Constants]\nglobal persist $hat = 1\n[KeyHat]\nkey = H\ntype = cycle\n$hat = 0,1\n\
 //!     [TextureOverrideComponent0]\nhash = 0a0b0c0d\nmatch_first_index = 0\nmatch_index_count = 900\n\
 //!     if $hat == 1\n    drawindexed = 900, 0, 0\nendif\n";
-//! let hat = Mod::open(&xxmi_frameworks::WWMI, vec![Ini::own(r"Mods\Hat\mod.ini", ini)]);
+//! let hat = Mod::open(&xxmi_frameworks::WWMI, vec![Ini::own(r"Mods\Hat\mod.ini", ini)])?;
 //!
 //! let whole = hat.ask(&Whole { inis: &[r"Mods\Hat\mod.ini"] }, &Silent)?;
 //! let call = &whole.said.draws[0].calls[0];
 //! assert_eq!(call.condition.variables(), ["hat"]);
 //! assert!(whole.asked.is_empty(), "nothing in it tests what the game draws");
-//! # Ok::<(), clef::NotHere>(())
+//! # Ok::<(), clef::Refused>(())
 //! ```
 
 mod asks;
@@ -28,6 +28,7 @@ use std::sync::{Arc, Mutex};
 
 use xxmi_eval::load_set::Worked;
 use xxmi_gathered::Gathered;
+use xxmi_logic::{limited, STEPS};
 
 pub use asks::{Clicked, Draws, Held, Pressed, Presses, Shape, State, Whole};
 pub use xxmi_facts::{Bound, Range, Seen, Texture};
@@ -39,6 +40,9 @@ pub use xxmi_key::Key;
 pub use xxmi_rest::{Holds, Layer, Places, Stream};
 pub use xxmi_settle::{Click, Named};
 pub use xxmi_world::{Asked, Buffer, Laying, Question, Reply, Replying, Silent, World};
+
+// A real mod's longest is a sixth of it, and an expression's parse takes the square of its length.
+const LINE: usize = 1 << 16;
 
 /// What an answer is made of.
 pub mod answer {
@@ -64,17 +68,27 @@ pub struct Answer<T> {
     pub asked: Asked,
 }
 
-/// An ask named an ini that is none of the mod's own, by this path.
+/// Why a mod is not opened or an ask has no answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NotHere(pub String);
+pub enum Refused {
+    /// It names an ini that is none of the mod's own, by this path.
+    NotHere(String),
+    /// Its inis, or those they are read beside, ask for more work than any real mod comes near: deeper nesting, more
+    /// statements run, or draws joined under a condition larger than is worked out. The count is the same on every
+    /// machine.
+    TooLarge,
+}
 
-impl std::fmt::Display for NotHere {
+impl std::fmt::Display for Refused {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} is no ini of the mod", self.0)
+        match self {
+            Self::NotHere(path) => write!(f, "{path} is no ini of the mod"),
+            Self::TooLarge => write!(f, "the mod's inis ask for more work than is done for one mod"),
+        }
     }
 }
 
-impl std::error::Error for NotHere {}
+impl std::error::Error for Refused {}
 
 /// Something a mod is asked. Those there are: [`Whole`], [`Draws`], [`Shape`], [`Held`], [`Clicked`], [`Pressed`].
 pub trait Ask: asks::Sealed {
@@ -82,7 +96,7 @@ pub trait Ask: asks::Sealed {
     type Said;
 
     #[doc(hidden)]
-    fn said(&self, call: asks::Call<'_>) -> Result<Self::Said, NotHere>;
+    fn said(&self, call: asks::Call<'_>) -> Result<Self::Said, Refused>;
 }
 
 impl Mod {
@@ -91,8 +105,17 @@ impl Mod {
     ///
     /// Nothing is run until something is asked. An ini that does not read as the loader reads one opens all the same: a
     /// line the loader refuses is refused, and the rest stands.
-    pub fn open(framework: &'static Framework, inis: Vec<Ini>) -> Mod {
-        Mod { gathered: Gathered::of(framework, inis), worked: Worked::keeping(), wholes: Mutex::default() }
+    ///
+    /// # Errors
+    ///
+    /// [`Refused::TooLarge`] where reading how the inis stand to each other already asks for more work than is done for
+    /// one mod.
+    pub fn open(framework: &'static Framework, inis: Vec<Ini>) -> Result<Mod, Refused> {
+        if inis.iter().any(|ini| ini.text.lines().any(|line| line.len() > LINE)) {
+            return Err(Refused::TooLarge);
+        }
+        let gathered = side_by_side::deep(|| limited(STEPS, || Gathered::of(framework, inis))).ok_or(Refused::TooLarge)?;
+        Ok(Mod { gathered, worked: Worked::keeping(), wholes: Mutex::default() })
     }
 
     /// Asks the mod `ask`, asking `world` what its inis cannot say.
@@ -102,7 +125,9 @@ impl Mod {
     ///
     /// # Errors
     ///
-    /// [`NotHere`] where `ask` names an ini that is none of the mod's own.
+    /// [`Refused::NotHere`] where `ask` names an ini that is none of the mod's own, [`Refused::TooLarge`] where the inis
+    /// ask for more work than is done for one mod. A condition alone too large to follow refuses nothing: it reads as
+    /// unknown, and the answer names where it stands.
     ///
     /// # Examples
     ///
@@ -113,7 +138,7 @@ impl Mod {
     ///
     /// let ini = "[TextureOverrideComponent0]\nhash = 0a0b0c0d\nmatch_first_index = 0\nmatch_index_count = 900\n\
     ///     if ps-t1->format == 98\n    drawindexed = 900, 0, 0\nendif\n";
-    /// let own = Mod::open(&xxmi_frameworks::WWMI, vec![Ini::own(r"Mods\A\mod.ini", ini)]);
+    /// let own = Mod::open(&xxmi_frameworks::WWMI, vec![Ini::own(r"Mods\A\mod.ini", ini)])?;
     /// let draws = |format| {
     ///     let world = Replying(move |question: &Question| match question {
     ///         Question::Texture { register: 1, .. } => Reply::Texture(clef::Texture { binds: true, shifted: false, format: Some(format) }),
@@ -125,11 +150,12 @@ impl Mod {
     /// assert!(draws(98)?.asked.contains_key(&part));
     /// assert!(draws(98)?.said[0].calls[0].condition.is_always());
     /// assert!(draws(71)?.said[0].calls[0].condition.is_never());
-    /// # Ok::<(), clef::NotHere>(())
+    /// # Ok::<(), clef::Refused>(())
     /// ```
-    pub fn ask<A: Ask>(&self, ask: &A, world: &dyn World) -> Result<Answer<A::Said>, NotHere> {
+    pub fn ask<A: Ask<Said: Send> + Sync>(&self, ask: &A, world: &dyn World) -> Result<Answer<A::Said>, Refused> {
         let asking = xxmi_world::Asking::new(world);
-        let said = ask.said(asks::Call { of: self, asking: &asking })?;
+        let work = || limited(STEPS, || ask.said(asks::Call { of: self, asking: &asking }));
+        let said = side_by_side::deep(work).ok_or(Refused::TooLarge)??;
         Ok(Answer { said, asked: asking.asked() })
     }
 

@@ -4,15 +4,15 @@
 use fx_hash::FxMap;
 use super::super::super::symbolic::{num, Leaf, Want};
 use super::super::{Position, When};
-use super::{Machine, Path, Phase};
+use super::{weigh::holds_lost, Machine, Path, Phase};
 use xxmi_logic::Diagram;
 
 impl Machine<'_> {
     pub(super) fn pressed(&mut self, fallen: &dyn Fn(usize) -> bool, claimed: &dyn Fn(usize) -> bool) -> FxMap<String, Vec<Position>> {
         let program = self.program;
         let mut out = FxMap::default();
-        let mut guards: FxMap<u32, When> = FxMap::default();
-        let mut runs: FxMap<(usize, usize), Ran> = FxMap::default();
+        let mut guards: FxMap<u32, (When, bool)> = FxMap::default();
+        let mut runs: FxMap<(usize, usize), (Ran, bool)> = FxMap::default();
         let home = self.at;
         let rests = |slot: usize| matches!(self.values[slot].as_ref().unwrap_or(&self.fallback[slot]).constant(), Some(Leaf::Num(_)));
         let played: Vec<bool> = (0..self.framed.len()).map(|slot| self.framed[slot] && rests(slot)).collect();
@@ -21,27 +21,29 @@ impl Machine<'_> {
         let present = program.section("present");
         let pulses: Vec<(usize, f64)> = program.pulses().into_iter().map(|(slot, at)| (self.cell(slot), at)).collect();
         let mut rested = None;
+        self.stands_in(None);
         for (k, key) in program.keys().iter().enumerate() {
             let next = present.filter(|_| key.lists.iter().any(|(slot, _)| pulses.iter().any(|&(cell, _)| cell == self.cell(*slot))));
             let mut positions: Vec<Position> = (0..key.positions())
                 .map(|at| {
-                    let guard = match position_of(&key.conditions, at) {
+                    let (guard, lost) = match position_of(&key.conditions, at) {
                         Some(condition) => match guards.get(&condition.0) {
                             Some(known) => known.clone(),
                             None => {
-                                let found = self.memo.region(&self.guard(condition, fallen), Want::Taken);
+                                let value = self.guard(condition, fallen);
+                                let found = (self.memo.region(&value, Want::Taken), self.memo.gave_up() || holds_lost(&value));
                                 guards.insert(condition.0, found.clone());
                                 found
                             }
                         },
-                        None => Diagram::always(),
+                        None => (Diagram::always(), false),
                     };
                     let ran = self.ran(home, k, at);
-                    let (before, after) = match ran {
+                    let ((before, after), wide) = match ran {
                         Some(to) => match runs.get(&to) {
                             Some(known) => known.clone(),
                             None => {
-                                let ran = (self.run_phase(to, Phase::Pre), self.run_phase(to, Phase::Post));
+                                let ran = ((self.run_phase(to, Phase::Pre), self.run_phase(to, Phase::Post)), self.memo.gave_up());
                                 runs.insert(to, ran.clone());
                                 ran
                             }
@@ -58,7 +60,11 @@ impl Machine<'_> {
                         xxmi_logic::expr::reads(&program.nodes, condition, &mut slots, &mut atoms);
                         slots.into_iter().any(claimed)
                     });
-                    let mut position = Position { guard, before, sets, after, groups: Vec::new(), unsaid: Vec::new(), on_screen, runs: ran.is_some() };
+                    if lost || wide {
+                        self.work.wide.insert(key.section.clone());
+                    }
+                    let unsaid = sets.iter().filter(|_| lost).map(|(name, _)| name.clone()).collect();
+                    let mut position = Position { guard, before, sets, after, groups: Vec::new(), unsaid, on_screen, runs: ran.is_some() };
                     if let Some(at) = next {
                         let rested = rested.get_or_insert_with(|| self.next_frame((home, at), &pulses, &position, true));
                         let moved = self.next_frame((home, at), &pulses, &position, false);
@@ -75,7 +81,11 @@ impl Machine<'_> {
                 let cell = |name: &str| program.index.slots.get(name).copied().or_else(|| named.iter().position(|had| had == name));
                 let domain = |name: &str| cell(name).and_then(|cell| self.domains[cell].as_deref());
                 for p in &mut positions {
-                    (p.groups, p.unsaid) = xxmi_pieces::pieces(named, &domain, (&p.before, &p.sets, &p.after));
+                    let (groups, unsaid) = xxmi_pieces::pieces(named, &domain, (&p.before, &p.sets, &p.after));
+                    p.groups = groups;
+                    p.unsaid.extend(unsaid);
+                    p.unsaid.sort_unstable();
+                    p.unsaid.dedup();
                 }
             }
             out.insert(key.section.clone(), positions);

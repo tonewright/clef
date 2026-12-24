@@ -27,9 +27,9 @@ clef = { path = "crates/door/clef" }
 crc32c = { path = "crates/base/crc32c" }
 dxgi-family = { path = "crates/base/dxgi-family" }
 fnv-hash = { path = "crates/base/fnv-hash" }
-fx-hash = { git = "https://github.com/tonewright/tacet", rev = "4df9cbeeac751b8a6e57f5d8e120d1343cc86f7c" }
+fx-hash = { git = "https://github.com/tonewright/tacet", rev = "ed0283e915ca7265910b85a7edeae3678e97051f" }
 side-by-side = { path = "crates/base/side-by-side" }
-tacet = { git = "https://github.com/tonewright/tacet", rev = "4df9cbeeac751b8a6e57f5d8e120d1343cc86f7c" }
+tacet = { git = "https://github.com/tonewright/tacet", rev = "ed0283e915ca7265910b85a7edeae3678e97051f" }
 texture-name = { path = "crates/base/texture-name" }
 texture-words = { path = "crates/base/texture-words" }
 xxmi-blend = { path = "crates/answers/blend" }

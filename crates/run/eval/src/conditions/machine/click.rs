@@ -79,7 +79,7 @@ impl Click<'_> {
 }
 
 fn unknown(value: &Sym) -> bool {
-    value.leaves().any(|leaf| matches!(leaf, Leaf::Unknown | Leaf::Sighted(_)))
+    value.leaves().any(|leaf| leaf.is_unknown() || matches!(leaf, Leaf::Sighted(_)))
 }
 
 impl<'a> Machine<'a> {

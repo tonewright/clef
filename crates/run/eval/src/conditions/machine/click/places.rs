@@ -224,7 +224,7 @@ impl Machine<'_> {
                     }
                 }
                 if !click.dragged.is_empty() && !out.is_empty() && out.len() <= FORMS && unknown(&value) {
-                    let (names, region) = (self.memo.names(), value.map(|leaf| matches!(leaf, Leaf::Unknown | Leaf::Sighted(_))));
+                    let (names, region) = (self.memo.names(), value.map(|leaf| leaf.is_unknown() || matches!(leaf, Leaf::Sighted(_))));
                     let past = region.support();
                     needs.0.extend(click.dragged.iter().filter(|&&cell| past.iter().any(|name| names[cell].eq_ignore_ascii_case(name))));
                 }

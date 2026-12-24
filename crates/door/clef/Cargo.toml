@@ -1,0 +1,40 @@
+[package]
+name = "clef"
+version.workspace = true
+edition.workspace = true
+description = "What an XXMI mod's inis do, in every state of the mod's switches: open a mod, then ask"
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Which of a mod's inis are read beside which.
+xxmi-gathered = { workspace = true }
+# What reading asks of the game and of the mod's other files.
+xxmi-world = { workspace = true }
+# The draws, keys and menus of inis read together.
+xxmi-ini = { workspace = true }
+# What a program holds once it rests, and once a menu is clicked.
+xxmi-settle = { workspace = true }
+# What a key's press writes.
+xxmi-press = { workspace = true }
+xxmi-key = { workspace = true }
+# What a shader's output holds at rest and weighs, which a host replies with.
+xxmi-rest = { workspace = true }
+xxmi-host = { workspace = true }
+xxmi-kinds = { workspace = true }
+# What a mod's reads work out for each other.
+xxmi-eval = { workspace = true }
+xxmi-program = { workspace = true }
+# What a texture of the game's is to a test.
+xxmi-facts = { workspace = true }
+xxmi-framework-table = { workspace = true }
+xxmi-syntax = { workspace = true }
+
+[dev-dependencies]
+# The framework the examples' and tests' inis are written for: upwards, and only here.
+xxmi-frameworks = { workspace = true }
+# The hands a test reads on.
+side-by-side.workspace = true
+
+[lints]
+workspace = true

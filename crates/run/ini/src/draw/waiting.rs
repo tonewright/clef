@@ -11,8 +11,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use xxmi_eval::load_set::Settled;
 use xxmi_eval::{Clicks, Conditions, Framework, Inputs, Menu, Program, Scene};
 use xxmi_shaded::Refused;
+use xxmi_world::Asking;
 
-use super::{draws_in, lists, Proven, Draws, Loaded};
+use super::{draws_in, lists, Draws, Loaded};
 
 pub(super) type Clicked<'a> = (&'a [Clicks], &'a mut Vec<Menu>);
 
@@ -25,11 +26,11 @@ pub(super) struct Ran {
     pub(super) mixed: bool,
 }
 
-pub(super) fn drawn(framework: &Framework, sources: &[&str], (documents, registered): Loaded, (programs, paths): (&[Program], &[&str]), (own, drawn): (usize, &BTreeSet<String>), (inputs, worked, rest): (Inputs, &xxmi_eval::load_set::Worked, Option<&Proven>), (clicks, wanted, first): (Option<Clicked<'_>>, Wanted<'_>, Option<(&Settled, bool)>)) -> Option<Ran> {
+pub(super) fn drawn<'w>(framework: &Framework, sources: &[&str], (documents, registered): Loaded, (programs, paths): (&[Program], &[&str]), (own, drawn): (usize, &BTreeSet<String>), (inputs, worked, asking): (Inputs, &xxmi_eval::load_set::Worked, &'w Asking<'w>), (clicks, wanted, first): (Option<Clicked<'_>>, Wanted<'_>, Option<(&Settled, bool)>)) -> Option<Ran> {
     let every: Vec<&Program> = programs.iter().collect();
     let replays = xxmi_settle::Replays::of(framework, &every);
     let over = |found: &[Conditions]| {
-        let elsewhere = lists::elsewhere(sources, documents, (programs, paths), found, drawn, registered, rest.cloned());
+        let elsewhere = lists::elsewhere(sources, documents, (programs, paths), found, drawn, registered, asking);
         side_by_side::side_by_side(&(0..own).collect::<Vec<_>>(), |&at| super::lanes::read(&replays, at, draws_in(sources[at], documents[at], &found[at], &Scene::drawing(framework, &programs[at]), (&elsewhere, at), &registered[at].repeated)))
     };
     let read = xxmi_eval::load_set::read_from(framework, programs, &inputs, worked, first.map(|(settled, _)| settled));
@@ -48,7 +49,7 @@ pub(super) fn drawn(framework: &Framework, sources: &[&str], (documents, registe
     }
     let draws = over(&read.found);
     if let Some(composing) = composed(programs, &read.found, &draws) {
-        let ran = self::drawn(framework, sources, (documents, registered), (&composing, paths), (own, drawn), (inputs, worked, rest), (None, wanted, first))?;
+        let ran = self::drawn(framework, sources, (documents, registered), (&composing, paths), (own, drawn), (inputs, worked, asking), (None, wanted, first))?;
         return Some(Ran { composing: ran.composing.or(Some(composing)), ..ran });
     }
     let again = if draws.iter().all(|one| one.remaps.undrawn == 0) { None } else { read.taking_written() };

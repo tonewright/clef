@@ -5,7 +5,8 @@
 
 use std::sync::Arc;
 
-use super::atoms::{Held, Range};
+use super::atoms::Range;
+use super::facts::Texture;
 use super::looks::Looks;
 use super::placed::Placed;
 
@@ -107,40 +108,42 @@ impl Seen {
         Self { slots: Arc::new(all), ..self }
     }
 
-    pub(crate) fn placed(&self, hash: Option<u64>, (first, count): Range, register: u32) -> Option<bool> {
-        let parts = self.slots.iter().map(|(part, _)| part).filter(ranged(first, count)).map(|part| (part.0, part.1));
-        self.textures.bound(parts, register, hash?)
+    /// What the parts `part` matches hold at the pixel texture register `register`.
+    pub fn texture(&self, part: Range, register: u32) -> Texture {
+        let of = || self.slots.iter().map(|(part, _)| part).filter(ranged(part));
+        let binds = of().any(|part| part.2.iter().any(|(at, _)| *at == register));
+        let shifted = of().any(|part| shifted(part.2.iter().copied(), register));
+        Texture { binds, shifted, format: self.answer(part.0, part.1, register) }
     }
 
-    pub(crate) fn looks(&self) -> &Looks {
+    /// The bytes of the buffer the colour pass of the parts `part` matches is bound at the pixel constant buffer register
+    /// `register`; none where no part tells it or two tell it apart.
+    pub fn size(&self, part: Range, register: u32) -> Option<u32> {
+        agreed(&self.sizes, part, register)
+    }
+
+    /// The DXGI format the colour pass of the parts `part` matches draws into the render target `register`, as [`Self::size`].
+    pub fn target(&self, part: Range, register: u32) -> Option<u32> {
+        agreed(&self.targets, part, register)
+    }
+
+    /// Whether the parts `part` matches bind the texture the game names `hash` at `register`; none where nothing tells.
+    pub fn tagged(&self, part: Range, register: u32, hash: u64) -> Option<bool> {
+        let parts = self.slots.iter().map(|(part, _)| part).filter(ranged(part)).map(|part| (part.0, part.1));
+        self.textures.bound(parts, register, hash)
+    }
+
+    /// The looks the game draws the parts in.
+    pub fn looks(&self) -> &Looks {
         &self.looks
     }
 
-    pub(crate) fn moved(&self, (first, count): Range, register: u32) -> bool {
-        self.slots.iter().map(|(part, _)| part).filter(ranged(first, count)).any(|part| shifted(part.2.iter().copied(), register))
-    }
-
-    pub(crate) fn target(&self, (first, count): Range, register: u32) -> Option<u32> {
-        agreed(&self.targets, first, count, register)
-    }
-
-    pub(crate) fn holds(&self, (first, count): Range, register: u32) -> bool {
-        self.slots.iter().map(|(part, _)| part).filter(ranged(first, count)).any(|part| part.2.iter().any(|(at, _)| *at == register))
-    }
-
-    pub(crate) fn measure(&self, held: Held, first: Option<u32>, count: Option<u32>, register: u32) -> Option<u32> {
-        match held {
-            Held::Texture => self.answer(first, count, register),
-            Held::Buffer => agreed(&self.sizes, first, count, register),
-        }
-    }
-
-    pub(crate) fn answer(&self, first: Option<u32>, count: Option<u32>, register: u32) -> Option<u32> {
+    fn answer(&self, first: Option<u32>, count: Option<u32>, register: u32) -> Option<u32> {
         let read = |((_, _, slots), alone): &(Part, bool)| match shifted(slots.iter().copied(), register) {
             true => Some(0),
             false => slots.iter().find(|(at, _)| *at == register).map(|(_, format)| *format).or(alone.then_some(EMPTY)),
         };
-        let mut formats = self.slots.iter().filter(|(part, _)| ranged(first, count)(&part)).map(read);
+        let mut formats = self.slots.iter().filter(|(part, _)| ranged((first, count))(&part)).map(read);
         let format = formats.next()??;
         (format != 0 && formats.all(|other| other == Some(format))).then_some(format)
     }
@@ -160,12 +163,12 @@ pub fn shifted(slots: impl IntoIterator<Item = (u32, u32)>, register: u32) -> bo
     slots.into_iter().any(|(at, format)| format == 0 && at <= register)
 }
 
-fn agreed(parts: &[Part], first: Option<u32>, count: Option<u32>, register: u32) -> Option<u32> {
-    let mut held = parts.iter().filter(ranged(first, count)).map(|part| part.2.iter().find(|(at, _)| *at == register).map(|(_, held)| *held));
+fn agreed(parts: &[Part], part: Range, register: u32) -> Option<u32> {
+    let mut held = parts.iter().filter(ranged(part)).map(|part| part.2.iter().find(|(at, _)| *at == register).map(|(_, held)| *held));
     let one = held.next()??;
     held.all(|other| other == Some(one)).then_some(one)
 }
 
-fn ranged(first: Option<u32>, count: Option<u32>) -> impl Fn(&&Part) -> bool {
+fn ranged((first, count): Range) -> impl Fn(&&Part) -> bool {
     move |part| first.is_none_or(|first| first == part.0) && count.is_none_or(|count| count == part.1)
 }

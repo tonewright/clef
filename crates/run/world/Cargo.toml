@@ -1,0 +1,23 @@
+[package]
+name = "xxmi-world"
+version.workspace = true
+edition.workspace = true
+description = "What reading a mod's inis asks of the game and of the mod's other files, and every reply it was given"
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# A buffer a question names is one a draw names, which crosses the IPC boundary inside it.
+serde = { workspace = true }
+ts-rs = { workspace = true }
+# What a run asks of what the game binds in a mod's parts.
+xxmi-facts = { workspace = true }
+# Which key a pass's parameters weigh.
+xxmi-host = { workspace = true }
+# What a pass's output holds at rest.
+xxmi-rest = { workspace = true }
+# A `[Resource*]` section, which a buffer is read from.
+xxmi-syntax = { workspace = true }
+
+[lints]
+workspace = true

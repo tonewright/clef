@@ -9,6 +9,16 @@ It parses an ini as the XXMI build of 3DMigoto does, lowers it to the statements
 the switches left open. A condition comes out as one canonical diagram, so two that hold at the same states are equal
 however they were written.
 
+```rust
+use clef::{Ini, Mod, Silent, Whole};
+
+let hat = Mod::open(&xxmi_frameworks::WWMI, vec![Ini::own(r"Mods\Hat\mod.ini", text)]);
+let whole = hat.ask(&Whole { inis: &[r"Mods\Hat\mod.ini"] }, &Silent)?;
+```
+
+`whole.said` is the answer: each draw with its condition and what it wears, the keys and the menu. `whole.asked` is every
+question about the game it rests on; `Silent` is a game nothing is known of, and a host passes its own `World`.
+
 ## Build and try it
 
 rustup installs the pinned toolchain. Nothing else is needed.

@@ -7,26 +7,30 @@
 /// The first index and count of the part a section matches, each where it names one.
 pub type Range = (Option<u32>, Option<u32>);
 
+/// What a register test reads its register as.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) enum Held {
+pub enum Held {
     Texture,
     Buffer,
 }
 
+/// What a test of a look's texture reads of it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Measured {
+pub enum Measured {
     Format,
     Width,
     Height,
 }
 
+/// What a look's test reads: its picture's distance from the filter named, or a measure of its texture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum LookTest<'a> {
+pub enum LookTest<'a> {
     Distance(&'a str),
     Measure(Measured),
 }
 
-pub(crate) fn look_test(atom: &str) -> Option<(u32, LookTest<'_>, Option<Range>)> {
+/// The register a look's test reads, what it reads there and the part it names; none where `atom` is no such test.
+pub fn look_test(atom: &str) -> Option<(u32, LookTest<'_>, Option<Range>)> {
     let (test, range) = match atom.split_once('@') {
         Some((test, range)) => (test, Some(range_of(range)?)),
         None => (atom, None),
@@ -42,24 +46,36 @@ pub(crate) fn look_test(atom: &str) -> Option<(u32, LookTest<'_>, Option<Range>)
     Some((at, read, range))
 }
 
-pub(crate) fn tests_look(atom: &str) -> bool {
+/// Whether `atom` is a look's test.
+pub fn tests_look(atom: &str) -> bool {
     look_test(atom).is_some()
 }
 
-pub(crate) fn qualified(register: &str, first: Option<u32>, count: Option<u32>) -> String {
+/// `register` named in the part drawn by `count` indices from `first`.
+pub fn qualified(register: &str, first: Option<u32>, count: Option<u32>) -> String {
     let bound = |n: Option<u32>| n.map_or_else(|| String::from("*"), |n| n.to_string());
     format!("{register}@{},{}", bound(first), bound(count))
 }
 
 /// The render target past the first a test of whether one is bound names, without its part.
-pub(crate) fn target(atom: &str) -> Option<&str> {
+pub fn target(atom: &str) -> Option<&str> {
     let register = atom.split('@').next()?;
     matches!(xxmi_syntax::slot(register)?, (xxmi_syntax::Register::Output, Some(1..))).then_some(register)
 }
 
-type Qualified = (Held, u32, Option<u32>, Option<u32>, bool);
+/// The render target a test named `atom` reads, by either spelling of one, and the part it names.
+pub fn target_read(atom: &str) -> Option<(u32, Range)> {
+    let (register, range) = atom.split_once("->format").or_else(|| Some(atom.split_at(atom.find('@')?)))?;
+    let (first, count) = range.strip_prefix('@')?.split_once(',')?;
+    let (xxmi_syntax::Register::Output, Some(at)) = xxmi_syntax::slot(register)? else { return None };
+    Some((at, (Some(first.parse().ok()?), Some(count.parse().ok()?))))
+}
 
-pub(crate) fn unqualified(name: &str) -> Option<Qualified> {
+/// What a register test reads, its register, its part's first index and count, and whether it reads the format.
+pub type Qualified = (Held, u32, Option<u32>, Option<u32>, bool);
+
+/// What a register test qualified by its part names: what it reads, the register, the part and whether its format.
+pub fn unqualified(name: &str) -> Option<Qualified> {
     let (register, range) = name.split_once('@')?;
     let (first, count) = range_of(range)?;
     let (held, register, format) = register_of(register)?;
@@ -72,11 +88,13 @@ fn range_of(range: &str) -> Option<Range> {
     Some((bound(first)?, bound(count)?))
 }
 
-pub(crate) fn held(atom: &str) -> Option<Held> {
+/// What the register test `atom` reads its register as; none where it is no register test.
+pub fn held(atom: &str) -> Option<Held> {
     atom.split('@').next().and_then(register_of).map(|(held, ..)| held)
 }
 
-pub(crate) fn register_of(name: &str) -> Option<(Held, u32, bool)> {
+/// What the register test `name`, unqualified, reads, its register and whether its format.
+pub fn register_of(name: &str) -> Option<(Held, u32, bool)> {
     if let Some((at, LookTest::Measure(Measured::Format), None)) = look_test(name) {
         return Some((Held::Texture, at, true));
     }
@@ -87,7 +105,8 @@ pub(crate) fn register_of(name: &str) -> Option<(Held, u32, bool)> {
     }
 }
 
-pub(crate) fn unranged(name: &str) -> Option<String> {
+/// `name` lowercased, where it is a register test naming no part.
+pub fn unranged(name: &str) -> Option<String> {
     register_of(name).map(|_| name.to_ascii_lowercase())
 }
 

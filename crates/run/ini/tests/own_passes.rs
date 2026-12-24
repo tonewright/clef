@@ -5,12 +5,20 @@ use std::collections::BTreeMap;
 
 use xxmi_frameworks::WWMI;
 use xxmi_ini::eval::load_set::Worked;
-use xxmi_ini::eval::Seen;
 use xxmi_ini::draw::Lane;
 use xxmi_ini::kinds::{Drive, Weight};
-use xxmi_ini::{read_together_named, Draws, Proven, Rows};
+use xxmi_ini::eval::Weighs;
+use xxmi_ini::{read_together_named, Draws, Rows};
 use xxmi_shaded::Param;
 use xxmi_syntax::link::Registry;
+use xxmi_world::{Asking, Question, Replying, Reply, Silent, World};
+
+fn weighing(of: &'static str, weighs: Weighs) -> impl World {
+    Replying(move |question: &Question| match question {
+        Question::Weighs { shader, .. } if shader == of => Reply::Weighs(weighs),
+        _ => Reply::Unknown,
+    })
+}
 
 const PART: &str = "namespace = Mine\n[Constants]\nglobal persist $wear = 1\n[KeyWear]\nkey = VK_F2\ntype = cycle\n$wear = 0,1\n\
 [TextureOverrideComponent0]\nhash = 0a0b0c0d\nmatch_first_index = 0\nmatch_index_count = 900\nhandling = skip\nib = ResourceIndex\nvb0 = ResourcePosition\nvb1 = ResourceVector\n\
@@ -27,7 +35,7 @@ const MORPH: &str = "namespace = Mine\n[Constants]\nglobal persist $morph = 1\ng
 fn read(morph: &str) -> Draws {
     let inis = [(r"Mods\M\mod.ini", PART)];
     let beside = [(r"Mods\M\Morph.ini", morph)];
-    read_together_named(&WWMI, &[&Registry::default()], (&inis, &beside), (&Seen::default(), &Default::default()), &|_, _| None, (&Worked::default(), None), &Default::default()).draws.remove(0)
+    read_together_named(&WWMI, &[&Registry::default()], (&inis, &beside), (&Asking::new(&Silent), &Default::default()), &|_, _| None, &Worked::default(), &Default::default()).draws.remove(0)
 }
 
 fn state(pairs: &[(&str, i32)]) -> BTreeMap<String, i32> {
@@ -65,7 +73,7 @@ const LANES: &str = "[Constants]\nglobal $seen = 0\nglobal $ready = 0\nglobal $a
 #[test]
 fn a_pass_s_parameter_following_what_the_body_drew_is_read_as_the_lane_it_follows_and_one_moving_otherwise_as_unknown() {
     let inis = [(r"Mods\M\mod.ini", LANES)];
-    let draws = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Seen::default(), &Default::default()), &|_, _| None, (&Worked::default(), None), &Default::default()).draws.remove(0);
+    let draws = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Asking::new(&Silent), &Default::default()), &|_, _| None, &Worked::default(), &Default::default()).draws.remove(0);
     let pass = &draws.components[0].computes[0];
     let [(_, params)] = &pass.ways[..] else { panic!("{:?}", draws.components[0].computes) };
     assert_eq!((params.as_slice(), pass.lanes.as_slice()), (&[(String::from("w1"), Rows::always(Param::Number(2.0))), (String::from("w2"), Rows::always(Param::Unknown))][..], &[(String::from("x1"), Lane::Before(vec![1])), (String::from("y1"), Lane::Fresh)][..]));
@@ -83,7 +91,7 @@ const LATCHED: &str = "namespace = Mine\n[Constants]\nglobal persist $x = 0\nglo
 fn a_pass_s_parameter_read_as_one_switch_on_every_run_keeps_it_unless_a_part_s_draw_writes_the_switch() {
     let read = |ini: &str| -> Vec<Param> {
         let inis = [(r"Mods\M\mod.ini", ini)];
-        let draws = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Seen::default(), &Default::default()), &|_, _| None, (&Worked::default(), None), &Default::default()).draws.remove(0);
+        let draws = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Asking::new(&Silent), &Default::default()), &|_, _| None, &Worked::default(), &Default::default()).draws.remove(0);
         draws.components.iter().flat_map(|c| &c.computes).flat_map(|pass| &pass.ways).flat_map(|(_, params)| params).flat_map(|(_, rows)| rows.rows()).map(|(_, param)| param.clone()).collect()
     };
     let drawn = LATCHED.replace("[Present]\nif $x > 1\n    $x = 0\nendif\n", "[Present]\n").replace("[CommandListSoft]\n", "[CommandListSoft]\nif $x > 1\n    $x = 0\nendif\n");
@@ -102,7 +110,7 @@ const KEYED: &str = "namespace = Mine\n[Constants]\nglobal $grow = 0.0\nglobal $
 
 fn keyed(ini: &str) -> (Vec<String>, Vec<Option<String>>) {
     let inis = [(r"Mods\M\mod.ini", ini)];
-    let draws = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Seen::default(), &Default::default()), &|_, _| None, (&Worked::default(), None), &Default::default()).draws.remove(0);
+    let draws = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Asking::new(&Silent), &Default::default()), &|_, _| None, &Worked::default(), &Default::default()).draws.remove(0);
     let passes = draws.components.iter().flat_map(|c| c.computes.iter().map(|p| p.pass.clone()).chain(c.reached.iter().map(|p| p.pass.clone()))).collect();
     (passes, draws.calls.iter().map(|call| call.source.vertex[0].as_ref().map(|b| b.file.clone())).collect())
 }
@@ -127,13 +135,13 @@ fn a_gate_set_otherwise_from_what_no_lane_is_written_from_or_whose_else_leaves_w
 fn a_lane_of_a_pass_the_table_proves_is_a_write_of_its_own_key_and_otherwise_a_shader_parameter() {
     let pressed = KEYED.replace("[CommandListResolve]", "[KeyGrow]\nkey = VK_F1\ntype = cycle\n$grow = 0,1\n[CommandListResolve]");
     let inis = [(r"Mods\M\mod.ini", pressed.as_str())];
-    let drives = |proven: Option<&Proven>| {
-        let read = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Seen::default(), &Default::default()), &|_, _| None, (&Worked::default(), proven), &Default::default());
+    let drives = |proven: &dyn World| {
+        let read = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Asking::new(proven), &Default::default()), &|_, _| None, &Worked::default(), &Default::default());
         read.variables.iter().find(|v| v.name.ends_with("grow")).map(|v| v.drives.clone()).unwrap_or_default()
     };
-    let lanes: xxmi_ini::Lanes = std::sync::Arc::new(|_: &str, shader: &str| (shader == "Keys.hlsl").then_some(xxmi_ini::Weighs { first: 392, step: 4, within: false }));
-    assert_eq!(drives(Some(&Proven { at_rest: None, lays: None, lanes: Some(lanes), refines: None })), [Drive::OwnKey(2)]);
-    assert_eq!(drives(None), [Drive::Shader]);
+    let lanes = weighing("Keys.hlsl", Weighs { first: 392, step: 4, within: false });
+    assert_eq!(drives(&lanes), [Drive::OwnKey(2)]);
+    assert_eq!(drives(&Silent), [Drive::Shader]);
 }
 
 #[test]
@@ -141,8 +149,8 @@ fn passes_weighing_one_key_by_two_values_leave_both_unread_and_by_one_value_weig
     let drives = |second: &str| {
         let ini = format!("[Constants]\nglobal persist $wide = 0\nglobal persist $slim = 0\n[KeyWide]\nkey = VK_F1\ntype = cycle\n$wide = 0,1\n[KeySlim]\nkey = VK_F2\ntype = cycle\n$slim = 0,1\n[TextureOverrideBody]\nhash = 12345678\nrun = CustomShaderOne\nrun = CustomShaderTwo\n[CustomShaderOne]\ncs = Shapes.hlsl\nx88 = $wide\ndispatch = 1, 1, 1\n[CustomShaderTwo]\ncs = Shapes.hlsl\nx88 = {second}\ndispatch = 1, 1, 1\n");
         let inis = [(r"Mods\M\mod.ini", ini.as_str())];
-        let lanes: xxmi_ini::Lanes = std::sync::Arc::new(|_: &str, shader: &str| (shader == "Shapes.hlsl").then_some(xxmi_ini::Weighs { first: 352, step: 1, within: true }));
-        let read = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Seen::default(), &Default::default()), &|_, _| None, (&Worked::default(), Some(&Proven { at_rest: None, lays: None, lanes: Some(lanes), refines: None })), &Default::default());
+        let lanes = weighing("Shapes.hlsl", Weighs { first: 352, step: 1, within: true });
+        let read = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Asking::new(&lanes), &Default::default()), &|_, _| None, &Worked::default(), &Default::default());
         read.variables.iter().find(|v| v.name.ends_with("wide")).map(|v| v.drives.clone()).unwrap_or_default()
     };
     assert_eq!([drives("$wide"), drives("$slim")], [vec![Drive::OwnKey(0)], vec![Drive::Shader]]);
@@ -155,8 +163,8 @@ fn a_value_the_mod_s_menu_moves_weighs_its_own_key_through_a_lane() {
         .replace("[Present]\n", "[Present]\nif $clicked == 1 && cursor_x > 0.5\n    $shape = 1\nendif\nif $clicked == 1 && cursor_x < 0.2\n    $grow = 1\nendif\nrun = CommandListLinked\n")
         .replace("[CommandListApply]", "[CommandListLinked]\n$grow = $shape * 0.5\n[CommandListApply]");
     let inis = [(r"Mods\M\mod.ini", menu.as_str())];
-    let lanes: xxmi_ini::Lanes = std::sync::Arc::new(|_: &str, shader: &str| (shader == "Keys.hlsl").then_some(xxmi_ini::Weighs { first: 400, step: 4, within: false }));
-    let read = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Seen::default(), &Default::default()), &|_, _| None, (&Worked::default(), Some(&Proven { at_rest: None, lays: None, lanes: Some(lanes), refines: None })), &Default::default());
+    let lanes = weighing("Keys.hlsl", Weighs { first: 400, step: 4, within: false });
+    let read = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Asking::new(&lanes), &Default::default()), &|_, _| None, &Worked::default(), &Default::default());
     let weights = read.variables.iter().find(|v| v.name.ends_with("shape")).map(|v| v.weights.clone()).unwrap_or_default();
     assert_eq!(weights, [Weight { drive: Drive::OwnKey(0), at: vec![(0.0, 0.0), (1.0, 0.5)] }], "{:?}", read.variables);
 }
@@ -173,7 +181,7 @@ const PIECES: &str = "namespace = Mine\n[Constants]\nglobal $head = 0\nglobal pe
 #[test]
 fn a_pass_s_parameter_each_part_sets_to_its_own_number_keeps_that_number_on_the_part_s_runs_even_where_none_runs_at_rest() {
     let inis = [(r"Mods\M\mod.ini", PIECES)];
-    let draws = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Seen::default(), &Default::default()), &|_, _| None, (&Worked::default(), None), &Default::default()).draws.remove(0);
+    let draws = read_together_named(&WWMI, &[&Registry::default()], (&inis, &[]), (&Asking::new(&Silent), &Default::default()), &|_, _| None, &Worked::default(), &Default::default()).draws.remove(0);
     let read: Vec<Vec<Param>> = draws.components.iter().map(|c| c.computes.iter().flat_map(|p| &p.ways).flat_map(|(_, params)| params).flat_map(|(_, rows)| rows.rows()).map(|(_, param)| param.clone()).collect()).collect();
     assert_eq!(read, [vec![Param::Number(4.0)], vec![Param::Number(0.0)], vec![Param::Number(84.0)]]);
 }
@@ -185,13 +193,15 @@ const LEANING: &str = "[TextureOverrideComponent0]\nhash = 0a0b0c0d\nmatch_first
 
 #[test]
 fn a_map_a_remapper_of_the_mods_own_builds_in_order_is_asked_of_the_table_by_its_shader() {
-    let refines: xxmi_ini::Refines = std::sync::Arc::new(|ini: &str, shader: &str, map: u32| (ini.ends_with("mod.ini") && shader == "Lean.hlsl" && map == 4).then(|| String::from("its sway")));
-    let gathers = |ini: &str, proven: Option<&Proven>| {
-        let read = read_together_named(&WWMI, &[(WWMI.names)()], (&[(r"Mods\M\mod.ini", ini)], &[]), (&Seen::default(), &Default::default()), &|_, _| None, (&Worked::default(), proven), &Default::default()).draws.remove(0);
+    let proven = Replying(|question: &Question| match question {
+        Question::Loses { ini, shader, map: 4 } if ini.ends_with("mod.ini") && shader == "Lean.hlsl" => Reply::Loses(String::from("its sway")),
+        _ => Reply::Unknown,
+    });
+    let gathers = |ini: &str, proven: &dyn World| {
+        let read = read_together_named(&WWMI, &[(WWMI.names)()], (&[(r"Mods\M\mod.ini", ini)], &[]), (&Asking::new(proven), &Default::default()), &|_, _| None, &Worked::default(), &Default::default()).draws.remove(0);
         read.remaps.gathers.into_iter().map(|g| (g.slots, g.refines)).collect::<Vec<_>>()
     };
-    let proven = Proven { at_rest: None, lays: None, lanes: None, refines: Some(refines) };
-    assert_eq!(gathers(LEANING, Some(&proven)), [(Some(75), Some(String::from("its sway")))]);
-    assert_eq!(gathers(&LEANING.replace("blend_remap_id = 4", "blend_remap_id = 1"), Some(&proven)), [(Some(75), None)]);
-    assert_eq!(gathers(LEANING, None), [(Some(75), None)]);
+    assert_eq!(gathers(LEANING, &proven), [(Some(75), Some(String::from("its sway")))]);
+    assert_eq!(gathers(&LEANING.replace("blend_remap_id = 4", "blend_remap_id = 1"), &proven), [(Some(75), None)]);
+    assert_eq!(gathers(LEANING, &Silent), [(Some(75), None)]);
 }

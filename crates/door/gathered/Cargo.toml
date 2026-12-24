@@ -1,0 +1,26 @@
+[package]
+name = "xxmi-gathered"
+version.workspace = true
+edition.workspace = true
+description = "Which of a mod's inis are read beside which, and what the mod calls each variable"
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The names an ini declares and reads, and the order the loader loads files in.
+xxmi-syntax = { workspace = true }
+# The names the framework's own inis hold.
+xxmi-framework-table = { workspace = true }
+# Which of a mod's variables are one.
+xxmi-press = { workspace = true }
+# An ini as a program, which the variables are told apart by.
+xxmi-eval = { workspace = true }
+# What an ini draws and claims, which one dressing another's draws is found by.
+xxmi-ini = { workspace = true }
+
+[dev-dependencies]
+# The framework a test's inis are written for: upwards, and only here.
+xxmi-frameworks = { workspace = true }
+
+[lints]
+workspace = true

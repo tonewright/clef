@@ -6,7 +6,7 @@
 
 use fx_hash::FxSet;
 
-use super::atoms::{look_test, LookTest};
+use xxmi_facts::atoms::{look_test, LookTest};
 use super::expr::{self, Expr, Node, Op};
 use super::names::Namer;
 use super::pictures::{pictured, SNAPSHOT};

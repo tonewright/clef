@@ -68,7 +68,7 @@ impl Namer {
         let sighted = !format.is_empty() && held == Register::Output;
         let target = sighted || held == Register::Output && at > 0;
         let atom = match self.range {
-            Some((first, count)) if held == Register::Texture(Stage::Pixel) || target => self.atom(&crate::atoms::qualified(&named, first, count)),
+            Some((first, count)) if held == Register::Texture(Stage::Pixel) || target => self.atom(&xxmi_facts::atoms::qualified(&named, first, count)),
             _ => self.atom(&named),
         };
         if sighted {

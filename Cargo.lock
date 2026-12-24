@@ -17,9 +17,32 @@ name = "checks"
 version = "0.1.0"
 
 [[package]]
+name = "clef"
+version = "0.1.0"
+dependencies = [
+ "side-by-side",
+ "xxmi-eval",
+ "xxmi-facts",
+ "xxmi-framework-table",
+ "xxmi-frameworks",
+ "xxmi-gathered",
+ "xxmi-host",
+ "xxmi-ini",
+ "xxmi-key",
+ "xxmi-kinds",
+ "xxmi-press",
+ "xxmi-program",
+ "xxmi-rest",
+ "xxmi-settle",
+ "xxmi-syntax",
+ "xxmi-world",
+]
+
+[[package]]
 name = "clef-digest"
 version = "0.1.0"
 dependencies = [
+ "clef",
  "fnv-hash",
  "mimalloc",
  "xxmi-frameworks",
@@ -376,6 +399,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "xxmi-facts"
+version = "0.1.0"
+dependencies = [
+ "xxmi-picture-match",
+ "xxmi-syntax",
+]
+
+[[package]]
 name = "xxmi-fate"
 version = "0.1.0"
 dependencies = [
@@ -404,6 +435,18 @@ dependencies = [
  "xxmi-kinds",
  "xxmi-program",
  "xxmi-settle",
+ "xxmi-syntax",
+]
+
+[[package]]
+name = "xxmi-gathered"
+version = "0.1.0"
+dependencies = [
+ "xxmi-eval",
+ "xxmi-framework-table",
+ "xxmi-frameworks",
+ "xxmi-ini",
+ "xxmi-press",
  "xxmi-syntax",
 ]
 
@@ -450,6 +493,7 @@ dependencies = [
  "xxmi-shaded",
  "xxmi-syntax",
  "xxmi-texture",
+ "xxmi-world",
 ]
 
 [[package]]
@@ -538,8 +582,8 @@ dependencies = [
  "serde",
  "ts-rs",
  "xxmi-cycle",
+ "xxmi-facts",
  "xxmi-logic",
- "xxmi-picture-match",
  "xxmi-syntax",
 ]
 
@@ -607,6 +651,18 @@ dependencies = [
  "xxmi-eval",
  "xxmi-logic",
  "xxmi-program",
+ "xxmi-syntax",
+]
+
+[[package]]
+name = "xxmi-world"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "ts-rs",
+ "xxmi-facts",
+ "xxmi-host",
+ "xxmi-rest",
  "xxmi-syntax",
 ]
 

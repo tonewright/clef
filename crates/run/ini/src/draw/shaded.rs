@@ -12,7 +12,7 @@ pub(super) struct Placed<'a> {
     pub(super) filled: &'a BTreeMap<String, String>,
     pub(super) declared: &'a BTreeMap<String, super::Buffer>,
     pub(super) namespace: Option<&'a str>,
-    pub(super) inis: (&'a super::lists::Elsewhere, usize),
+    pub(super) inis: (&'a super::lists::Elsewhere<'a>, usize),
 }
 
 impl xxmi_shaded::Place for Placed<'_> {

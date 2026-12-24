@@ -27,7 +27,7 @@ pub(crate) struct Entered {
 type Palettes = Vec<(String, Skeleton)>;
 type Read = ((Skeleton, Palettes), Option<String>);
 type Way = (DrawSource, (Skeleton, Palettes), Option<Shaded>);
-type Inis<'a> = (&'a super::lists::Elsewhere, usize, Option<&'a str>);
+type Inis<'a> = (&'a super::lists::Elsewhere<'a>, usize, Option<&'a str>);
 type Besides = Vec<(DrawSource, Diagram<bool>)>;
 type Ways = Vec<(Way, By, Vec<Slots>, (Besides, Besides))>;
 

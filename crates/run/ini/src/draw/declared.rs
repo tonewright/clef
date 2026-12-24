@@ -54,17 +54,3 @@ impl Array {
         Some(Array { elements: resource.array()?, format: resource.format.clone().unwrap_or_default() })
     }
 }
-
-impl Buffer {
-    pub(super) fn declared_by(document: &xxmi_syntax::Document, name: &str) -> Option<Self> {
-        xxmi_program::Resource::named(document, name).map(|resource| Self::of(&resource)).filter(|buffer| !buffer.file.is_empty())
-    }
-
-    pub(super) fn declared(document: &xxmi_syntax::Document, section: u32) -> Self {
-        Self::of(&xxmi_program::Resource::declared(document, section))
-    }
-
-    fn of(resource: &xxmi_program::Resource) -> Self {
-        Buffer { file: resource.file.clone().unwrap_or_default(), format: resource.format.clone().unwrap_or_default(), stride: resource.stride(), kind: resource.kind.clone().unwrap_or_default() }
-    }
-}

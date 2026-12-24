@@ -27,7 +27,7 @@ mod tests;
 mod running_tests;
 
 pub use draw::dressed::drawn;
-pub use draw::{draw_line_numbers, draws, draws_of, draws_together_named, draws_with, read_together_beside, read_together_named, shape, AtRest, Lanes, Laying, Lays, Proven, Refines, Together, Weighs, Compare, Condition, DrawCall, DrawSource, Draws, Removal, Fade, Term, Role};
+pub use draw::{draw_line_numbers, draws, draws_of, draws_together_named, draws_with, read_together_beside, read_together_named, shape, Together, Weighs, Compare, Condition, DrawCall, DrawSource, Draws, Removal, Fade, Term, Role};
 pub use xxmi_eval as eval;
 pub use xxmi_kinds as kinds;
 pub use xxmi_settle as settle;

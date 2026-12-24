@@ -52,7 +52,7 @@ pub(super) fn tested(op: expr::Op, (left, right): (String, String), namer: &mut 
 
 pub(super) fn alone(atoms: &[String], bindings: &[String], namespace: Option<&str>, empty: &dyn Fn(&str) -> bool) -> Vec<Option<(u32, bool)>> {
     let place = |atom: &String| {
-        if let Some(target) = crate::atoms::target(atom) {
+        if let Some(target) = xxmi_facts::atoms::target(atom) {
             return bindings.iter().position(|binding| binding == target).map(|at| (at as u32, false));
         }
         let own = xxmi_syntax::is_resource(atom).then(|| xxmi_syntax::namespace::own_resource(namespace, atom))?;

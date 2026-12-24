@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::seen::Seen;
+use xxmi_facts::Facts;
 use super::Program;
 
 impl Program {
@@ -15,7 +15,7 @@ impl Program {
     }
 
     /// What the game binds in the parts it is read in ([`Program::seeing`]).
-    pub fn seen(&self) -> &Seen {
+    pub fn seen(&self) -> &Facts {
         &self.seen
     }
 }

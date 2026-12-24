@@ -25,6 +25,7 @@ mimalloc = { version = "0.1", default-features = false }
 smallvec = "1.15"
 ts-rs = "10"
 
+clef = { path = "crates/door/clef" }
 crc32c = { path = "crates/base/crc32c" }
 dxgi-family = { path = "crates/base/dxgi-family" }
 fnv-hash = { path = "crates/base/fnv-hash" }
@@ -38,9 +39,11 @@ xxmi-captured = { path = "crates/run/captured" }
 xxmi-cycle = { path = "crates/program/cycle" }
 xxmi-eval = { path = "crates/run/eval" }
 xxmi-expr = { path = "crates/conditions/expr" }
+xxmi-facts = { path = "crates/program/facts" }
 xxmi-fate = { path = "crates/run/fate" }
 xxmi-framework-table = { path = "crates/program/framework-table" }
 xxmi-frameworks = { path = "crates/frameworks/xxmi-frameworks" }
+xxmi-gathered = { path = "crates/door/gathered" }
 xxmi-host = { path = "crates/run/host" }
 xxmi-identity = { path = "crates/syntax/identity" }
 xxmi-ini = { path = "crates/run/ini" }
@@ -51,12 +54,14 @@ xxmi-menu = { path = "crates/run/menu" }
 xxmi-order = { path = "crates/conditions/order" }
 xxmi-picture-match = { path = "crates/program/picture-match" }
 xxmi-pieces = { path = "crates/run/pieces" }
+xxmi-press = { path = "crates/run/press" }
 xxmi-program = { path = "crates/program/program" }
 xxmi-remaps = { path = "crates/run/remaps" }
 xxmi-rest = { path = "crates/run/rest" }
 xxmi-settle = { path = "crates/run/settle" }
 xxmi-shaded = { path = "crates/run/shaded" }
 xxmi-syntax = { path = "crates/syntax/syntax" }
+xxmi-world = { path = "crates/run/world" }
 xxmi-texture = { path = "crates/run/texture" }
 
 [profile.dev.package."*"]

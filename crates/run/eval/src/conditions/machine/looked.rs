@@ -25,7 +25,7 @@ impl Machine<'_> {
         let atom = self.program.index.atoms.get(slot)?;
         let entry = || self.atom_set.checked_sub(1).and_then(|at| self.program.ranges().get(at).copied());
         let read = self.program.look_reads(atom, entry)?;
-        let (_, values) = self.program.looks().told()?;
+        let (_, values) = self.program.seen().looks()?;
         if let [Some(one), rest @ ..] = &read[..] {
             if rest.iter().all(|other| other == &Some(*one)) {
                 return Some(num(f64::from(*one)));

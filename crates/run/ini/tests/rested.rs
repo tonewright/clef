@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use xxmi_frameworks::WWMI;
 use xxmi_ini::eval::load_set::Worked;
 use xxmi_ini::eval::Seen;
+use xxmi_world::{Asking, Silent};
 use xxmi_ini::{read_together_beside, read_together_named};
 use xxmi_syntax::link::Registry;
 
@@ -90,7 +91,7 @@ fn a_copy_of_a_menu_choice_a_key_reads_rests_only_with_the_choice_it_copies() {
 fn a_menu_choice_a_draw_reads_is_never_read_again_at_rest() {
     let runs = |ini: &str| {
         let worked = Worked::keeping();
-        read_together_named(&WWMI, &[&Registry::default()], (&[(r"Mods\Sea\mod.ini", ini)], &[]), (&Seen::default(), &Default::default()), &|_, _| None, (&worked, None), &Default::default());
+        read_together_named(&WWMI, &[&Registry::default()], (&[(r"Mods\Sea\mod.ini", ini)], &[]), (&Asking::new(&Silent), &Default::default()), &|_, _| None, &worked, &Default::default());
         worked.runs()
     };
     assert_eq!(runs(SCOPED), runs(&SCOPED.replace(" && $shade == 0", "")));
@@ -100,7 +101,7 @@ fn a_menu_choice_a_draw_reads_is_never_read_again_at_rest() {
 fn a_pass_a_guard_runs_is_read_as_composed_the_first_time_the_mod_is_worked_out() {
     let guarded = "[Constants]\nglobal persist $page = 0\nglobal $last = -1\n[KeyPage]\nkey = VK_F1\ntype = cycle\n$page = 0,1\n[TextureOverrideA]\nhash = 0a0b0c0d\nmatch_first_index = 0\nmatch_index_count = 900\nhandling = skip\nif $last != $page\nps-t9 = ResourceA\nrun = CustomShaderTint\n$last = $page\nendif\nps-t3 = ref ResourceTinted\ndrawindexed = 3, 0, 0\n[CustomShaderTint]\nvs = Quad.hlsl\nps = Tint.hlsl\ntopology = triangle_strip\no0 = ResourceTinted\ndraw = 4, 0\n[ResourceTinted]\nwidth = 64\nheight = 64\nformat = R8G8B8A8_UNORM\n[ResourceA]\nfilename = A.dds\n";
     let worked = Worked::keeping();
-    let read = read_together_named(&WWMI, &[&Registry::default()], (&[(r"Mods\Tint\mod.ini", guarded)], &[]), (&Seen::default(), &Default::default()), &|_, _| None, (&worked, None), &Default::default());
+    let read = read_together_named(&WWMI, &[&Registry::default()], (&[(r"Mods\Tint\mod.ini", guarded)], &[]), (&Asking::new(&Silent), &Default::default()), &|_, _| None, &worked, &Default::default());
     assert!(matches!(&read.draws[0].composed[..], [(_, Ok(_))]), "{:?} {:?}", read.draws[0].composed, read.draws[0].renders);
     assert_eq!(worked.runs(), 1);
 }

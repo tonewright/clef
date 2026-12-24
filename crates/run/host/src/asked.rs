@@ -5,7 +5,7 @@
 //! only in what the game binds come out alike where these do.
 
 use xxmi_logic::expr::Value;
-use xxmi_program::{Program, Seen};
+use xxmi_program::{Facts, Program};
 
 use crate::filters::{entry_sets_pinned, of};
 use crate::Host;
@@ -16,7 +16,7 @@ pub struct Asked {
     atoms: Vec<Vec<Vec<Value>>>,
     open: Vec<Vec<(String, Vec<f64>)>>,
     targets: Vec<Option<f64>>,
-    looks: Option<Seen>,
+    looks: Option<Facts>,
 }
 
 impl Asked {

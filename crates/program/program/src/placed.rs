@@ -1,35 +1,15 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Where the game binds the textures an ini tags by their hash: a `ps-tN` test reads such a tag where its texture is
-//! bound at the register, and not where another is.
+//! What the programs of a load set ask of what the game binds in their parts, before any of them runs.
 
 use std::collections::BTreeSet;
 
-use super::atoms::Held;
+use xxmi_facts::atoms::{self, Held, LookTest};
+use xxmi_facts::{Foreseen, Range};
+
+use super::filters::{Filters, Tag};
 use super::Program;
-
-type Part = (u32, u32);
-
-#[derive(Debug, Default, Clone, PartialEq)]
-pub(crate) struct Placed(Vec<(Part, u32, u64, bool)>);
-
-impl Placed {
-    pub(crate) fn push(&mut self, part: Part, register: u32, hash: u64, bound: bool) {
-        self.0.push((part, register, hash, bound));
-    }
-
-    pub(crate) fn without(&self, part: Part) -> Self {
-        let placed: BTreeSet<u64> = self.0.iter().filter(|(at, .., bound)| *at == part && *bound).map(|(_, _, hash, _)| *hash).collect();
-        Self(self.0.iter().filter(|(at, _, hash, _)| *at != part || !placed.contains(hash)).copied().collect())
-    }
-
-    pub(crate) fn bound(&self, mut parts: impl Iterator<Item = Part>, register: u32, hash: u64) -> Option<bool> {
-        let answer = |part: Part| self.0.iter().find(|(at, held, of, _)| (*at, *held, *of) == (part, register, hash)).map(|(.., bound)| *bound);
-        let one = answer(parts.next()?)?;
-        parts.all(|part| answer(part) == Some(one)).then_some(one)
-    }
-}
 
 impl Program {
     /// Each texture its sections tag by hash with a value a condition compares a pixel-stage texture register with, at
@@ -40,4 +20,53 @@ impl Program {
         let registers = self.registers().filter(|(held, _, format)| *held == Held::Texture && !format);
         registers.flat_map(|(_, at, _)| hashes.iter().map(move |hash| (*hash, at))).collect()
     }
+}
+
+/// The questions `programs`, read together under the framework's tags `under`, ask of what the game binds.
+pub fn foreseen(programs: &[Program], under: &Filters) -> Foreseen {
+    let mut out = Foreseen::default();
+    let (mut textures, mut buffers, mut looked, mut pictures) = <(BTreeSet<u32>, BTreeSet<u32>, BTreeSet<u32>, BTreeSet<(u32, u64)>)>::default();
+    let mut parts: BTreeSet<Range> = programs.iter().flat_map(Program::ranges).collect();
+    for name in programs.iter().flat_map(|program| &program.index.atoms) {
+        if let Some((at, part)) = atoms::target_read(name) {
+            out.targets.insert((part, at));
+        }
+        if let Some((held, at, first, count, _)) = atoms::unqualified(name) {
+            parts.insert((first, count));
+            match held {
+                Held::Texture => textures.insert(at),
+                Held::Buffer => buffers.insert(at),
+            };
+        }
+        match atoms::register_of(name) {
+            Some((Held::Texture, at, _)) => _ = textures.insert(at),
+            Some((Held::Buffer, at, _)) => _ = buffers.insert(at),
+            None => {}
+        }
+        let Some((at, test, part)) = atoms::look_test(name) else { continue };
+        parts.extend(part);
+        looked.insert(at);
+        textures.insert(at);
+        if let LookTest::Distance(filter) = test {
+            let named = programs.iter().flat_map(Program::picture_filters).filter(|one| one.section == filter);
+            pictures.extend(named.filter_map(|one| Some((at, one.dhash?))));
+        }
+    }
+    let read_by = |program: &'_ Program| program.tags.textures.iter().chain(&under.0.textures).filter(|tag| tag.hash.is_some() && tag.read_by(&program.tags.tested.textures)).cloned().collect::<Vec<_>>();
+    let tagged: Vec<Tag> = programs.iter().flat_map(read_by).collect();
+    let bound: BTreeSet<u32> = match programs.iter().any(|program| program.reads_registers() || !program.shader_filters().is_empty() || !program.vertex_filters().is_empty()) {
+        true => programs.iter().flat_map(|program| &program.index.bindings).filter_map(|name| xxmi_syntax::pixel_texture(name)).filter(|at| !textures.contains(at)).collect(),
+        false => BTreeSet::new(),
+    };
+    parts.insert((None, None));
+    for &part in &parts {
+        out.textures.extend(textures.iter().map(|&at| (part, at)));
+        out.buffers.extend(buffers.iter().map(|&at| (part, at)));
+        out.binds.extend(bound.iter().map(|&at| (part, at)));
+        out.looks.extend(looked.iter().map(|&at| (part, at)));
+        let hashes: BTreeSet<u64> = tagged.iter().filter(|tag| tag.reaches(part.0, part.1)).filter_map(|tag| tag.hash).collect();
+        out.tagged.extend(textures.iter().flat_map(|&at| hashes.iter().map(move |&hash| (part, at, hash))));
+        out.pictures.extend(pictures.iter().map(|&(at, dhash)| (part, at, dhash)));
+    }
+    out
 }

@@ -18,7 +18,7 @@ use ts_rs::TS;
 
 use super::expr::{Expr, Names, Node};
 use super::filters::Tags;
-use super::seen::Seen;
+use xxmi_facts::Facts;
 use super::names::{is_parameter, Namer, PARAMETER};
 use xxmi_syntax::link::run_target;
 use xxmi_syntax::{Register, SectionKind};
@@ -50,7 +50,7 @@ pub struct Program {
     /// By expression node: whether a condition there is false wherever the shader-derived variables it reads rest,
     /// as `xxmi-eval`'s `derived` marks it.
     pub unreached: Vec<bool>,
-    pub(crate) seen: Seen,
+    pub(crate) seen: Facts,
     pub(crate) layouts: Vec<(usize, LayoutOverride)>,
     pub(crate) pictures: crate::pictures::Pictures,
     pub(crate) fed: crate::fed::Fed,
@@ -195,7 +195,7 @@ pub struct Section {
     /// The slots of its locals, which a call starts afresh.
     pub locals: Vec<usize>,
     /// The index range it matches, where it names one: what a register test it runs reads the draw of.
-    pub(crate) range: Option<crate::filters::Range>,
+    pub(crate) range: Option<xxmi_facts::Range>,
     /// An override's match, its `hash` and `match_*` settings, or a `[ShaderRegex*]`'s model and pattern.
     pub matched: Option<String>,
     pub(crate) described: Vec<(u32, u32)>,
@@ -204,7 +204,7 @@ pub struct Section {
 
 impl Section {
     /// The index range it matches, where it names one.
-    pub fn range(&self) -> Option<crate::filters::Range> {
+    pub fn range(&self) -> Option<xxmi_facts::Range> {
         self.range
     }
 

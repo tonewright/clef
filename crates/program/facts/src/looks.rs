@@ -78,11 +78,13 @@ impl Bound {
         self.read(Measured::Format)
     }
 
-    pub(crate) fn reads_apart(self, format: u32) -> bool {
+    /// Whether a test of its format may read otherwise than `format`.
+    pub fn reads_apart(self, format: u32) -> bool {
         self == Bound::Any || self.format().is_some_and(|own| own != format)
     }
 
-    pub(crate) fn read(self, measured: Measured) -> Option<u32> {
+    /// What `measured` reads of it, where known.
+    pub fn read(self, measured: Measured) -> Option<u32> {
         match (self, measured) {
             (Bound::Any, _) => None,
             (Bound::Is { format, .. }, Measured::Format) => format,

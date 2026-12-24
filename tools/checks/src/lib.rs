@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 
 /// The layers, the first using nothing below it.
-pub const LAYERS: [&str; 7] = ["base", "conditions", "answers", "syntax", "program", "run", "frameworks"];
+pub const LAYERS: [&str; 8] = ["base", "conditions", "answers", "syntax", "program", "run", "door", "frameworks"];
 
 /// The most lines of code a crate holds, its tests aside.
 pub const CRATE_CEILING: usize = 5_000;

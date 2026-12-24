@@ -24,10 +24,10 @@
 use xxmi_logic::expr::{Expr, Node, Value};
 use xxmi_syntax::{Document, Fate, Origin, SectionKind};
 
-use super::atoms::{held, qualified, register_of, resolved, unqualified, unranged, Held, Measured};
-use super::looks::Looks;
-pub use super::atoms::Range;
-use super::seen::{Seen, EMPTY};
+use xxmi_facts::atoms::{held, qualified, register_of, resolved, unqualified, unranged, Held, Measured};
+use xxmi_facts::Range;
+use xxmi_facts::Facts;
+use xxmi_facts::Texture;
 use super::Program;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -42,7 +42,7 @@ pub(crate) struct Tag {
 }
 
 impl Tag {
-    fn reaches(&self, first: Option<u32>, count: Option<u32>) -> bool {
+    pub(crate) fn reaches(&self, first: Option<u32>, count: Option<u32>) -> bool {
         self.first.is_none_or(|f| first.is_none_or(|first| first == f)) && self.count.is_none_or(|c| count.is_none_or(|count| count == c))
     }
 
@@ -86,7 +86,7 @@ impl Tested {
 
 /// The tags a framework's own inis give shaders and textures, read as a mod's own are.
 #[derive(Debug, Default)]
-pub struct Filters(Tags);
+pub struct Filters(pub(crate) Tags);
 
 impl Filters {
     /// The tags the sections of these inis declare.
@@ -182,37 +182,32 @@ fn read_as(values: Vec<f64>) -> Reading {
 }
 
 impl Program {
-    /// This ini read against what the game binds, so a `ps-tN` test in a section that matches one of `seen`'s parts reads
-    /// the tag of the texture bound there.
-    pub fn seeing(mut self, seen: Seen) -> Self {
-        self.seen = seen;
+    /// This ini read against what the game binds, so a `ps-tN` test in a section that matches one of its parts reads the
+    /// tag of the texture bound there.
+    pub fn seeing(mut self, seen: impl Into<Facts>) -> Self {
+        self.seen = seen.into();
         self
-    }
-
-    /// The looks the game draws the ini's parts in.
-    pub fn looks(&self) -> &Looks {
-        self.seen.looks()
     }
 
     /// The variable its tests of what a look binds read the look by, and the looks' values: none where no condition of it
     /// tests a picture's distance or a texture's format or size, or no look is told.
     pub fn looks_tested(&self) -> Option<(&str, &[f64])> {
-        self.index.atoms.iter().any(|name| super::atoms::tests_look(name)).then(|| self.seen.looks().told()).flatten()
+        self.index.atoms.iter().any(|name| xxmi_facts::atoms::tests_look(name)).then(|| self.seen.looks()).flatten()
     }
 
     pub(crate) fn measured(&self, range: Range, register: u32, measured: Measured) -> Option<Vec<Option<u32>>> {
-        if self.seen.moved(range, register) {
+        if self.seen.texture(range, register).shifted {
             return None;
         }
-        let bound = self.seen.looks().bound(range, register)?;
-        let drawn = (measured == Measured::Format).then(|| self.seen.answer(range.0, range.1, register)).flatten().filter(|format| *format != EMPTY);
+        let bound = self.seen.look_binds(range, register)?;
+        let drawn = (measured == Measured::Format).then(|| self.seen.texture(range, register).format).flatten().filter(|format| *format != Texture::NONE);
         let usual = drawn.or_else(|| bound.first().copied().flatten().and_then(|look| look.read(measured)));
         Some(bound.iter().enumerate().map(|(k, look)| if k == 0 || Some(look) == bound.first() { usual } else { look.and_then(|look| look.read(measured)) }).collect())
     }
 
     /// Whether the game binds a texture at `register` in the parts `range` draws, every part where it names none.
     pub fn game_binds(&self, range: Range, register: u32) -> bool {
-        self.seen.holds(range, register)
+        self.seen.binds(range, register)
     }
 
     /// What a register test or `ps` named `name` reads under its own tags and `under`'s, where they settle it.
@@ -223,23 +218,21 @@ impl Program {
     /// The format a render target test named `name` reads at its part's colour pass, where every colour pipeline the
     /// facts record of the part draws into one there; it stays a sighting all the same.
     pub fn colour_target(&self, name: &str) -> Option<f64> {
-        self.target(name.split_once("->format")).map(f64::from)
+        self.target(Some(name).filter(|name| name.contains("->format"))).map(f64::from)
     }
 
     /// What a test of whether a render target named `name` is bound reads there: 0 where no colour pipeline the facts
     /// record of the part draws into it, else [`Self::BOUND_TARGET`].
     pub fn target_atom(&self, name: &str) -> Option<f64> {
-        self.target(Some(name.split_at(name.find('@')?))).map(|format| if format == 0 { 0.0 } else { Self::BOUND_TARGET })
+        self.target(Some(name).filter(|name| !name.contains("->format"))).map(|format| if format == 0 { 0.0 } else { Self::BOUND_TARGET })
     }
 
     /// A target of the game's: none of the mod's resources, and not null.
     pub const BOUND_TARGET: f64 = 2.0;
 
-    fn target(&self, named: Option<(&str, &str)>) -> Option<u32> {
-        let (register, range) = named?;
-        let (first, count) = range.strip_prefix('@')?.split_once(',')?;
-        let (xxmi_syntax::Register::Output, Some(at)) = xxmi_syntax::slot(register)? else { return None };
-        self.seen.target((Some(first.parse().ok()?), Some(count.parse().ok()?)), at)
+    fn target(&self, named: Option<&str>) -> Option<u32> {
+        let (at, part) = xxmi_facts::atoms::target_read(named?)?;
+        self.seen.target(part, at)
     }
 
     /// The one value every override matching the hash `marked` tags it with, where they all tag it alike.
@@ -301,10 +294,10 @@ impl Program {
 
     /// Whether a condition of it tests a pixel-stage register.
     pub fn reads_registers(&self) -> bool {
-        self.index.atoms.iter().any(|name| unranged(name).is_some() || super::atoms::tests_look(name))
+        self.index.atoms.iter().any(|name| unranged(name).is_some() || xxmi_facts::atoms::tests_look(name))
     }
 
-    /// The pixel-stage constant buffer registers its conditions read, whose tags the sizes [`Seen`] holds settle.
+    /// The pixel-stage constant buffer registers its conditions read, whose tags the sizes [`Facts`] holds settle.
     pub fn buffers_read(&self) -> Vec<u32> {
         self.registers_read(Held::Buffer)
     }
@@ -336,7 +329,7 @@ impl Program {
         let mut out = Vec::new();
         for (first, count) in self.ranges() {
             for &register in &read {
-                let Some(bytes) = self.seen.measure(Held::Buffer, first, count, register) else { continue };
+                let Some(bytes) = self.seen.measure(Held::Buffer, (first, count), register) else { continue };
                 if self.tags.reading(under, &self.seen, &qualified(&format!("ps-cb{register}"), first, count)) != Some(Reading::Is(0.0)) {
                     continue;
                 }
@@ -452,7 +445,7 @@ impl Tags {
         tags
     }
 
-    pub(crate) fn read(&self, under: &Tags, seen: &Seen, name: &str) -> Option<Value> {
+    pub(crate) fn read(&self, under: &Tags, seen: &Facts, name: &str) -> Option<Value> {
         if is_shader(name) {
             return match (self.shaders.is_empty(), under.shader_base()) {
                 (true, [one]) => Some(Value::Num(*one)),
@@ -480,15 +473,15 @@ impl Tags {
         if self.shaders.is_empty() { &[0.0] } else { &self.shaders }
     }
 
-    pub(crate) fn reading(&self, under: &Tags, seen: &Seen, name: &str) -> Option<Reading> {
+    pub(crate) fn reading(&self, under: &Tags, seen: &Facts, name: &str) -> Option<Reading> {
         let (held, register, first, count, format) = unqualified(name)?;
-        let Some(measure) = seen.measure(held, first, count, register) else { return Some(Reading::Unknown) };
-        if held == Held::Texture && measure == EMPTY {
+        let Some(measure) = seen.measure(held, (first, count), register) else { return Some(Reading::Unknown) };
+        if held == Held::Texture && measure == Texture::NONE {
             return Some(Reading::Is(0.0));
         }
         if format {
-            let apart = |bound: &[Option<super::looks::Bound>]| bound.iter().skip(1).flatten().any(|look| look.reads_apart(measure));
-            if seen.looks().bound((first, count), register).is_some_and(apart) {
+            let apart = |bound: &[Option<xxmi_facts::Bound>]| bound.iter().skip(1).flatten().any(|look| look.reads_apart(measure));
+            if seen.look_binds((first, count), register).is_some_and(apart) {
                 return Some(Reading::Unknown);
             }
             return Some(Reading::Is(f64::from(measure)));

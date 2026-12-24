@@ -11,55 +11,17 @@ use std::collections::{BTreeMap, BTreeSet};
 use xxmi_eval::{Framework, Program, Weighs};
 use xxmi_settle::Replayed;
 use xxmi_shaded::Param;
+use xxmi_world::Asking;
 
 use super::Draws;
 
-/// What a pass's output holds at rest, where a row proves it: asked by the path of the ini naming the pass, the shader
-/// as that ini names it and the output's register.
-pub type AtRest = std::sync::Arc<dyn Fn(&str, &str, &str) -> Option<xxmi_rest::Holds> + Send + Sync>;
-
-/// A stream passes lay from their tables, asked for one draw.
-pub struct Laying<'a> {
-    pub stream: &'a xxmi_rest::Stream<super::Buffer>,
-    /// The format and stride the draw binds it as.
-    pub shape: &'a super::Buffer,
-    /// The ini's own buffers of that shape, which the draw reads instead where its vertices are theirs.
-    pub whole: &'a [&'a super::Buffer],
-    pub index: &'a super::Buffer,
-    /// The first index, how many at most and the base vertex the draw draws.
-    pub drawn: (u32, u32, i32),
-}
-
-/// The buffer a draw reads a laid stream from, its file as the ini at the path given would name it; `None` where it
-/// cannot be laid.
-pub type Lays = std::sync::Arc<dyn Fn(&str, &Laying<'_>) -> Option<super::Buffer> + Send + Sync>;
-
-/// The ini params a pass's keys are weighed by, where a row proves its shader of a kind weighing keys: asked by the path
-/// of the ini naming the shader and the shader as it names it.
-pub type Lanes = std::sync::Arc<dyn Fn(&str, &str) -> Option<Weighs> + Send + Sync>;
-
-/// What is lost by reading what a remapper of the mod's own builds at a map as the skeleton's own bones in order, where a
-/// row proves it builds nothing else there: asked by the path of the ini naming the shader, the shader as it names it and
-/// the map.
-pub type Refines = std::sync::Arc<dyn Fn(&str, &str, u32) -> Option<String> + Send + Sync>;
-
-/// What the game's table of proven passes answers of a mod's passes.
-#[derive(Clone, Default)]
-pub struct Proven {
-    pub at_rest: Option<AtRest>,
-    pub lays: Option<Lays>,
-    pub lanes: Option<Lanes>,
-    pub refines: Option<Refines>,
-}
-
-pub(super) fn clicked(framework: &Framework, programs: &[&Program], (documents, paths): (&[&xxmi_syntax::Document], &[&str]), (proven, theirs): (Option<&Proven>, &BTreeSet<String>)) -> (Vec<xxmi_kinds::Variable>, Vec<xxmi_eval::Clicks>) {
-    let Some(lane) = proven.and_then(|p| p.lanes.as_ref()) else { return xxmi_kinds::clicked_laned(framework, programs, &[], theirs) };
+pub(super) fn clicked(framework: &Framework, programs: &[&Program], (documents, paths): (&[&xxmi_syntax::Document], &[&str]), (asking, theirs): (&Asking<'_>, &BTreeSet<String>)) -> (Vec<xxmi_kinds::Variable>, Vec<xxmi_eval::Clicks>) {
     let mut lanes: Vec<(String, Weighs)> = Vec::new();
     let mut stated: BTreeMap<u32, (usize, &str)> = BTreeMap::new();
     let mut apart = true;
     for (k, (document, path)) in documents.iter().zip(paths).enumerate() {
         for at in 0..document.sections().len() as u32 {
-            let Some(found) = document.value(at, "cs").and_then(|shader| lane(path, shader.trim())) else { continue };
+            let Some(found) = document.value(at, "cs").and_then(|shader| asking.weighs(path, shader.trim())) else { continue };
             let section = String::from_utf8_lossy(document.text(document.sections()[at as usize].name)).to_ascii_lowercase();
             let params = document.entries().filter(|(section, ..)| found.within && *section == at).filter_map(|(_, param, value)| Some((found.key(param.trim())?, value.trim())));
             for (key, value) in params {

@@ -6,11 +6,13 @@ use std::sync::Arc;
 
 use xxmi_frameworks::WWMI;
 use xxmi_ini::eval::load_set::Worked;
-use xxmi_ini::eval::Seen;
 use xxmi_ini::draw::Buffer;
-use xxmi_ini::{read_together_named, AtRest, Draws, Laying, Lays, Proven};
+use xxmi_ini::{read_together_named, Draws};
 use xxmi_rest::{Holds, Layer, Places};
 use xxmi_syntax::link::Registry;
+use xxmi_world::{Asking, Laying, Question, Reply, Replying, Silent, World};
+
+type AtRest = Arc<dyn Fn(&str, &str, &str) -> Option<Holds> + Send + Sync>;
 
 const AROUND: &str = "[CommandListBones]\ncs-u6 = ResourcePalette\nrun = CustomShaderBones\n[CustomShaderBones]\ncs = Bones.hlsl\ndispatch = 1, 1, 1\n\
      [CustomShaderMove]\ncs = Move.hlsl\ndispatch = 1, 1, 1\n[CustomShaderFirst]\ncs = First.hlsl\ndispatch = 1, 1, 1\n[ResourcePalette]\n[ResourceMoved]\n[ResourceFirst]\n\
@@ -26,13 +28,23 @@ fn mine(lines: &str) -> String {
     )
 }
 
-fn read_beside(ini: &str, beside: &[(&str, &str)], rest: Option<&AtRest>) -> Draws {
-    read_proven(ini, beside, rest.map(|at_rest| Proven { at_rest: Some(at_rest.clone()), ..Proven::default() }).as_ref())
+fn holding(rest: &AtRest, question: &Question) -> Reply {
+    match question {
+        Question::Holds { ini, shader, output } => rest(ini, shader, output).map_or(Reply::Unknown, Reply::Holds),
+        _ => Reply::Unknown,
+    }
 }
 
-fn read_proven(ini: &str, beside: &[(&str, &str)], proven: Option<&Proven>) -> Draws {
+fn read_beside(ini: &str, beside: &[(&str, &str)], rest: Option<&AtRest>) -> Draws {
+    match rest {
+        Some(rest) => read_in(ini, beside, &Replying(|question: &Question| holding(rest, question))),
+        None => read_in(ini, beside, &Silent),
+    }
+}
+
+fn read_in(ini: &str, beside: &[(&str, &str)], world: &dyn World) -> Draws {
     let inis = [(r"Mods\M\mod.ini", ini)];
-    read_together_named(&WWMI, &[&Registry::default()], (&inis, beside), (&Seen::default(), &Default::default()), &|_, _| None, (&Worked::default(), proven), &Default::default()).draws.remove(0)
+    read_together_named(&WWMI, &[&Registry::default()], (&inis, beside), (&Asking::new(world), &Default::default()), &|_, _| None, &Worked::default(), &Default::default()).draws.remove(0)
 }
 
 fn read(ini: &str, rest: Option<&AtRest>) -> Draws {
@@ -164,7 +176,7 @@ fn a_draw_again_over_a_run_reads_the_file_the_run_beneath_it_reads_at_rest() {
 
 const LAID: &str = "[Present]\ncs-u0 = ResourceMoved\ncs-t1 = ResourceStill\nrun = CustomShaderMove\nif $x == 1\n    cs-t1 = ResourceBase\n    run = CustomShaderFirst\nendif\nrun = CustomShaderNudge\nResourceDrawn = copy ResourceMoved\n[CustomShaderNudge]\ncs = Nudge.hlsl\ndispatch = 1, 1, 1\n";
 
-fn laying(spelled: &Laying<'_>) -> Option<Buffer> {
+fn laying(spelled: &Laying) -> Option<Buffer> {
     let laid: Vec<String> = spelled.stream.laid.iter().map(|(places, table)| format!("{places:?} of {}", table.file)).collect();
     let whole: Vec<&str> = spelled.whole.iter().map(|own| own.file.as_str()).collect();
     let (index, drawn) = (spelled.index.file.as_str(), spelled.drawn);
@@ -181,16 +193,20 @@ fn a_stream_passes_lay_in_turn_is_asked_for_with_each_table_in_the_order_they_ra
         _ => None,
     });
     let ini = format!("{}{LAID}", mine("vb0 = ResourceDrawn\n"));
-    let drawn = |lays: Lays| {
-        let read = read_proven(&ini, &[], Some(&Proven { at_rest: Some(holds.clone()), lays: Some(lays), ..Proven::default() }));
+    let drawn = |lays: fn(&Laying) -> Option<Buffer>| {
+        let world = Replying(|question: &Question| match question {
+            Question::Laid { laying, .. } => lays(laying).map_or(Reply::Unknown, Reply::Buffer),
+            _ => holding(&holds, question),
+        });
+        let read = read_in(&ini, &[], &world);
         [0, 1].map(|x| read.calls.iter().filter(|call| call.condition.holds(&at(x))).filter_map(|call| call.source.vertex[0].clone()).map(|buffer| buffer.file).collect::<Vec<_>>())
     };
     let beside = r#"beside ["Still.buf"], I.buf (0, 3, 0)"#;
-    assert_eq!(drawn(Arc::new(|_, spelled| laying(spelled))), [
+    assert_eq!(drawn(laying), [
         vec![format!("None under Spans([[1, 1]]) of Still.buf, {beside}")],
         vec![format!("None under Spans([[1, 1]]) of Still.buf under Spans([[2, 1]]) of Base.buf under Spans([[3, 1]]) of Base.buf, {beside}")],
     ]);
-    assert_eq!(drawn(Arc::new(|_, _| None)), [Vec::<String>::new(), Vec::new()], "a stream that cannot be laid leaves its draw out");
+    assert_eq!(drawn(|_| None), [Vec::<String>::new(), Vec::new()], "a stream that cannot be laid leaves its draw out");
 }
 
 #[test]

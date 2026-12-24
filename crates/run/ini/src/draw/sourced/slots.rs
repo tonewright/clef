@@ -17,7 +17,7 @@ pub(super) struct Known<'a> {
     pub(super) declared: &'a BTreeMap<String, Buffer>,
     pub(super) filled: &'a BTreeMap<String, String>,
     pub(super) described: &'a BTreeMap<String, Buffer>,
-    pub(super) elsewhere: &'a Elsewhere,
+    pub(super) elsewhere: &'a Elsewhere<'a>,
     pub(super) here: usize,
     pub(super) namespace: Option<&'a str>,
     pub(super) writers: rest::Writers,
@@ -31,7 +31,7 @@ pub(super) struct Known<'a> {
 }
 
 impl<'a> Known<'a> {
-    pub(super) fn new((declared, filled, described): Tables<'a>, (elsewhere, here, namespace): (&'a Elsewhere, usize, Option<&'a str>), (conditions, parts, positions): (&'a Conditions, &'a BTreeMap<String, u32>, Option<u32>)) -> Self {
+    pub(super) fn new((declared, filled, described): Tables<'a>, (elsewhere, here, namespace): (&'a Elsewhere<'a>, usize, Option<&'a str>), (conditions, parts, positions): (&'a Conditions, &'a BTreeMap<String, u32>, Option<u32>)) -> Self {
         Known { declared, filled, described, elsewhere, here, namespace, writers: rest::Writers::default(), present: rest::Present::default(), conditions, parts, positions, rests: rest::Rests::default(), memo: xxmi_logic::symbolic::Memo::new(Vec::new()), waiting: Default::default() }
     }
 

@@ -46,6 +46,8 @@ xxmi-key = { workspace = true }
 texture-name.workspace = true
 # The colour space a resource's `color_space` names.
 dxgi-family.workspace = true
+# What reading a mod asks of the game and of its other files.
+xxmi-world = { workspace = true }
 
 [dev-dependencies]
 # What a mod says of itself, which the read-cost benchmark and the loader agreement measure the draw walk beside.

@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use xxmi_world::{Asking, Silent};
 use xxmi_ini::eval::Seen;
 use xxmi_ini::eval::load_set::Worked;
 use xxmi_ini::kinds::Kind;
@@ -278,7 +279,7 @@ fn a_folder_read_beside_what_another_folder_s_read_worked_out_reads_as_it_reads_
     let panel = "namespace = panel\n[TextureOverrideComponent0]\nhash = bbbbbbbb\nmatch_first_index = 0\nmatch_index_count = 30\nhandling = skip\nrun = CommandList\\lib\\Draw\n";
     let first = [(r"Mods\M\first\mod.ini", "namespace = first\n[TextureOverrideFirst]\nhash = aaaaaaaa\nrun = CommandList\\lib\\Draw\n")];
     let read = |inis: &[(&str, &str)], beside: &[(&str, &str)], worked: &Worked| {
-        let together = read_together_named(&WWMI, &[&Registry::default()], (inis, beside), (&Seen::default(), &Default::default()), &|_, _| None, (worked, None), &Default::default());
+        let together = read_together_named(&WWMI, &[&Registry::default()], (inis, beside), (&Asking::new(&Silent), &Default::default()), &|_, _| None, worked, &Default::default());
         (together.draws, together.keys, together.variables)
     };
     let worked = Worked::keeping();
@@ -294,7 +295,7 @@ fn a_variable_of_a_namespace_held_as_another_mod_s_is_the_host_s_whatever_an_ini
     let lent = "namespace = Pack\n[Constants]\nglobal $sheet = 1\nglobal persist $colour = 0\n[KeyColour]\nkey = VK_F1\ntype = activate\nrun = CommandListColour\n[CommandListColour]\n$colour = 1 - $colour\n";
     let part = "[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\nmatch_index_count = 30\nhandling = skip\nif $\\pack\\sheet == 0\n    drawindexed = 30, 0, 0\nelse\n    drawindexed = 20, 0, 0\nendif\nif $\\pack\\colour\n    drawindexed = 10, 30, 0\nendif\n";
     let theirs = BTreeSet::from([String::from("pack")]);
-    let together = read_together_named(&WWMI, &[&Registry::default()], (&[(r"Mods\M\Part\mod.ini", part)], &[(r"Mods\Lent\sheets.ini", lent)]), (&Seen::default(), &Default::default()), &|_, _| None, (&Worked::default(), None), &theirs);
+    let together = read_together_named(&WWMI, &[&Registry::default()], (&[(r"Mods\M\Part\mod.ini", part)], &[(r"Mods\Lent\sheets.ini", lent)]), (&Asking::new(&Silent), &Default::default()), &|_, _| None, &Worked::default(), &theirs);
     let kind = |name: &str| together.variables.iter().find(|v| v.name == name).map(|v| v.kind);
     assert_eq!([kind(r"\pack\sheet"), kind(r"\pack\colour")], [Some(Kind::Host); 2], "{:?}", together.variables);
     let calls = &together.draws[0].calls;
@@ -434,7 +435,7 @@ const HEAD_LENT: &str = "namespace = Head\n[Constants]\nglobal persist $enabled 
 
 fn face(part: &str, list: &str) -> Vec<xxmi_ini::DrawCall> {
     let theirs = BTreeSet::from([String::from("head")]);
-    let mut together = read_together_named(&WWMI, &[&Registry::default()], (&[(r"Mods\M\Face\face.ini", part), (r"Mods\M\Face\list.ini", list)], &[(r"Mods\Lent\head.ini", HEAD_LENT)]), (&Seen::default(), &Default::default()), &|_, _| None, (&Worked::default(), None), &theirs);
+    let mut together = read_together_named(&WWMI, &[&Registry::default()], (&[(r"Mods\M\Face\face.ini", part), (r"Mods\M\Face\list.ini", list)], &[(r"Mods\Lent\head.ini", HEAD_LENT)]), (&Asking::new(&Silent), &Default::default()), &|_, _| None, &Worked::default(), &theirs);
     together.draws.swap_remove(0).calls
 }
 

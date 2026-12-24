@@ -1,0 +1,16 @@
+[package]
+name = "xxmi-facts"
+version.workspace = true
+edition.workspace = true
+description = "What the game binds in the parts an ini is read in: the questions a run asks of it, and the replies"
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Which register a condition's name spells.
+xxmi-syntax = { workspace = true }
+# How far a picture lies from a filter's, as the loader counts it.
+xxmi-picture-match.workspace = true
+
+[lints]
+workspace = true

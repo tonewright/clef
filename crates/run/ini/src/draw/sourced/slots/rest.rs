@@ -62,8 +62,8 @@ impl Known<'_> {
             true => (0, u32::MAX, 0),
             false => (call.first_index, call.count, call.base_vertex?),
         };
-        let whole: Vec<&Buffer> = self.declared.values().filter(|own| own.stride == shape.stride && own.format == shape.format).collect();
-        self.elsewhere.lay(self.here, &super::super::super::Laying { stream, shape, whole: &whole, index: &self.file_named(index)?, drawn })
+        let whole = self.declared.values().filter(|own| own.stride == shape.stride && own.format == shape.format).cloned().collect();
+        self.elsewhere.lay(self.here, xxmi_world::Laying { stream: stream.clone(), shape: shape.clone(), whole, index: self.file_named(index)?, drawn })
     }
 
     fn rest_of(&self, entry: Option<usize>, (link, by): (&str, Option<usize>)) -> Answers {

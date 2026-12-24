@@ -1,18 +1,17 @@
 # Clef
 
-**Status:** partly built, 2026-12-24. Steps 1 and 2 of [the steps](#steps) are built. What Clef is, the interface it is
+**Status:** partly built, 2026-12-24. Steps 1 to 3 of [the steps](#steps) are built. What Clef is, the interface it is
 moving to, how its answers are kept, held right and made fast.
 
 ## Today
 
 The crates here are Overtone's evaluator, standing alone. They read a mod right, as measured by the tests they came
-with, and three things about them are wrong:
+with, behind the one door below, and two things about them are wrong:
 
-- **Many ways in.** A mod is read by one call of nine arguments, closures among them, and settled, clicked and pressed
-  by others. A caller keeps whole programs to ask them more. Nobody can say what an answer was read from.
 - **The same work again.** A mod whose inis test the game's textures is run once for each pipeline of the game and once
   for its outline and its shadow, almost all of each run the same. A persistent menu is tried again a choice at a time.
-- **Types and run in one.** A caller that needs only a condition builds the whole evaluator.
+- **Types and run in one.** A caller that needs only a condition builds the whole evaluator, and an answer still holds
+  the mod's programs, which a caller reads facts off.
 
 ## What Clef is
 
@@ -22,19 +21,23 @@ with, and three things about them are wrong:
    work its asks share.
 
    ```rust
-   let m = clef::open(&inis, framework, store);
-   m.ask(&Ask::Whole(folder), world)            // draws, switches, keys and menus
-   m.ask(&Ask::Draws(folder), world)            // the draws alone, for one more pipeline
-   m.ask(&Ask::Held(constant, value), world)    // what draws with a constant held
-   m.ask(&Ask::Clicked(buttons), world)         // where a menu's click ends
-   m.ask(&Ask::Pressed(chord, state), world)    // where a key's press ends
+   let m = Mod::open(framework, inis);
+   m.ask(&Whole { inis }, world)                       // draws, switches, keys and menus
+   m.ask(&Draws { inis }, world)                       // the draws alone, for one more pipeline
+   m.ask(&Held { ini, states }, world)                 // what draws with some variables held
+   m.ask(&Clicked { inis, clicks }, world)             // where clicks on a menu end
+   m.ask(&Pressed { inis, runs, guarding }, world)     // where runs of key presses end
    ```
+
+   Each ask is a type of its own that names what it is answered, so a caller matches on nothing. The mod's inis are
+   given at once and named by their paths; which of the others each is read beside is Clef's to work out.
 
 3. **What an answer rests on is the inis and questions with recorded replies.** `World` is one method over one closed
    enum: a texture's format, size, target or picture at a register, what a shader's pass writes at rest, which ini
    parameter weighs it, which file refines another. A question is as narrow as the test that asks it. A new kind is a
-   variant, which fails to build until it can be spelled, answered and kept. A question has no effect: a vertex stream
-   a pass lays is stated in the answer, and the host lays it.
+   variant. What the inis' texts test is asked before they run and the rest as a run comes to it, and an answer's
+   questions are written down in their own order, so they are the same at any number of threads. A question has no
+   effect: asked for a vertex stream a pass lays, a host says what it would be, and writes it when it likes.
 4. **An answer is plain data.** It names conditions by number in one table of nodes, each distinct node once, and holds
    what a caller reads off a program today. No program leaves Clef.
 5. **What cannot be worked out is unknown, and named.** Work is counted and charged by the size of what it uses, against
@@ -44,8 +47,9 @@ with, and three things about them are wrong:
 ## Kept answers
 
 6. **An answer is kept under what it was read from.** Its key is `READING`, a digest of the framework's table, the inis
-   by name and bytes, and the ask. Beside it lie its questions in order, each with a digest of its reply. It holds where
-   every reply is the same today, tried in order and left at the first that differs.
+   by name and bytes, and the ask. Beside it lie its questions, each with a digest of its reply. It holds where every
+   reply is the same today. Today a test of one part's register is asked of every part its inis
+   draw; it is asked of its own part alone first, or an answer is thrown away for a part it never tested.
 7. **`READING` is this library's own number.** It moves with a case's expected answer, and only with it.
 8. **The host keeps the bytes.** Clef spells an answer and reads it back; where the bytes lie is `Store`'s to say.
 
@@ -65,6 +69,8 @@ Each is measured on the heaviest mods known before and after, and kept only wher
 
 - **One run for every pipeline.** Which pipeline draws becomes a variable of the run like any switch, so the texture
   tests of all of them are answered in one pass, and each pipeline's draws are read off the one answer.
+- **What opening read is kept.** Each ask parses and links its inis again and builds their programs, though from one
+  pipeline to the next only the replies differ. The open mod keeps them, and such an ask starts at the replies.
 - **One table of nodes a mod.** Every diagram of an open mod shares one table, a node made once, its operations
   remembered in it. Equality is a number compared, and what one draw worked out the next one finds. This is how decision
   diagram libraries are built. Today each diagram owns its nodes and an operation is forgotten as it ends.
@@ -77,7 +83,7 @@ Each is measured on the heaviest mods known before and after, and kept only wher
 | :--- | :--- | :--- |
 | 1 | The evaluator standing alone | its own tests, on nothing of Overtone's |
 | 2 | The heaviest mods timed and their answers digested by one command | the baseline every later step is held to |
-| 3 | The one door, `World`, laid streams out of the run | the same answers, no slower |
+| 3 | The one door, `World`, the questions an answer rests on | the same answers, no slower |
 | 4 | Answers as data, the layers cut by it, no program leaving | the same answers |
 | 5 | The fast parts, one at a time | the same answers, each timed |
 | 6 | Kept answers | the same bytes back, and nothing run |

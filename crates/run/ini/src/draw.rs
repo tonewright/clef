@@ -49,6 +49,7 @@ pub use declared::{Array, Declared};
 pub use xxmi_remaps::{Gather, Length, Remaps};
 pub use sets::{prefix, BoundApart, VertexSet};
 pub use xxmi_logic::{Compare, Condition, Term};
+use xxmi_world::{Asking, Silent};
 use xxmi_syntax::draw_lines;
 pub use xxmi_syntax::draw_line_numbers;
 pub use texture::{Placement, Role, Statement, TextureBinding, TextureSlot};
@@ -113,21 +114,7 @@ pub struct BufferSet {
     pub shape_vertex_offset: Option<Buffer>,
 }
 
-/// One `[Resource*Buffer]` section.
-#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct Buffer {
-    /// As written, relative to the ini's own folder. Forward slashes, usually.
-    pub file: String,
-    /// The DXGI name, verbatim. Not parsed here: what the names mean is
-    /// `wwmi-mesh`'s subject, and this crate is about the text.
-    pub format: String,
-    /// Zero when the section declared none, which real inis do.
-    pub stride: u32,
-    /// The `type` it declares, verbatim; empty where it declares none.
-    #[serde(default)]
-    pub kind: String,
-}
+pub use xxmi_world::Buffer;
 
 /// How many vertex buffers a draw is read with, `vb0` to `vb4`: the streams every XXMI exporter writes.
 pub const STREAMS: usize = 5;
@@ -163,7 +150,7 @@ pub fn draws_of(framework: &Framework, sources: &[&str]) -> Vec<Draws> {
     let registered: Vec<kept::Registered> = (0..sources.len() as u32).map(|file| kept::registered(&set, file)).collect();
     let own = sources.len();
     let drawn = sources.iter().flat_map(|source| dressed::drawn(framework, source)).collect();
-    together(framework, &sources, (&documents, &registered), &vec![""; own], programs, false, (own, &drawn), (&xxmi_eval::load_set::Worked::default(), None, &BTreeSet::new())).0.0
+    together(framework, &sources, (&documents, &registered), &vec![""; own], programs, false, (own, &drawn), (&xxmi_eval::load_set::Worked::default(), &Asking::new(&Silent), &BTreeSet::new())).0.0
 }
 
 fn linked<'s>(files: impl Iterator<Item = (String, &'s str)>) -> xxmi_syntax::link::LoadSet<'s> {
@@ -201,19 +188,18 @@ pub fn read_together_beside(
     seen: &xxmi_eval::Seen,
     drawn: &BTreeSet<String>,
 ) -> Together {
-    read_together_named(framework, registries, (inis, beside), (seen, drawn), &|_, _| None, (&xxmi_eval::load_set::Worked::default(), None), &BTreeSet::new())
+    read_together_named(framework, registries, (inis, beside), (&Asking::new(seen), drawn), &|_, _| None, &xxmi_eval::load_set::Worked::default(), &BTreeSet::new())
 }
 
 /// Inis as their paths and texts.
 pub type Inis<'a> = &'a [(&'a str, &'a str)];
 
-pub use lanes::{AtRest, Lanes, Laying, Lays, Proven, Refines};
 pub use xxmi_eval::Weighs;
 pub use named::{draws_together_named, read_together_named};
 
 type Loaded<'a, 's> = (&'a [&'a xxmi_syntax::Document<'s>], &'a [kept::Registered]);
 
-fn finish_together(framework: &Framework, sources: &[&str], documents: Loaded, paths: &[&str], programs: Vec<xxmi_eval::Program>, (own, drawn): (usize, &BTreeSet<String>), worked: (&xxmi_eval::load_set::Worked, Option<&Proven>, &BTreeSet<String>)) -> Together {
+fn finish_together(framework: &Framework, sources: &[&str], documents: Loaded, paths: &[&str], programs: Vec<xxmi_eval::Program>, (own, drawn): (usize, &BTreeSet<String>), worked: (&xxmi_eval::load_set::Worked, &Asking<'_>, &BTreeSet<String>)) -> Together {
     let ((mut draws, programs, mut variables), mut menus) = together(framework, sources, documents, paths, programs, true, (own, drawn), worked);
     menus.truncate(own);
     for (read, menu) in draws.iter_mut().zip(&menus) {
@@ -242,14 +228,14 @@ fn together(
     programs: Vec<xxmi_eval::Program>,
     keyed: bool,
     (own, drawn): (usize, &BTreeSet<String>),
-    (worked, rest, theirs): (&xxmi_eval::load_set::Worked, Option<&Proven>, &BTreeSet<String>),
+    (worked, asking, theirs): (&xxmi_eval::load_set::Worked, &Asking<'_>, &BTreeSet<String>),
 ) -> (Told, Vec<xxmi_eval::Menu>) {
     use xxmi_eval::Scene;
     use xxmi_kinds::inputs;
-    let (variables, clicks) = lanes::clicked(framework, &programs.iter().collect::<Vec<_>>(), (documents, paths), (rest, theirs));
+    let (variables, clicks) = lanes::clicked(framework, &programs.iter().collect::<Vec<_>>(), (documents, paths), (asking, theirs));
     let inputs = xxmi_eval::Inputs { theirs: variables.iter().map(|v| &v.name).filter(|name| xxmi_syntax::namespace::of_variable(name).is_some_and(|(ns, _)| theirs.contains(ns))).cloned().collect(), ..inputs(&variables, &Scene::at_rest(framework)) };
     let mut read = Vec::with_capacity(sources.len());
-    let ((found, draws), buttons) = rested::chosen(framework, sources, (documents, registered), (&programs, paths), (own, drawn, keyed), (&variables, &clicks), (inputs, worked, rest));
+    let ((found, draws), buttons) = rested::chosen(framework, sources, (documents, registered), (&programs, paths), (own, drawn, keyed), (&variables, &clicks), (inputs, worked, asking));
     for (at, (program, conditions)) in programs.into_iter().zip(found).enumerate() {
         if at >= own {
             read.push((program, BTreeMap::new()));

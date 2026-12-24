@@ -7,7 +7,6 @@
 //! reads.
 
 mod alike;
-mod atoms;
 mod carried;
 mod checked;
 mod composed;
@@ -25,7 +24,6 @@ mod latched;
 mod layout;
 mod link;
 mod look_reads;
-mod looks;
 mod matched;
 mod names;
 mod passes;
@@ -38,7 +36,6 @@ mod pulses;
 mod rendered;
 mod role;
 mod same;
-mod seen;
 mod shown;
 mod tested;
 mod tree;
@@ -52,10 +49,9 @@ pub const DEPTH: usize = 16;
 pub use checked::Checks;
 pub use xxmi_cycle::{cycle, entries, entry_at, step, stood, Step, Stepping};
 pub use link::{declared, lines_of, reaching, shared_binding, shared_variable, Reach};
-pub use atoms::{resolved, Range};
 pub use filters::{hash_tags, set_of, Filters, Unmatched};
-pub use seen::{shifted, whole, Seen};
-pub use looks::{Bound, Looks};
+pub use placed::foreseen;
+pub use xxmi_facts::{resolved, shifted, whole, Bound, Facts, Foreseen, Looks, Range, Replies, Seen};
 pub use names::{identity, is_identity, is_local, is_parameter, parameter_of};
 pub use passes::{dispatches, Cleared, Handed, Pass, Target};
 pub use writes::{Runs, Writes};

@@ -8,9 +8,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use super::blending::Run;
+use super::{blending::Run, overrides::Override};
 use xxmi_captured::{Arms, Bound};
-use super::overrides::Override;
+use xxmi_world::{Asking, Laying};
 use xxmi_texture::roles::{Home, Roles};
 use super::{blending_sections, copy_source, kept, slot_binding, Blending, Condition, DrawCall};
 use xxmi_eval::Host;
@@ -30,7 +30,7 @@ struct Stated {
 }
 
 #[derive(Default)]
-pub(super) struct Elsewhere {
+pub(super) struct Elsewhere<'w> {
     pub(super) lists: BTreeMap<String, Blending>,
     pub(super) names: BTreeSet<String>,
     stated: Vec<Stated>,
@@ -50,21 +50,21 @@ pub(super) struct Elsewhere {
     shapes: BTreeMap<String, super::Buffer>,
     copies: BTreeMap<String, String>,
     described: BTreeMap<String, String>,
-    proven: Option<super::Proven>,
+    asking: Option<&'w Asking<'w>>,
     pub(super) composes: xxmi_shaded::Composes,
 }
 
-impl Elsewhere {
+impl<'w> Elsewhere<'w> {
     pub(super) fn held_at_rest(&self, ini: usize, shader: &str, output: &str) -> Option<xxmi_rest::Holds> {
-        (self.proven.as_ref()?.at_rest.as_ref()?)(self.paths.get(ini)?, shader, output)
+        self.asking?.holds(self.paths.get(ini)?, shader, output)
     }
 
-    pub(super) fn lay(&self, ini: usize, laying: &super::Laying<'_>) -> Option<super::Buffer> {
-        (self.proven.as_ref()?.lays.as_ref()?)(self.paths.get(ini)?, laying)
+    pub(super) fn lay(&self, ini: usize, laying: Laying) -> Option<super::Buffer> {
+        self.asking?.laid(self.paths.get(ini)?, laying)
     }
 
     pub(super) fn refines(&self, ini: usize, shader: &str, map: u32) -> Option<String> {
-        (self.proven.as_ref()?.refines.as_ref()?)(self.paths.get(ini)?, shader, map)
+        self.asking?.loses(self.paths.get(ini)?, shader, map)
     }
 
     pub(super) fn shape(&self, resource: &str) -> Option<&super::Buffer> {
@@ -224,10 +224,10 @@ pub(super) fn declared(source: &str, document: &xxmi_syntax::Document, repeated:
     kept.map(|s| source[s.name.from as usize..s.name.to as usize].to_ascii_lowercase()).filter(|name| SectionKind::of(name.as_bytes()).run().is_some()).collect()
 }
 
-pub(super) fn elsewhere(sources: &[&str], documents: &[&xxmi_syntax::Document], (programs, paths): (&[xxmi_eval::Program], &[&str]), found: &[xxmi_eval::Conditions], drawn: &BTreeSet<String>, linked: &[kept::Registered], proven: Option<super::Proven>) -> Elsewhere {
+pub(super) fn elsewhere<'w>(sources: &[&str], documents: &[&xxmi_syntax::Document], (programs, paths): (&[xxmi_eval::Program], &[&str]), found: &[xxmi_eval::Conditions], drawn: &BTreeSet<String>, linked: &[kept::Registered], asking: &'w Asking<'w>) -> Elsewhere<'w> {
     let folders = paths.iter().map(|path| path.rsplit_once(['\\', '/']).map_or("", |(folder, _)| folder).to_string()).collect();
     let written = found.iter().zip(linked).flat_map(|(found, file)| found.written().into_iter().map(|name| xxmi_eval::across(file.namespace.as_deref(), name))).collect();
-    let mut out = Elsewhere { drawn: drawn.clone(), written, folders, paths: paths.iter().map(ToString::to_string).collect(), proven, ..Elsewhere::default() };
+    let mut out = Elsewhere { drawn: drawn.clone(), written, folders, paths: paths.iter().map(ToString::to_string).collect(), asking: Some(asking), ..Elsewhere::default() };
     let shades = |program: &xxmi_eval::Program| program.sections.iter().any(|section| !section.shading.is_empty());
     out.composes = xxmi_shaded::Composes::of(sources, documents, programs, linked);
     out.owns = sources.iter().zip(documents).zip(programs).map(|((source, document), program)| if shades(program) { xxmi_shaded::own(source, document) } else { Default::default() }).collect();
@@ -336,11 +336,11 @@ pub(super) struct Lists<'e> {
     nested: Vec<(String, String, usize)>,
     binds: Vec<(String, u32, String, usize)>,
     swaps: Vec<(String, String, usize)>,
-    elsewhere: &'e Elsewhere,
+    elsewhere: &'e Elsewhere<'e>,
 }
 
 impl<'e> Lists<'e> {
-    pub(super) fn beside(elsewhere: &'e Elsewhere) -> Self {
+    pub(super) fn beside(elsewhere: &'e Elsewhere<'e>) -> Self {
         Self { current: None, here: Vec::new(), before: Vec::new(), ran: Vec::new(), nested: Vec::new(), binds: Vec::new(), swaps: Vec::new(), elsewhere }
     }
 

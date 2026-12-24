@@ -3,7 +3,7 @@
 
 use xxmi_logic::expr::{self, Expr, Node, Op, Value};
 
-use crate::atoms::{look_test, LookTest, Range};
+use xxmi_facts::atoms::{look_test, LookTest, Range};
 use crate::Program;
 
 impl Program {
@@ -12,7 +12,7 @@ impl Program {
     pub fn look_reads(&self, atom: &str, entry: impl FnOnce() -> Option<Range>) -> Option<Vec<Option<u32>>> {
         let (register, test, range) = look_test(atom)?;
         let range = range.or_else(entry)?;
-        self.looks().told()?;
+        self.seen.looks()?;
         match test {
             LookTest::Measure(measured) => self.measured(range, register, measured),
             LookTest::Distance(filter) => {
@@ -20,7 +20,7 @@ impl Program {
                     return None;
                 }
                 let dhash = self.picture_filters().iter().find(|one| one.section == filter)?.dhash?;
-                self.looks().distances(range, register, dhash)
+                self.seen.distances(range, register, dhash)
             }
         }
     }

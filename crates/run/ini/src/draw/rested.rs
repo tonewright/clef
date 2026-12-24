@@ -9,30 +9,31 @@ use std::collections::BTreeSet;
 use xxmi_eval::load_set::Settled;
 use xxmi_eval::{Clicks, Conditions, Framework, Inputs, Menu, Program, Scene};
 use xxmi_kinds::{Kind, Variable};
+use xxmi_world::Asking;
 
-use super::{preceding, waiting, Proven, Condition, DrawCall, Draws, Loaded};
+use super::{preceding, waiting, Condition, DrawCall, Draws, Loaded};
 
 type Read<'a> = (&'a [Program], &'a [&'a str]);
 type Run = (Vec<Conditions>, Vec<Draws>);
 type Written = Vec<BTreeSet<(usize, usize, String, u64)>>;
 
-pub(super) fn chosen(framework: &Framework, sources: &[&str], loaded: Loaded, read: Read, (own, drawn_by, keyed): (usize, &BTreeSet<String>, bool), (variables, clicks): (&[Variable], &[Clicks]), (inputs, worked, rest): (Inputs, &xxmi_eval::load_set::Worked, Option<&Proven>)) -> (Run, Vec<Menu>) {
+pub(super) fn chosen(framework: &Framework, sources: &[&str], loaded: Loaded, read: Read, (own, drawn_by, keyed): (usize, &BTreeSet<String>, bool), (variables, clicks): (&[Variable], &[Clicks]), (inputs, worked, asking): (Inputs, &xxmi_eval::load_set::Worked, &Asking<'_>)) -> (Run, Vec<Menu>) {
     let guarded = waiting::guarded(read.0);
     let read = (guarded.as_deref().unwrap_or(read.0), read.1);
     let dressed = |ran: waiting::Ran| dress(framework, sources, loaded.0, read, ran.run);
     let mut buttons = Vec::new();
     let menus: BTreeSet<String> = variables.iter().filter(|v| v.kind == Kind::Menu && inputs.values.contains_key(&v.name)).map(|v| v.name.to_ascii_lowercase()).collect();
     if let (false, _) | (_, true) = (keyed, menus.is_empty()) {
-        let run = dressed(waiting::drawn(framework, sources, loaded, read, (own, drawn_by), (inputs, worked, rest), (keyed.then_some((clicks, &mut buttons)), &|_, _| true, None)).expect("every draw is wanted"));
+        let run = dressed(waiting::drawn(framework, sources, loaded, read, (own, drawn_by), (inputs, worked, asking), (keyed.then_some((clicks, &mut buttons)), &|_, _| true, None)).expect("every draw is wanted"));
         return (run, buttons);
     }
-    let rested = |programs: &[Program], names: &BTreeSet<String>, clicks: Option<waiting::Clicked<'_>>, wanted: waiting::Wanted<'_>, first: Option<(&Settled, bool)>| {
+    let rested = |programs: &[Program], names: &BTreeSet<String>, clicks: Option<waiting::Clicked<'_>>, wanted: waiting::Wanted<'_>, first: Option<(&Settled, bool)>, asking: &Asking<'_>| {
         let mut resting = inputs.clone();
         resting.values.retain(|name, _| !names.contains(&name.to_ascii_lowercase()));
         resting.resting.extend(variables.iter().filter(|v| names.contains(&v.name.to_ascii_lowercase())).map(|v| v.name.clone()));
-        waiting::drawn(framework, sources, loaded, (programs, read.1), (own, drawn_by), (resting, worked, rest), (clicks, wanted, first))
+        waiting::drawn(framework, sources, loaded, (programs, read.1), (own, drawn_by), (resting, worked, asking), (clicks, wanted, first))
     };
-    let mut first = rested(read.0, &BTreeSet::new(), Some((clicks, &mut buttons)), &|_, _| true, None).expect("every draw is wanted");
+    let mut first = rested(read.0, &BTreeSet::new(), Some((clicks, &mut buttons)), &|_, _| true, None, asking).expect("every draw is wanted");
     let (composing, settled, mixed) = (first.composing.take(), first.settled.clone(), first.mixed);
     let running = composing.as_deref().unwrap_or(read.0);
     let first = dressed(first);
@@ -51,9 +52,17 @@ pub(super) fn chosen(framework: &Framework, sources: &[&str], loaded: Loaded, re
         let tried = side_by_side::side_by_side(wave, |&name| {
             let mut with = names.clone();
             with.insert(name.clone());
-            rested(running, &with, None, &writing, Some((&settled, mixed))).map(dressed).filter(same)
+            let trial = asking.trial();
+            let again = rested(running, &with, None, &writing, Some((&settled, mixed)), &trial).map(dressed).filter(same);
+            (again, trial.asked())
         });
-        match tried.into_iter().enumerate().find_map(|(at, again)| Some((at, again?))) {
+        let mut tried = tried.into_iter().enumerate();
+        // Past the first that comes out the same a trial is thrown away, and how many are is the threads' to say.
+        let same = tried.find_map(|(at, (again, asked))| {
+            asking.keep(asked);
+            Some((at, again?))
+        });
+        match same {
             Some((at, again)) => {
                 names.insert(wave[at].clone());
                 kept = Some(again);

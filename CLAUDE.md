@@ -26,6 +26,7 @@ dev-dependency may reach down, since a test is not what ships.
 | `syntax` | an ini's text, as the loader parses it |
 | `program` | the inis as the statements the loader runs, and the shape of a framework's table |
 | `run` | the runs, at every state and at one, and what they mean |
+| `door` | what a host calls: a mod opened from all its inis and asked (`clef`), and which of its inis are read beside which |
 | `frameworks` | the frameworks mods are written for, as tables; only tests and a host reach it |
 
 New code goes to the layer whose question it answers. A rule belongs to the highest layer that can hold it.
@@ -47,7 +48,7 @@ New code goes to the layer whose question it answers. A rule belongs to the high
 - **Few abstractions.** Write the plain thing, and cut an interface at the second example.
 - **Fix the cause where it lives.** A mitigation is called one.
 - **Comments are for the public API**: one or two lines saying what an item does, never restating its signature. An item
-  a host calls, once Clef has its one door, also says what it fails on and shows an example that runs.
+  of `clef`, which a host calls, also says what it fails on, and its main ones show an example that runs.
   Private code and tests carry none, but for a hazard the code cannot state: a hardware rule, a quirk of the loader, the
   cause of a past regression. History and reasons go in the commit message.
 - **Every test earns its place.** One test a claim, named as the claim. Before adding one, find the test that covers it

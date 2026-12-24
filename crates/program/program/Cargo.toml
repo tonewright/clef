@@ -20,8 +20,8 @@ xxmi-cycle.workspace = true
 xxmi-logic = { workspace = true }
 # The hash a program's names and slots are looked up by.
 fx-hash.workspace = true
-# How far a picture lies from a filter's, as the loader counts it.
-xxmi-picture-match.workspace = true
+# What the game binds in the parts an ini is read in, and how a condition names it.
+xxmi-facts.workspace = true
 # The length a constant buffer's hash gives.
 crc32c.workspace = true
 # A texture's format family, which a format filter's `match_format` and the game's bound view are compared by.

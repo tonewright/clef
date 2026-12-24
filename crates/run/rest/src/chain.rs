@@ -40,7 +40,7 @@ impl Writer {
 
 /// A stream as its passes leave it: a file whole, `None` one no pass filled whole, and what each pass laid over it from a
 /// table, in order.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Stream<B> {
     pub whole: Option<B>,
     pub laid: Vec<(Places, B)>,

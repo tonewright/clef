@@ -61,10 +61,10 @@ impl Worked {
         self.0.as_ref().map_or(0, |kept| held(kept).reached.values().flatten().map(|had| had.worked.len()).sum())
     }
 
-    /// Lets go of everything kept, once no load set of the mod is left to read.
-    pub fn forget(&self) {
-        if let Some(kept) = &self.0 {
-            *held(kept) = Kept::default();
+    /// Lets go of everything kept. A read still running would file its work under another program's number, so none may be.
+    pub fn forget(&mut self) {
+        if let Some(kept) = &mut self.0 {
+            *kept = Mutex::default();
         }
     }
 

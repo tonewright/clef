@@ -9,7 +9,7 @@ pub const POSITION: usize = 12;
 const TEXEL: usize = 16;
 
 /// Which vertices a pass lays from a table, and where the table holds each one's position.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Places {
     /// `rows` rows of `step` float4 texels from texel `first`, a row's position in its first texel. The texel's `w` is
     /// its vertex; where `ids` is given it is how many vertices the position is of, their numbers four a texel from the

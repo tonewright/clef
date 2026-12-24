@@ -4,7 +4,7 @@
 //! The resources of the mod's own a pixel constant buffer reads, as its lines bind them, and the variables its lines set
 //! beside a pass writing one or under a test of a pixel constant buffer.
 
-use crate::atoms::{held, Held};
+use xxmi_facts::atoms::{held, Held};
 use crate::expr::{reads, Expr, Node};
 use crate::{Program, Source, Stmt};
 use xxmi_syntax::{slot, Register, Stage};

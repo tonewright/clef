@@ -17,6 +17,11 @@ pub fn is_space(byte: u8) -> bool {
     matches!(byte, b' ' | b'\t' | b'\n' | b'\x0B' | b'\x0C' | b'\r')
 }
 
+/// Whether `bytes` opens with `word`, whatever the case.
+pub fn starts(bytes: &[u8], word: &str) -> bool {
+    bytes.len() >= word.len() && bytes[..word.len()].eq_ignore_ascii_case(word.as_bytes())
+}
+
 pub(crate) fn is_identifier(byte: u8) -> bool {
     IDENTIFIER[byte as usize]
 }

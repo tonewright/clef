@@ -200,21 +200,11 @@ fn handed(program: &Program, body: &[Stmt], this: u32, depth: usize, out: &mut d
 }
 
 fn targets(body: &[Stmt], out: &mut Vec<u32>) {
-    for stmt in body {
-        match stmt {
-            Stmt::If(arms) => arms.iter().for_each(|(_, inner)| targets(inner, out)),
-            Stmt::Check { target, .. } => out.push(*target),
-            _ => {}
-        }
-    }
+    Stmt::each(body, &mut |stmt| if let Stmt::Check { target, .. } = stmt { out.push(*target) });
 }
 
 fn checks_here(body: &[Stmt]) -> bool {
-    body.iter().any(|stmt| match stmt {
-        Stmt::If(arms) => arms.iter().any(|(_, inner)| checks_here(inner)),
-        Stmt::Check { .. } => true,
-        _ => false,
-    })
+    Stmt::any(body, &|stmt| matches!(stmt, Stmt::Check { .. }))
 }
 
 fn enters(body: &[Stmt], program: &Program, set: &dyn Fn(usize) -> bool, depth: usize) -> bool {

@@ -11,15 +11,7 @@ use xxmi_syntax::SectionKind;
 use super::Variable;
 
 fn sets<'p>(program: &'p Program, body: &[Stmt], out: &mut FxSet<&'p str>) {
-    for stmt in body {
-        match stmt {
-            Stmt::Set { slot, .. } => {
-                out.insert(&program.index.names[*slot]);
-            }
-            Stmt::If(arms) => arms.iter().for_each(|(_, body)| sets(program, body, out)),
-            _ => {}
-        }
-    }
+    xxmi_eval::written(body, &mut |slot| _ = out.insert(&program.index.names[slot]));
 }
 
 pub(super) fn mark(programs: &[&Program], variables: &mut [Variable]) {

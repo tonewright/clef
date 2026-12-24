@@ -79,3 +79,20 @@ impl Files for Disk {
         path.is_file()
     }
 }
+
+/// Every ini of the disk under `folder`, in the order of their paths, for a test that reads a player's own.
+pub fn inis_under(folder: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut left = vec![folder.to_path_buf()];
+    while let Some(folder) = left.pop() {
+        for path in std::fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.path()) {
+            match path.is_dir() {
+                true => left.push(path),
+                false if path.extension().is_some_and(|end| end.eq_ignore_ascii_case("ini")) => out.push(path),
+                false => {}
+            }
+        }
+    }
+    out.sort();
+    out
+}

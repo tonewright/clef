@@ -1,26 +1,15 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
+use crate::link::fixture::inis_under;
 use crate::document::{Document, Fate, Kind, Origin};
 use xxmi_expr::target::Target;
 use xxmi_expr::{self as expr, Context, Nodes, Optimistic, Scopes};
 use crate::statement::{self, Statement};
 use crate::{text, Span};
-
-fn inis_under(root: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(root) else { return };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            inis_under(&path, out);
-        } else if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("ini")) {
-            out.push(path);
-        }
-    }
-}
 
 fn best(mut work: impl FnMut() -> usize) -> (Duration, usize) {
     let mut fastest = Duration::MAX;
@@ -44,8 +33,7 @@ fn every_stage_of_a_read_is_timed_on_its_own() {
         std::mem::size_of::<crate::document::Line>()
     );
     let Ok(root) = std::env::var("TIMBRE_LIBRARY") else { return };
-    let mut paths = Vec::new();
-    inis_under(Path::new(&root), &mut paths);
+    let paths = inis_under(Path::new(&root));
     let sources: Vec<Vec<u8>> = paths.iter().filter_map(|p| std::fs::read(p).ok()).collect();
     let documents: Vec<Document> = sources.iter().map(|s| Document::parse(s, Origin::Included)).collect();
     let lists: Vec<(usize, u32)> = documents
@@ -178,8 +166,7 @@ fn every_stage_of_a_read_is_timed_on_its_own() {
 #[ignore = "reads a real library serially for a sampling profiler; run under --profile profiling"]
 fn a_library_is_read_over_and_over_for_a_profiler() {
     let Ok(root) = std::env::var("TIMBRE_LIBRARY") else { return };
-    let mut paths = Vec::new();
-    inis_under(Path::new(&root), &mut paths);
+    let paths = inis_under(Path::new(&root));
     let sources: Vec<Vec<u8>> = paths.iter().filter_map(|p| std::fs::read(p).ok()).collect();
     let mut list = statement::List::default();
     let started = Instant::now();

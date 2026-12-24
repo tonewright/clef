@@ -162,14 +162,6 @@ impl TextureSlot {
         self.variants.iter().find(|v| v.condition.holds(state))
     }
 
-    /// Whether any variant is conditional at all.
-    ///
-    /// A slot with one unconditional file is the ordinary case and needs no
-    /// explaining; one with several is where a mod's variants live.
-    pub fn is_switched(&self) -> bool {
-        self.variants.len() > 1 || self.variants.iter().any(|v| !v.condition.is_always())
-    }
-
     /// The variants a statement naming `resource` can place, with where each is in [`Self::variants`]: every one on a
     /// slot a hash keys, whose variants are one game texture's, and on any other only that resource's own, since such a
     /// slot merely gathers what the ini binds to one role of one component.
@@ -220,8 +212,8 @@ pub fn slots(bindings: &[TextureBinding]) -> Vec<TextureSlot> {
 ///
 /// Deliberately not a field on [`TextureBinding`], which is a *file* and the
 /// branch that selects it. These are two statements about one slot and a mod
-/// conditions them independently: `Suisui - Ink Snow Regalia` states `ps-t5`
-/// for her hair mask under `if $Hair == 0`, while which file fills that slot is
+/// conditions them independently: one may state `ps-t5`
+/// for a hair mask under `if $Hair == 0`, while which file fills that slot is
 /// chosen by a chain of its own over `$Hair` **and** `$HairColor`. Folding the
 /// two into one condition answers a question neither of them asked.
 ///
@@ -278,7 +270,7 @@ pub struct Placement {
 /// Two conditions have to hold and they are not the same one. A statement says
 /// *what this slot is* and carries the branch it was written under; a variant
 /// says *which file fills it* and carries the branch its `this =` was written
-/// under. `Suisui` conditions both, over different variables, and reading
+/// under. A mod may condition both, over different variables, and reading
 /// either as the other draws a variant no toggle selects.
 ///
 /// A slot no live statement reaches yields nothing, and so does one no live
@@ -296,7 +288,7 @@ pub fn placements(
 ) -> Vec<Placement> {
     // Which slots each resource is a variant of, best first. Several is
     // ordinary rather than odd: WWMI's exporter writes one section per mip of
-    // the game texture it replaces -- `Suisui` declares 2048, 1024, 512 and 256
+    // the game texture it replaces -- a mod may declare 2048, 1024, 512 and 256
     // versions of one asset, four hashes naming one file through identical
     // chains -- so a statement about that file reaches all four and they agree.
     //
@@ -334,7 +326,7 @@ pub fn placements(
         };
         // One placement per statement rather than one per resource, so a
         // register stays on the component whose section stated it. Merging the
-        // two took `Lucy - Pantyhose`'s five body slots -- stated inside
+        // two took five body slots -- stated inside
         // component 3 -- and stated them for 0, 2 and 6 as well.
         let one = Placement {
             file: live.file.clone(),
@@ -436,7 +428,7 @@ fn hashed<'a>(grouped: &'a [TextureSlot], statements: &[Statement], framework: &
 /// `if $color1 == 0` binds `X` itself only there, but the slot `X` is a variant of is a game texture, and what it is
 /// for doesn't change with `$color1`. Where no statement binds anything for that role, the game binds its own
 /// texture at that register, and the ini's `[TextureOverride*] hash = …` swaps in whichever variant is live:
-/// `Danjin - Longyan` paints its `-black` sheet exactly so, and ANDing the two conditions dropped it for ever.
+/// a mod may paint its `-black` sheet exactly so, and ANDing the two conditions drops it for ever.
 ///
 /// Only a role, only a slot keyed by the game texture's hash, and never past a statement for the same role on the
 /// same components -- that one binds its own file, and the game's texture is not what the register reads.

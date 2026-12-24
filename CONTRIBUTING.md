@@ -27,11 +27,12 @@ cargo doc --locked --workspace --no-deps
 
 Conditions and diagrams are [Tacet](https://github.com/tonewright/tacet)'s, pinned by commit in the root manifest. A
 change there is tried here first through a `[patch]`, as its CONTRIBUTING says, then committed there and its commit
-pinned here for both of its crates; Stave and Overtone move to the same one.
+pinned here for both of its crates. A project that meets Clef in one build pins the same one.
 
 CI reads it through the Tonewright Dependencies GitHub App: the app needs read access to Tacet, and this repository the
 Actions variable `DEPENDENCIES_APP_CLIENT_ID` and the secret `DEPENDENCIES_APP_PRIVATE_KEY`.
-[The step](.github/actions/tacet/action.yml) asks for a token that reads Tacet alone and lasts for that step.
+[The step](.github/actions/tacet/action.yml) asks for a token that reads Tacet alone and gives it to Git
+for that step only.
 
 ## Commits
 

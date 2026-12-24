@@ -21,7 +21,6 @@ runs:
     - shell: bash
       env:
         TACET_TOKEN: ${{ steps.reader.outputs.token }}
-        CARGO_NET_GIT_FETCH_WITH_CLI: "true"
       run: |
         set -euo pipefail
         header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TACET_TOKEN" | base64 | tr -d '\n')"

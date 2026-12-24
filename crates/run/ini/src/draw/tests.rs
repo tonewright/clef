@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use {super::*, crate::fixture::{draws, WWMI}};
+use {super::*, crate::fixture::draws};
 use std::collections::BTreeMap;
 
 fn wrapped(component: u32, body: &str) -> String {
@@ -640,13 +640,7 @@ fn no_two_visible_draws_in_a_real_library_overlap() {
     let (mut calls, mut widest, mut labelled) = (0usize, 0usize, 0usize);
     let mut offenders: Vec<String> = Vec::new();
 
-    walk(std::path::Path::new(&root), &mut |path| {
-        if !path
-            .extension()
-            .is_some_and(|x| x.eq_ignore_ascii_case("ini"))
-        {
-            return;
-        }
+    xxmi_syntax::link::fixture::inis_under(std::path::Path::new(&root)).iter().for_each(|path| {
         let Ok(bytes) = std::fs::read(path) else {
             return;
         };
@@ -736,24 +730,6 @@ fn no_two_visible_draws_in_a_real_library_overlap() {
         "evaluating the conditions removed only {} of {declared_overlap} overlaps",
         declared_overlap - visible_overlap
     );
-}
-
-#[cfg(test)]
-pub(super) fn walk(root: &std::path::Path, each: &mut impl FnMut(&std::path::Path)) {
-    let mut pending = vec![root.to_path_buf()];
-    while let Some(dir) = pending.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            match entry.file_type() {
-                Ok(t) if t.is_dir() => pending.push(path),
-                Ok(t) if t.is_file() => each(&path),
-                _ => {}
-            }
-        }
-    }
 }
 
 #[test]
@@ -848,27 +824,15 @@ fn renaming_every_section_a_library_declares_reads_the_same_mods() {
         panic!("set TIMBRE_LIBRARY to a mods folder");
     };
     let (mut files, mut renamed, mut apart) = (0usize, 0usize, Vec::new());
-    let mut stack = vec![std::path::PathBuf::from(root)];
-    while let Some(dir) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                stack.push(path);
-                continue;
-            }
-            if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("ini")) {
-                continue;
-            }
-            let Ok(bytes) = std::fs::read(&path) else { continue };
-            let text = String::from_utf8_lossy(&bytes).into_owned();
-            let Some(other) = under_another_name(&text) else { continue };
-            files += 1;
-            renamed += 1;
-            let (here, there) = (draws(&text), draws(&other));
-            if said(&here) != said(&there) {
-                apart.push(path.display().to_string());
-            }
+    for path in xxmi_syntax::link::fixture::inis_under(std::path::Path::new(&root)) {
+        let Ok(bytes) = std::fs::read(&path) else { continue };
+        let text = String::from_utf8_lossy(&bytes).into_owned();
+        let Some(other) = under_another_name(&text) else { continue };
+        files += 1;
+        renamed += 1;
+        let (here, there) = (draws(&text), draws(&other));
+        if said(&here) != said(&there) {
+            apart.push(path.display().to_string());
         }
     }
     println!("  {renamed} of {files} inis renamed");
@@ -1166,7 +1130,7 @@ fn a_flag_assigned_inside_a_branch_carries_the_branch() {
 #[test]
 fn a_namespaced_file_declares_its_variables_into_the_namespace() {
     let draws = draws(
-        "namespace = by_KanouSakura\n\
+        "namespace = by_RedCoat\n\
          \n\
          [Constants]\n\
          global persist $shoulder = 0\n\
@@ -1179,9 +1143,9 @@ fn a_namespaced_file_declares_its_variables_into_the_namespace() {
 
     assert_eq!(
         draws.calls[0].condition,
-        Condition::term(r"\by_kanousakura\shoulder", Compare::Eq, 1)
+        Condition::term(r"\by_redcoat\shoulder", Compare::Eq, 1)
     );
-    assert_eq!(draws.constants[0].name, "\\by_kanousakura\\shoulder");
+    assert_eq!(draws.constants[0].name, "\\by_redcoat\\shoulder");
 }
 
 #[test]
@@ -1392,109 +1356,6 @@ fn a_component_that_runs_nothing_is_opaque() {
             .find(|c| c.id == 0)
             .unwrap()
             .translucent
-    );
-}
-
-#[test]
-#[ignore = "needs a real mod in TIMBRE_MOD"]
-fn what_a_real_mod_draws_see_through() {
-    let Ok(root) = std::env::var("TIMBRE_MOD") else {
-        panic!("set TIMBRE_MOD")
-    };
-    let mut stack = vec![std::path::PathBuf::from(root)];
-    while let Some(dir) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                stack.push(path);
-                continue;
-            }
-            if !path
-                .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("ini"))
-            {
-                continue;
-            }
-            let Ok(bytes) = std::fs::read(&path) else {
-                continue;
-            };
-            let parsed = draws(&String::from_utf8_lossy(&bytes));
-            if parsed.calls.is_empty() {
-                continue;
-            }
-            println!(
-                "
-  {}",
-                path.display()
-            );
-            println!(
-                "  {} draws, {} see-through",
-                parsed.calls.len(),
-                parsed.calls.iter().filter(|c| c.opacity.is_some()).count()
-            );
-            for c in &parsed.calls {
-                if let Some(o) = c.opacity {
-                    println!(
-                        "    cmp {} opacity {o:.2}  {:>8} indices  {}",
-                        c.component,
-                        c.count,
-                        c.label.clone().unwrap_or_default()
-                    );
-                }
-            }
-        }
-    }
-}
-
-
-#[test]
-#[ignore = "needs a real library in TIMBRE_LIBRARY"]
-fn how_many_components_a_real_library_draws_see_through() {
-    let Ok(root) = std::env::var("TIMBRE_LIBRARY") else {
-        panic!("set TIMBRE_LIBRARY");
-    };
-    let (mut inis, mut with, mut components, mut translucent) = (0, 0, 0, 0);
-    let mut stack = vec![std::path::PathBuf::from(root)];
-    while let Some(dir) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                stack.push(path);
-            } else if path
-                .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("ini"))
-            {
-                let Ok(bytes) = std::fs::read(&path) else {
-                    continue;
-                };
-                let parsed = draws(&String::from_utf8_lossy(&bytes));
-                if parsed.components.is_empty() {
-                    continue;
-                }
-                inis += 1;
-                components += parsed.calls.len();
-                let n = parsed.calls.iter().filter(|c| c.opacity.is_some()).count();
-                translucent += n;
-                if n > 0 {
-                    with += 1;
-                }
-            }
-        }
-    }
-    println!("\n  {inis} inis with components, {components} components");
-    println!(
-        "  {with} inis have at least one see-through draw ({:.0}%)",
-        100.0 * with as f64 / inis.max(1) as f64
-    );
-    println!(
-        "  {translucent} draws are see-through ({:.1}%)",
-        100.0 * translucent as f64 / components.max(1) as f64
     );
 }
 
@@ -1819,7 +1680,7 @@ fn every_draw_names_the_line_it_was_read_from() {
     let mut unaddressable = Vec::new();
     let mut mismatched = Vec::new();
 
-    for path in crate::tests::inis_under(std::path::Path::new(&root)) {
+    for path in xxmi_syntax::link::fixture::inis_under(std::path::Path::new(&root)) {
         let Ok(bytes) = std::fs::read(&path) else {
             continue;
         };
@@ -2069,95 +1930,4 @@ drawindexed = $_1, $_2, 0
     assert_eq!(calls[0].cut, None);
     assert_eq!([0, 1].map(|cull| calls[1].cut.as_ref().is_some_and(|c| c.holds(&state(&[("cull", cull)])))), [false, true]);
     assert!(calls[1].condition.holds(&state(&[("cull", 1)])));
-}
-
-#[test]
-#[ignore = "walks a real mod library from TIMBRE_LIBRARY"]
-fn every_draw_a_real_library_makes_is_replayed_with_its_buffers() {
-    use xxmi_eval::{conditions, Binding, Scene};
-    let Ok(root) = std::env::var("TIMBRE_LIBRARY") else {
-        panic!("set TIMBRE_LIBRARY to a mods folder");
-    };
-    let mut paths = Vec::new();
-    let mut stack = vec![std::path::PathBuf::from(&root)];
-    while let Some(dir) = stack.pop() {
-        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                stack.push(path);
-            } else if path.extension().is_some_and(|x| x.eq_ignore_ascii_case("ini")) {
-                paths.push(path);
-            }
-        }
-    }
-    paths.sort();
-    let mut tally: BTreeMap<String, usize> = BTreeMap::new();
-    let mut shown: BTreeMap<String, usize> = BTreeMap::new();
-    for path in &paths {
-        let text = String::from_utf8_lossy(&std::fs::read(path).unwrap()).into_owned();
-        let source = text.strip_prefix('\u{feff}').unwrap_or(&text);
-        let document = xxmi_syntax::Document::parse(source.as_bytes(), xxmi_syntax::Origin::Included);
-        let program = xxmi_eval::read_document(source, &document, &xxmi_syntax::Optimistic);
-        let inputs = xxmi_kinds::inputs(&xxmi_kinds::kinds(&WWMI, &[&program]), &Scene::drawing(&WWMI, &program));
-        let found = conditions(&program, &Scene::drawing(&WWMI, &program), &inputs);
-        let draws = draws_in(source, &document, &found, &Scene::drawing(&WWMI, &program), (&super::lists::Elsewhere::default(), 0), &Default::default());
-        let lines = draw_lines(source, &document);
-        let mut files: BTreeMap<String, String> = BTreeMap::new();
-        let mut open: Option<String> = None;
-        for line in document.lines() {
-            match line.kind {
-                xxmi_syntax::Kind::Header { name } => open = Some(source[name.from as usize..name.to as usize].to_ascii_lowercase()),
-                xxmi_syntax::Kind::Entry { key, value } if source[key.from as usize..key.to as usize].eq_ignore_ascii_case("filename") => {
-                    if let Some(section) = &open {
-                        files.entry(section.clone()).or_insert_with(|| source[value.from as usize..value.to as usize].trim().to_string());
-                    }
-                }
-                _ => {}
-            }
-        }
-        for call in &draws.calls {
-            let Some(line) = call.ordinal.and_then(|at| lines.get(at)).copied() else {
-                *tally.entry("no ordinal".into()).or_default() += 1;
-                continue;
-            };
-            let entry = found.entry(&format!("textureoverridecomponent{}", call.component));
-            let runs = found.runs(entry, line);
-            for (slot, today) in [("ib", draws.buffers.index.as_ref()), ("vb0", draws.buffers.vertex.get(&0))] {
-                let at = found.slot(slot);
-                let mut held: Vec<Binding> = Vec::new();
-                for run in &runs {
-                    let binding =
-                        run.bound.iter().find(|(had, _)| Some(*had) == at).map_or(Binding::Game, |(_, b)| *b);
-                    if !held.contains(&binding) {
-                        held.push(binding);
-                    }
-                }
-                let today = today.map(|b| b.file.clone());
-                let verdict = match held.as_slice() {
-                    [] => "not reached".to_string(),
-                    [Binding::Resource(name)] => match (files.get(*name), &today) {
-                        (Some(file), Some(was)) if file == was => "one resource, the file today's reader chose".into(),
-                        (Some(_), Some(_)) => "one resource, another file than today's".into(),
-                        (Some(_), None) => "one resource, today's reader chose none".into(),
-                        (None, _) => "one resource that names no file".into(),
-                    },
-                    [Binding::Game] => "the game's own".into(),
-                    [Binding::Null] => "null".into(),
-                    [Binding::Unknown] => "unknown".into(),
-                    many if many.iter().filter(|b| matches!(b, Binding::Resource(_))).count() > 1 => "several resources".into(),
-                    _ => "a resource under some runs only".into(),
-                };
-                let key = format!("{slot}: {verdict}");
-                *tally.entry(key.clone()).or_default() += 1;
-                let count = shown.entry(key.clone()).or_default();
-                if *count < 3 && !verdict.starts_with("one resource, the file") && !verdict.starts_with("the game") {
-                    *count += 1;
-                    println!("{key}: {held:?} today {today:?} in {} line {} within {:?}", path.strip_prefix(&root).unwrap().display(), line + 1, found.within(entry, line));
-                }
-            }
-        }
-    }
-    for (verdict, n) in &tally {
-        println!("{n:>7}  {verdict}");
-    }
 }

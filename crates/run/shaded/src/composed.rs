@@ -121,11 +121,7 @@ impl Composing {
 
 fn input_left(input: &Input) -> Option<Left> {
     match input {
-        Input::File(_) | Input::Off | Input::Picture(_) => None,
-        Input::Buffer(_, super::ShaderBuffer::Typed(_)) => None,
-        Input::Buffer(..) => Some(Left::Buffer),
-        Input::Game(..) => Some(Left::Game),
-        Input::Computed(_) => Some(Left::Computed),
-        Input::Worn(_) | Input::Unknown => Some(Left::Unread),
+        Input::Picture(_) | Input::Buffer(_, super::ShaderBuffer::Typed(_)) => None,
+        other => super::render::input_left(other),
     }
 }

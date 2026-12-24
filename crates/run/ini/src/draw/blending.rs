@@ -29,9 +29,8 @@ pub(crate) struct Blending {
     /// Present because the community's tooling *moves* the draw here rather
     /// than leaving it in the component and setting state around it — the
     /// component keeps a `run` where its `drawindexed` used to be. A reader
-    /// that only classified sections would drop these on the floor, which is
-    /// what was happening: two of `Lynae - Office Lady`'s parts were not being
-    /// rendered at all.
+    /// that only classified sections would drop these on the floor, and the
+    /// parts would not be rendered at all.
     pub(crate) draws: Vec<Moved>,
     pub(crate) runs: Vec<Run>,
 }

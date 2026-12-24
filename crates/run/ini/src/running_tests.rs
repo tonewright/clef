@@ -195,22 +195,14 @@ fn running_a_real_library_agrees_with_reading_it() {
     let Ok(root) = std::env::var("TIMBRE_LIBRARY") else {
         panic!("set TIMBRE_LIBRARY");
     };
-    let mut stack = vec![std::path::PathBuf::from(&root)];
     let mut found = Parity::default();
     let mut inis = 0;
     let started = std::time::Instant::now();
-    while let Some(dir) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
-        for path in entries.flatten().map(|e| e.path()) {
-            if path.is_dir() {
-                stack.push(path);
-            } else if path.extension().is_some_and(|x| x.eq_ignore_ascii_case("ini")) {
-                let Ok(bytes) = std::fs::read(&path) else { continue };
-                inis += 1;
-                let name = path.strip_prefix(&root).unwrap_or(&path).display().to_string();
-                parity(&String::from_utf8_lossy(&bytes), &name, &mut found);
-            }
-        }
+    for path in xxmi_syntax::link::fixture::inis_under(std::path::Path::new(&root)) {
+        let Ok(bytes) = std::fs::read(&path) else { continue };
+        inis += 1;
+        let name = path.strip_prefix(&root).unwrap_or(&path).display().to_string();
+        parity(&String::from_utf8_lossy(&bytes), &name, &mut found);
     }
     println!(
         "{inis} inis in {:?}: {} checks, {} agree; ran where the read says not {}, held where the run says not {}; \

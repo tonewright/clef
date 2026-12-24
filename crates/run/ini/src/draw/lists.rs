@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! What a component reaches through the `[CommandList*]` sections it runs: the roles and registers a list states, which
-//! are the components' that run it, whichever ini of the mod declares the list. `Danjin - Waves of Style` states every sheet and
-//! both of its FX maps this way.
+//! are the components' that run it, whichever ini of the mod declares the list. A mod may state every sheet
+//! and both of its FX maps this way.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;

@@ -178,10 +178,7 @@ fn expr_read(link: &dyn Linked, q: usize, at: Expr, fate: &mut Fate) {
 
 // The loader tests an `if` again in a phase it holds no line of, which then decides nothing.
 fn holds(body: &[Stmt], post: bool) -> bool {
-    body.iter().any(|stmt| match stmt {
-        Stmt::If(arms) => arms.iter().any(|(_, arm)| holds(arm, post)),
-        other => other.post().is_none_or(|own| own == post),
-    })
+    Stmt::any(body, &|stmt| stmt.post().is_none_or(|own| own == post))
 }
 
 fn read_in(program: &Program, body: &[Stmt], out: &mut Vec<usize>) {
@@ -200,13 +197,7 @@ fn read_in(program: &Program, body: &[Stmt], out: &mut Vec<usize>) {
 }
 
 fn ran(body: &[Stmt], out: &mut Vec<(Option<usize>, usize)>) {
-    for stmt in body {
-        match stmt {
-            Stmt::Run { to, id, .. } => out.push((*to, *id)),
-            Stmt::If(arms) => arms.iter().for_each(|(_, body)| ran(body, out)),
-            _ => {}
-        }
-    }
+    Stmt::each(body, &mut |stmt| if let Stmt::Run { to, id, .. } = stmt { out.push((*to, *id)) });
 }
 
 #[cfg(test)]

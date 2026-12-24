@@ -3,8 +3,8 @@
 
 //! What the sections of a mod's inis that draw no mesh bind for a draw before the section drawing it runs. The loader
 //! runs every section claiming one draw, the mod's inis together, in rising `match_priority`, and a sheet one binds
-//! stays bound for the sections after it: `Aemeth - Starlight Rabbit`'s `Textures/テ.ini` binds the body's sheets at
-//! -15 for the body its mesh ini draws at -10.
+//! stays bound for the sections after it: an ini of textures may bind the body's sheets
+//! at -15 for the body its mesh ini draws at -10.
 
 use std::collections::{BTreeMap, BTreeSet};
 

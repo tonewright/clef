@@ -3,6 +3,7 @@
 
 use xxmi_settle::agreement::disagreements;
 use xxmi_frameworks::WWMI;
+use xxmi_syntax::link::fixture::inis_under;
 
 #[test]
 #[ignore = "walks a real mod library from TIMBRE_LIBRARY"]
@@ -18,16 +19,4 @@ fn the_symbolic_run_of_every_ini_of_a_real_library_draws_what_a_concrete_run_dra
     }
     eprintln!("{inis} inis, {} disagreements", found.len());
     assert!(found.is_empty(), "{}", found.join("\n"));
-}
-
-fn inis_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut out = Vec::new();
-    for path in std::fs::read_dir(dir).into_iter().flatten().flatten().map(|entry| entry.path()) {
-        if path.is_dir() {
-            out.extend(inis_under(&path));
-        } else if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("ini")) {
-            out.push(path);
-        }
-    }
-    out
 }

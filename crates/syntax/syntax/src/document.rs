@@ -362,32 +362,18 @@ impl<'s> Document<'s> {
 
     /// Every entry the loader keeps, in file order: the section it is filed under, its key and its value.
     pub fn entries(&self) -> impl Iterator<Item = (u32, &'s str, &'s str)> + '_ {
-        self.filed(|_| true).map(|(section, key, value)| (section, self.str_of(key), self.str_of(value)))
-    }
-
-    /// The entries of [`Self::entries`] whose key is `name` once trimmed, any case: the section and the value.
-    pub fn entries_named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = (u32, &'s str)> + 'a {
-        // str::trim takes a vertical tab, which trim_ascii keeps.
-        let named = move |key: Span| match key.of(self.source) {
-            bytes if bytes.is_ascii() && !bytes.contains(&0x0B) => bytes.trim_ascii().eq_ignore_ascii_case(name.as_bytes()),
-            _ => self.str_of(key).trim().eq_ignore_ascii_case(name),
-        };
-        self.filed(named).map(|(section, _, value)| (section, self.str_of(value)))
-    }
-
-    fn filed<'a>(&'a self, keep: impl Fn(Span) -> bool + 'a) -> impl Iterator<Item = (u32, Span, Span)> + 'a {
         let mut headers = 0u32;
         self.lines.iter().filter_map(move |line| match line.kind {
             Kind::Header { .. } => {
                 headers += 1;
                 None
             }
-            Kind::Entry { key, value } if keep(key) => {
+            Kind::Entry { key, value } => {
                 let section = match self.sections[headers as usize - 1].fate {
                     Fate::Merged { into } => into,
                     _ => headers - 1,
                 };
-                Some((section, key, value))
+                Some((section, self.str_of(key), self.str_of(value)))
             }
             _ => None,
         })

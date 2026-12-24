@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! A variable pool's slot her instance indexes, `$PoolX[$instance_id]`, read as one variable a body that starts at
+//! A variable pool's slot the character's instance indexes, `$PoolX[$instance_id]`, read as one variable a body that starts at
 //! the pool's `pool_variable_default_value`, `$PoolX[*]` writing it too. A pool
 //! any other index writes, or read by one, is read as before: its reads unknown, its writes not run.
 

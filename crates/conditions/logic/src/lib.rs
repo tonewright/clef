@@ -13,4 +13,4 @@ pub mod forks;
 pub mod path;
 pub mod symbolic;
 
-pub use tacet::{first_holding, first_holding_numbered, Compare, Condition, Cube, Diagram, Reach, Rows, Step, Term, Together, Union, Unions, Values};
+pub use tacet::{first_holding, first_holding_numbered, Compare, Condition, Cube, Diagram, Reach, Rows, Term, Together, Union, Unions, Values};

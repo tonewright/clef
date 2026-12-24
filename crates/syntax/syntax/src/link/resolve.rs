@@ -43,17 +43,7 @@ impl<'a, 's> Resolver<'a, 's> {
     }
 
     pub(crate) fn declaring(&self, referent: Referent, name: &[u8]) -> Option<&'a Entry> {
-        match referent {
-            Referent::Resource => self.registered(name, &[SectionKind::Resource]),
-            Referent::Pool => self.registered(name, &[SectionKind::Pool]),
-            Referent::CommandList => self.registered(name, &[SectionKind::CommandList, SectionKind::BuiltInCommandList]),
-            Referent::CustomShader => self.registered(name, &[SectionKind::CustomShader, SectionKind::BuiltInCustomShader]),
-            Referent::Filter => self.registered(name, &[SectionKind::Filter]),
-            Referent::Preset => {
-                let prefixed = [b"preset".as_slice(), name].concat();
-                self.registered(&prefixed, &[SectionKind::Preset]).or_else(|| self.registered(name, &[SectionKind::Preset]))
-            }
-        }
+        sought(referent, name, |name, kinds| self.registered(name, kinds))
     }
 
     pub(crate) fn global(&self, name: &[u8]) -> Option<Global> {
@@ -61,6 +51,17 @@ impl<'a, 's> Resolver<'a, 's> {
             return None;
         }
         self.set.global(&variable_key(name, self.namespace())).or_else(|| self.set.global(&lower(name)))
+    }
+}
+
+pub(super) fn sought<T>(referent: Referent, name: &[u8], find: impl Fn(&[u8], &[SectionKind]) -> Option<T>) -> Option<T> {
+    match referent {
+        Referent::Resource => find(name, &[SectionKind::Resource]),
+        Referent::Pool => find(name, &[SectionKind::Pool]),
+        Referent::CommandList => find(name, &[SectionKind::CommandList, SectionKind::BuiltInCommandList]),
+        Referent::CustomShader => find(name, &[SectionKind::CustomShader, SectionKind::BuiltInCustomShader]),
+        Referent::Filter => find(name, &[SectionKind::Filter]),
+        Referent::Preset => find(&[b"preset".as_slice(), name].concat(), &[SectionKind::Preset]).or_else(|| find(name, &[SectionKind::Preset])),
     }
 }
 

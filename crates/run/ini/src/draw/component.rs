@@ -102,10 +102,9 @@ pub struct ComponentInfo {
     /// `CustomShaderDraw` and say nothing about transparency at all.
     ///
     /// A summary, and not the thing to render from — see
-    /// [`crate::DrawCall::opacity`], which is per draw. `Lynae - Office Lady`
-    /// has twelve draws in component 4 and two of them see-through, so a
-    /// component-level answer fades her legs and her shoes along with the two
-    /// that asked for it.
+    /// [`crate::DrawCall::opacity`], which is per draw: a component
+    /// may have two draws of twelve see-through, and an answer for the whole
+    /// fades the legs and the shoes along with the two that asked for it.
     pub translucent: bool,
     /// How opaque, where the mod says so with a `blend_factor`.
     ///

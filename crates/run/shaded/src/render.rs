@@ -127,7 +127,7 @@ pub fn render(runs: &[Run], rendered: &Rendered, (conditions, host): (&Condition
     Ok(Render { section, vertex, pixel, target: rendered.target.clone(), size, srgb: dxgi_family::is_srgb(format), drawn, replaces, when, inputs, params, left })
 }
 
-fn input_left(input: &Input) -> Option<Left> {
+pub(super) fn input_left(input: &Input) -> Option<Left> {
     match input {
         Input::File(_) | Input::Off => None,
         Input::Buffer(..) => Some(Left::Buffer),

@@ -5,28 +5,14 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use xxmi_syntax::link::fixture::inis_under;
 use xxmi_syntax::statement::{self, Statement};
 use xxmi_syntax::{Document, Dropped, Fate, Kind, Optimistic, Origin, Stop};
 
-fn inis_under(root: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(root) else { return };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            inis_under(&path, out);
-        } else if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("ini")) {
-            out.push(path);
-        }
-    }
-}
-
 fn library() -> Option<Vec<(PathBuf, Vec<u8>)>> {
     let root = std::env::var("TIMBRE_LIBRARY").ok()?;
-    let mut paths = Vec::new();
-    inis_under(Path::new(&root), &mut paths);
-    if let Some(core) = Path::new(&root).parent().map(|p| p.join("Core")) {
-        inis_under(&core, &mut paths);
-    }
+    let mut paths = inis_under(Path::new(&root));
+    paths.extend(Path::new(&root).parent().into_iter().flat_map(|above| inis_under(&above.join("Core"))));
     paths.sort();
     Some(paths.into_iter().filter_map(|p| std::fs::read(&p).ok().map(|b| (p, b))).collect())
 }

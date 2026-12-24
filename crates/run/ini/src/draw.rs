@@ -329,7 +329,7 @@ fn draws_in(
     // are the game's own input layout and 3DMigoto's own vocabulary; the
     // section's *name* is whatever an author or a packer chose. Over a real
     // library the two agree 6,345 times, the binding finds 19 buffers no name
-    // does -- `Denia - Slap` ships every one of its under a content hash in
+    // does -- a packer may ship every buffer under a content hash in
     // `Data/0f/d72ab396ae20.buf` -- and where they disagree, 22 times, the name
     // is wrong every time: a `[Resource...Color...]` naming a UI border PNG,
     // filed as the colour vertex buffer.
@@ -696,9 +696,9 @@ fn draws_in(
         }
 
         // RabbitFX's stable-slot wiring writes no `[TextureOverrideTexture*]`
-        // at all -- `Rover - Black Stockings Alt` says so in a comment:
+        // at all, and an ini of one may say so in a comment:
         // "Component 4 is bound by slot in [TextureOverrideComponent4] above".
-        // Four of its textures were simply absent, and a slot the mod stated
+        // Read without this, its textures are absent, and a slot the mod stated
         // outright is the least ambiguous thing an ini can say.
         for &(slot, component, _) in slots.get(target).into_iter().flatten() {
             out.textures.push(TextureBinding {
@@ -815,9 +815,9 @@ pub(crate) struct Claimed {
 /// bare `$var` in it means that namespace's global.
 ///
 /// Not cosmetic, and not the loader's problem alone: the same variable is
-/// addressed both ways in one mod. `Camellya - Kanou` opens with
-/// `namespace = by_KanouSakura`, so its `[Key_shoulder]` moves
-/// `\by_kanousakura\shoulder` -- which is what a sibling folder compares
+/// addressed both ways in one mod. One opening with
+/// `namespace = by_RedCoat` has its `[Key_shoulder]` move
+/// `\by_redcoat\shoulder` -- which is what a sibling folder compares
 /// against, and what a host persists -- while every `if $shoulder` in that same
 /// file went on reading a bare name nothing wrote. The press wrote one variable
 /// and the draw read another: 24 draws before the key and the same 24 after,

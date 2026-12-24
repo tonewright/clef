@@ -130,8 +130,8 @@ impl Override {
                 section: self.section.clone(),
                 role: declared.map(|declared| declared.role),
                 condition,
-                // Never a register: these components come from the filename, and stating a `ps-tN` for them painted
-                // `Lucy - Pantyhose`'s hair and face with the legs its body section bound.
+                // Never a register: these components come from the filename, and stating a `ps-tN` for them painted a
+                // character's hair and face with the legs the body's section bound.
                 slot: None,
             });
         }

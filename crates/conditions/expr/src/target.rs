@@ -4,6 +4,7 @@
 use crate::args::{Args, Mode};
 use crate::{Context, Nodes};
 use crate::names::Referent;
+use crate::scan::starts;
 use crate::slot::{bracketed, lowered, read, scan_unsigned, stage, Register, Stage};
 use crate::Span;
 
@@ -121,10 +122,6 @@ const SHADER_MEMBERS: &[Member] = &[
 
 fn lower_eq(bytes: &[u8], word: &str) -> bool {
     bytes.eq_ignore_ascii_case(word.as_bytes())
-}
-
-fn starts(bytes: &[u8], word: &str) -> bool {
-    bytes.len() >= word.len() && bytes[..word.len()].eq_ignore_ascii_case(word.as_bytes())
 }
 
 fn pipeline_slot(bytes: &[u8], is_source: bool) -> (Parsed, Type) {

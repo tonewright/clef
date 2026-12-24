@@ -12,6 +12,7 @@ pub use copy::hands;
 use crate::document::{Document, Kind};
 use xxmi_expr::{Context, Expr, Nodes};
 use crate::flow::{Flow, FlowBuilder};
+pub(crate) use xxmi_expr::scan::starts;
 use xxmi_expr::names::{Names, Optimistic, Referent, Scopes};
 use crate::section::SectionKind;
 use crate::Span;
@@ -184,10 +185,6 @@ pub fn key_runs(key: &str) -> bool {
 pub fn unphased(key: &str) -> &str {
     let rest = phased(key.as_bytes()).1;
     &key[key.len() - rest.len()..]
-}
-
-pub(crate) fn starts(bytes: &[u8], word: &str) -> bool {
-    bytes.len() >= word.len() && bytes[..word.len()].eq_ignore_ascii_case(word.as_bytes())
 }
 
 pub(crate) fn is(bytes: &[u8], word: &str) -> bool {

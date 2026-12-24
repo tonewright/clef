@@ -29,6 +29,13 @@ impl Program {
         if self.layouts.is_empty() {
             return Vec::new();
         }
+        let reached = self.matched();
+        self.layouts.iter().filter(|(at, _)| reached[*at]).map(|(_, layout)| layout).collect()
+    }
+
+    /// By section, whether the loader runs it for something the game draws: an override, or a list one runs, however
+    /// deep.
+    pub fn matched(&self) -> Vec<bool> {
         let mut reached = vec![false; self.sections.len()];
         let mut next: Vec<usize> = (0..self.sections.len()).filter(|&at| self.sections[at].kind.is_override()).collect();
         while let Some(at) = next.pop() {
@@ -36,16 +43,10 @@ impl Program {
                 runs(&self.sections[at].body, &mut next);
             }
         }
-        self.layouts.iter().filter(|(at, _)| reached[*at]).map(|(_, layout)| layout).collect()
+        reached
     }
 }
 
 fn runs(body: &[Stmt], out: &mut Vec<usize>) {
-    for stmt in body {
-        match stmt {
-            Stmt::If(arms) => arms.iter().for_each(|(_, inner)| runs(inner, out)),
-            Stmt::Run { to: Some(to), .. } => out.push(*to),
-            _ => {}
-        }
-    }
+    Stmt::each(body, &mut |stmt| if let Stmt::Run { to: Some(to), .. } = stmt { out.push(*to) });
 }

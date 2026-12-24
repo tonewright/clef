@@ -81,9 +81,9 @@ pub struct DrawCall {
     /// cannot.
     ///
     /// Per draw and not per component, which is the whole of what makes it
-    /// usable. `Lynae - Office Lady` has twelve draws in component 4 and
-    /// exactly two of them see-through — the other ten are her legs, her shoes
-    /// and a mirror. Marking the component fades all twelve.
+    /// usable. A component may have twelve draws and two of them see-through,
+    /// the other ten the legs, the shoes and a mirror. Marking the component
+    /// fades all twelve.
     #[serde(default)]
     pub opacity: Option<f32>,
     /// What the section this draw was moved into asked for, whole.

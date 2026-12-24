@@ -3,15 +3,13 @@
 
 //! The ways to a draw as far as a caller reads them, and the custom shaders it is drawn under.
 
-use super::{number, Binding, Conditions, Run, Shader, Shot, HOME, PARAMS, SHADED, WATCHED};
+use super::{number, Binding, Conditions, Run, Shader, Shot, PARAMS, SHADED, WATCHED};
 use xxmi_syntax::Register;
 
 impl Conditions {
     /// [`Self::runs_beside`] with every slot `kept` refuses left unread, so a way differs only by what the caller reads.
     pub fn runs_beside_reading(&self, entry: Option<usize>, line: usize, beside: Option<(usize, usize)>, kept: &dyn Fn(u32) -> bool) -> Vec<Run<'_>> {
-        let (Some(row), Some(id)) = (entry, self.id(line)) else { return Vec::new() };
-        let (program, theirs) = beside.map_or((HOME, HOME), |(program, theirs)| (program as u32, theirs as u32));
-        let Some(shots) = self.shots.get(&(row * self.index.statements + id, program, theirs)) else { return Vec::new() };
+        let Some(shots) = self.shots_beside(entry, line, beside) else { return Vec::new() };
         let read: Vec<Shot> = shots.iter().map(|(path, bound)| (path.clone(), bound.iter().filter(|(slot, _)| *slot >= PARAMS || kept(*slot)).cloned().collect())).collect();
         let mut out: Vec<Run<'_>> = Vec::new();
         let mut distinct = super::ways::Distinct::of(&out);
@@ -21,9 +19,7 @@ impl Conditions {
 
     /// The custom shaders any way to the draw at `line` is drawn under, without telling its ways apart.
     pub fn shaders_at(&self, entry: Option<usize>, line: usize, beside: Option<(usize, usize)>) -> Vec<&Shader> {
-        let (Some(row), Some(id)) = (entry, self.id(line)) else { return Vec::new() };
-        let (program, theirs) = beside.map_or((HOME, HOME), |(program, theirs)| (program as u32, theirs as u32));
-        let shots = self.shots.get(&(row * self.index.statements + id, program, theirs)).map(Vec::as_slice).unwrap_or_default();
+        let shots = self.shots_beside(entry, line, beside).unwrap_or_default();
         let ids = shots.iter().flat_map(|(_, bound)| bound.iter().filter(|(slot, _)| (SHADED..WATCHED).contains(slot)).filter_map(|(_, value)| number(*value.constant()?)));
         let mut out: Vec<&Shader> = Vec::new();
         for shader in ids.filter_map(|id| self.shaders.get(id as usize)) {

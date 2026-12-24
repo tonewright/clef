@@ -73,7 +73,7 @@ struct Of<'p>(&'p Program);
 impl Of<'_> {
     fn icons(&self) -> Vec<Icon> {
         let mut found: Vec<(Vec<Tested>, String, String)> = Vec::new();
-        let games = self.the_game_s();
+        let games = self.0.matched();
         for section in self.0.sections.iter().zip(&games).filter(|(_, game_s)| !**game_s).map(|(section, _)| section) {
             self.bound(&section.body, &mut Vec::new(), &mut found);
         }
@@ -105,31 +105,6 @@ impl Of<'_> {
                 Icon { resource, slot, equal: set(held), beside: set(beside), apart: set(apart), reads: slots.into_iter().map(named).collect(), stands }
             })
             .collect()
-    }
-
-    fn the_game_s(&self) -> Vec<bool> {
-        fn runs(body: &[Stmt], out: &mut Vec<usize>) {
-            for stmt in body {
-                match stmt {
-                    Stmt::If(arms) => arms.iter().for_each(|(_, inner)| runs(inner, out)),
-                    Stmt::Run { to: Some(to), .. } => out.push(*to),
-                    _ => {}
-                }
-            }
-        }
-        let mut games: Vec<bool> = self.0.sections.iter().map(|section| section.kind.is_override()).collect();
-        let mut left: Vec<usize> = (0..games.len()).filter(|&at| games[at]).collect();
-        let mut to = Vec::new();
-        while let Some(at) = left.pop() {
-            runs(&self.0.sections[at].body, &mut to);
-            for next in to.drain(..) {
-                if !games[next] {
-                    games[next] = true;
-                    left.push(next);
-                }
-            }
-        }
-        games
     }
 
     fn bound(&self, body: &[Stmt], tests: &mut Vec<Tested>, out: &mut Vec<(Vec<Tested>, String, String)>) {

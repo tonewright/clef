@@ -149,7 +149,6 @@ fn two_files_against_one_hash_are_variants_of_one_slot() {
     let slots = slots(&draws(&ini).textures);
     assert_eq!(slots.len(), 1, "one game texture is one slot");
     assert_eq!(slots[0].variants.len(), 2);
-    assert!(slots[0].is_switched());
 
     assert_eq!(
         slots[0].live(&state(&[("faxing", 0)])).unwrap().file,
@@ -212,15 +211,6 @@ fn a_slot_no_branch_selects_has_nothing_live() {
 
     assert!(slots[0].live(&state(&[("legs", 0)])).is_none());
     assert!(slots[0].live(&state(&[("legs", 1)])).is_some());
-}
-
-#[test]
-fn an_unconditional_slot_is_not_switched() {
-    let ini = wired(0, "a.dds", "0000aa11", "this = ResourceTexture0");
-    let slots = slots(&draws(&ini).textures);
-
-    assert!(!slots[0].is_switched());
-    assert!(slots[0].live(&state(&[])).is_some());
 }
 
 /// The machinery wrapper is dropped the same way it is for a draw call: it has
@@ -469,8 +459,8 @@ Resource\\RabbitFX\\Diffuse = ref ResourceTexture0
 /// The section outranks the exporter's prefix, and only where there is one.
 ///
 /// An assignment written inside `[TextureOverrideComponentN]` binds for *that
-/// draw*: `Cantarella` gives components 0, 1 and 2 a different light map each,
-/// and her component-0 sheet is named `Components-0-1-2-3-4-5`. Reading the
+/// draw*: a mod may give components 0, 1 and 2 a different light map each,
+/// its component-0 sheet named `Components-0-1-2-3-4-5`. Reading the
 /// name put it on all six and overwrote what 1 through 5 assign for
 /// themselves. Measured over a real library: of 158 assignments, 81 name
 /// exactly their own component, 31 name it and others, 3 name it not at all --
@@ -566,9 +556,9 @@ fn only_the_files_a_texture_slot_could_hold_are_kept() {
 
 /// A `ps-tN` states a register for the component whose section it sits in, and
 /// says nothing about any other. Joining it to the hash binding -- whose
-/// components come from the *filename* -- stated `Lucy - Pantyhose`'s five body
-/// registers, written inside component 3, for components 0, 2 and 6 as well,
-/// and painted her hair and face with her legs.
+/// components come from the *filename* -- stated five body registers,
+/// written inside component 3, for components 0, 2 and 6 as well, and painted
+/// the hair and face with the legs.
 #[test]
 fn a_slot_states_its_own_component_and_no_other() {
     let ini = format!(
@@ -650,95 +640,10 @@ fn slots_come_back_in_a_stable_order() {
     assert_eq!(hashes, ["0000aa11", "0000bb22", "0000cc33"]);
 }
 
-// ---------------------------------------------------------------------------
-// The real library
-// ---------------------------------------------------------------------------
-
-/// What a real library's texture wiring actually looks like.
-///
-/// Asserts little and prints a lot: the point is that the shape this module
-/// assumes — one hash is one slot, several files against it are variants — is
-/// the shape on disk.
-///
-/// `TIMBRE_LIBRARY=<library> cargo test -p xxmi-ini -- --ignored textures`
-#[test]
-#[ignore = "walks a real mod library from TIMBRE_LIBRARY"]
-fn the_texture_wiring_of_a_real_library() {
-    let Ok(root) = std::env::var("TIMBRE_LIBRARY") else {
-        panic!("set TIMBRE_LIBRARY to a mods folder");
-    };
-
-    let (mut inis, mut bound, mut switched_mods) = (0usize, 0usize, 0usize);
-    let mut per_slot: BTreeMap<usize, usize> = BTreeMap::new();
-    let mut with_components = 0usize;
-    let mut explicit_slots = 0usize;
-    let mut examples: Vec<String> = Vec::new();
-
-    crate::draw::tests::walk(std::path::Path::new(&root), &mut |path| {
-        if !path
-            .extension()
-            .is_some_and(|x| x.eq_ignore_ascii_case("ini"))
-        {
-            return;
-        }
-        let Ok(bytes) = std::fs::read(path) else {
-            return;
-        };
-        let parsed = draws(&String::from_utf8_lossy(&bytes));
-        if parsed.textures.is_empty() {
-            return;
-        }
-        inis += 1;
-        bound += parsed.textures.len();
-        with_components += parsed
-            .textures
-            .iter()
-            .filter(|t| !t.components.is_empty())
-            .count();
-        explicit_slots += parsed.textures.iter().filter(|t| t.slot.is_some()).count();
-
-        let grouped = slots(&parsed.textures);
-        let switched: Vec<&TextureSlot> = grouped.iter().filter(|s| s.is_switched()).collect();
-        if !switched.is_empty() {
-            switched_mods += 1;
-            if examples.len() < 5 {
-                let s = switched[0];
-                examples.push(format!(
-                    "{} — slot {} has {} variants on {:?}",
-                    path.display(),
-                    s.key,
-                    s.variants.len(),
-                    s.variants
-                        .iter()
-                        .flat_map(|v| v.condition.variables())
-                        .collect::<std::collections::BTreeSet<_>>()
-                ));
-            }
-        }
-        for slot in &grouped {
-            *per_slot.entry(slot.variants.len()).or_default() += 1;
-        }
-    });
-
-    println!("{inis} inis bind {bound} textures");
-    println!("  with a component prefix: {with_components}");
-    println!("  with a slot the ini states: {explicit_slots}");
-    println!("  inis with a switched slot: {switched_mods}");
-    println!("  files per slot: {per_slot:?}");
-    for e in &examples {
-        println!("    {e}");
-    }
-
-    assert!(inis > 0, "found no texture bindings under {root}");
-    // Every binding names a game texture, or grouping into slots means nothing.
-    assert!(bound > 0);
-}
-
 /// A trailing comment is optional and usually absent -- 46,226 of 46,244
 /// `ps-tN`/`this` values in a real library are bare -- so every form has to
 /// read the same. Taking the whole value named a resource no ini declares,
-/// and four of `Rover - Black Stockings Alt`'s component-4 textures silently
-/// vanished.
+/// and the texture silently vanished.
 #[test]
 fn a_slot_bound_with_a_trailing_comment_still_names_its_resource() {
     let ini = "[TextureOverrideComponent4]
@@ -825,9 +730,9 @@ fn a_resource_name_reads_past_a_word_after_it_and_not_a_mark_written_onto_it() {
 /// One section that branches between resources, which is not the same as two
 /// sections that each name one.
 ///
-/// `YangYangEx` writes both hairstyles into one override and picks with
+/// A mod may write both hairstyles into one override and pick with
 /// `$swapvar_hairstyle`; keeping only the first `this` took the branch nobody
-/// had selected, and her hair drew the mod's *other* hairstyle. 161 sections
+/// had selected, and the hair drew the mod's *other* hairstyle. 161 sections
 /// over 22 mod folders in a real library are written this way.
 #[test]
 fn a_section_that_branches_between_resources_keeps_both() {
@@ -878,7 +783,7 @@ endif
 // Statements, and the variant switch underneath them
 // ---------------------------------------------------------------------------
 
-/// `Suisui - Ink Snow Regalia`, reduced to the shape that matters: one game
+/// A real mod reduced to the shape that matters: one game
 /// texture, three files, and a chain over two toggles picking between them.
 const SWITCHED: &str = r"
 [ResourceBangsA]
@@ -943,7 +848,7 @@ fn a_switch_that_selects_no_file_places_nothing() {
     assert_eq!(last[0].file, "Textures/BangsC.dds");
 }
 
-/// The two conditions are not the same one. `Suisui` states `ps-t5` for her
+/// The two conditions are not the same one. A mod states `ps-t5` for a
 /// hair mask under `if $Hair == 0`; reading that as unconditional bound one
 /// variant's mask under every state of the toggle.
 #[test]
@@ -1231,7 +1136,7 @@ fn from_every(ini: &str, pairs: &[(&str, i32)]) -> Vec<Placement> {
     out
 }
 
-/// Over the chain `Suisui` reduces to: two toggles, three files, and a branch
+/// Over the chain of `SWITCHED`: two toggles, three files, and a branch
 /// that selects nothing at all.
 #[test]
 fn every_placement_filtered_is_what_was_live_all_along() {

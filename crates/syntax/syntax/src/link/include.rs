@@ -275,15 +275,15 @@ mod tests {
 
     #[test]
     fn a_glob_star_matches_any_run_and_ignores_case() {
-        assert!(glob(b"DISABLED*", b"disabled_Aemeath"));
-        assert!(!glob(b"DISABLED*", b"Aemeath"));
+        assert!(glob(b"DISABLED*", b"disabled_Coat"));
+        assert!(!glob(b"DISABLED*", b"Coat"));
         assert!(glob(b"*.ini", b"desktop.INI"));
     }
 
     #[test]
     fn the_frameworks_skip_a_name_that_begins_with_the_prefix_and_not_one_with_anything_before_it() {
-        assert!(excluded("DISABLED Aalto"));
-        assert!(!excluded("~DISABLED Aalto"));
+        assert!(excluded("DISABLED Coat"));
+        assert!(!excluded("~DISABLED Coat"));
         assert!(!excluded("Disable"));
         assert!(!excluded("Disabler - Yhan"));
     }

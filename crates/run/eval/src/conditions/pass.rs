@@ -153,7 +153,7 @@ fn chosen((tried, placed): (&[Conditions], &[Places]), parts: &[&Part], given: &
     let varied = || -> Vec<usize> { (0..tried.len()).filter(|&b| in_base(b) && tied.iter().all(|&t| rest(b).eq(rest(t)) && variant(&worn[b].1, &worn[t].1, binds))).collect() };
     let set = || -> Vec<usize> { (0..tried.len()).filter(|&b| in_base(b) && worn[b].0.0 == best.0 && tied.iter().all(|&t| rest(b).eq(rest(t)) && same(b, t))).collect() };
     // A filter that only adds sheets to the base's is the base's pass with a texture more, and the part draws by both:
-    // a Hsin mod runs its skin layers in one and wears its visibility mask in the other. Left open, every
+    // a mod may run its skin layers in one and wear its visibility mask in the other. Left open, every
     // filter's branch runs, so none may do what neither of the two does.
     let widened = || -> Vec<usize> {
         let both = |b: usize, t: usize| rest(b).eq(rest(t)) && adds(&placed[0], parts[t], parts[b]) && (0..tried.len()).all(|k| !rest(k).eq(rest(t)) || does_no_more(&placed[0], parts[k], [parts[b], parts[t]]));
@@ -239,8 +239,8 @@ fn does_no_more(places: &[Option<At>], of: &Part, than: [&Part; 2]) -> bool {
 }
 
 // The facts read a part's pass without a variant's input more (FACTS §2), so a register only the variant binds names
-// another texture there: Suoming - Bunny Girl's glow mask was worn as her ramp. A register the game binds
-// nothing at is the mod's own, as Hiyuki - Nocturne Veil's cutout mask at t117 is.
+// another texture there: a glow mask was once worn as a ramp for it. A register the game binds nothing at is the
+// mod's own, as a cutout mask at t117 is.
 fn variant(base: &[Sheet], filtered: &[Sheet], binds: &dyn Fn(u32) -> bool) -> bool {
     let register = |(_, at, _): &Sheet| if let At::Register(register) = at { Some(*register) } else { None };
     let Some(last) = base.iter().filter_map(register).max() else { return false };

@@ -210,14 +210,7 @@ impl Section {
 
     /// Whether it sets a variable, anywhere in it.
     pub fn sets(&self) -> bool {
-        fn any(body: &[Stmt]) -> bool {
-            body.iter().any(|stmt| match stmt {
-                Stmt::Set { .. } => true,
-                Stmt::If(arms) => arms.iter().any(|(_, body)| any(body)),
-                _ => false,
-            })
-        }
-        any(&self.body)
+        Stmt::any(&self.body, &|stmt| matches!(stmt, Stmt::Set { .. }))
     }
 
     /// Whether it does nothing but set variables, with no condition on any.
@@ -294,6 +287,14 @@ impl Stmt {
                 arms.iter().for_each(|(_, body)| Self::each(body, visit));
             }
         }
+    }
+
+    /// Whether `pick` takes a statement of `body`, those of an `if`'s arms among them and the `if` itself not.
+    pub fn any(body: &[Stmt], pick: &dyn Fn(&Stmt) -> bool) -> bool {
+        body.iter().any(|stmt| match stmt {
+            Stmt::If(arms) => arms.iter().any(|(_, inner)| Self::any(inner, pick)),
+            other => pick(other),
+        })
     }
 }
 
@@ -652,21 +653,12 @@ fn resolve(body: &mut [Stmt], targets: &[Option<String>], sections: &FxMap<Strin
 /// is WWMI's compute pass, in no mod's ini, and counting every `CustomShader` as
 /// a draw called nine in ten runs of a real library a guess about a picture.
 fn through_runs(program: &mut Program, index: &mut Index) {
-    fn runs(body: &[Stmt], out: &mut Vec<(usize, usize)>) {
-        for stmt in body {
-            match stmt {
-                Stmt::If(arms) => arms.iter().for_each(|(_, inner)| runs(inner, out)),
-                Stmt::Run { to: Some(to), id, .. } => out.push((*id, *to)),
-                _ => {}
-            }
-        }
-    }
     let calls: Vec<Vec<(usize, usize)>> = program
         .sections
         .iter()
         .map(|s| {
             let mut out = Vec::new();
-            runs(&s.body, &mut out);
+            Stmt::each(&s.body, &mut |stmt| if let Stmt::Run { to: Some(to), id, .. } = stmt { out.push((*id, *to)) });
             out
         })
         .collect();

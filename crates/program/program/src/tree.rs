@@ -154,10 +154,10 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
         let mut at = 0;
         let body = lower.block(&mut at, list.flow.len());
         let component = crate::geometry::component(&name);
-        let geometry = component || any(&body, &|s| matches!(s, Stmt::Line { draws: true, .. }));
-        let shaped = component || any(&body, &|s| matches!(s, Stmt::Line { ranged: true, .. }));
-        let shows = geometry || any(&body, &|s| matches!(s, Stmt::Line { shows: true, .. }));
-        let computes = kind == SectionKind::CustomShader && any(&body, &|s| matches!(s, Stmt::Dispatch { .. }));
+        let geometry = component || Stmt::any(&body, &|s| matches!(s, Stmt::Line { draws: true, .. }));
+        let shaped = component || Stmt::any(&body, &|s| matches!(s, Stmt::Line { ranged: true, .. }));
+        let shows = geometry || Stmt::any(&body, &|s| matches!(s, Stmt::Line { shows: true, .. }));
+        let computes = kind == SectionKind::CustomShader && Stmt::any(&body, &|s| matches!(s, Stmt::Dispatch { .. }));
         let locals = locals.iter().map(|l| namer.local(l)).collect();
         let shading = match kind == SectionKind::CustomShader && !computes {
             true => list.lines.iter().filter_map(|line| if let Statement::Setting { key, value } = line.statement { Some((text(key).trim().to_ascii_lowercase(), text(value).trim().to_string())) } else { None }).collect(),
@@ -292,13 +292,6 @@ fn carries_content(destination: &str, held: Option<(Register, Option<u32>)>) -> 
 /// A declared name, lowercased, without its `$` and past nothing but letters, digits and `_`.
 fn bare(name: &str) -> String {
     name.trim_start_matches('$').bytes().take_while(|b| b.is_ascii_alphanumeric() || *b == b'_').map(|b| char::from(b.to_ascii_lowercase())).collect()
-}
-
-fn any(body: &[Stmt], pick: &dyn Fn(&Stmt) -> bool) -> bool {
-    body.iter().any(|stmt| match stmt {
-        Stmt::If(arms) => arms.iter().any(|(_, inner)| any(inner, pick)),
-        other => pick(other),
-    })
 }
 
 struct Lower<'a, 's> {

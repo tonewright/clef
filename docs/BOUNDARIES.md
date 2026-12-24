@@ -9,7 +9,7 @@ Clef takes text and replies and gives an answer. What needs a file's bytes, a ga
 | Change | Home |
 | :--- | :--- |
 | How the loader parses, orders and runs an ini | Clef, `syntax` to `run` |
-| A condition over named numbers, its clauses and its algebra | [Tacet](https://github.com/tonewright/tacet), which Stave uses too |
+| A condition over named numbers, its clauses and its algebra | [Tacet](https://github.com/tonewright/tacet), which Stave is to use too |
 | What an ini's expressions come to in those conditions | Clef, `conditions` |
 | The language a description writes its conditions in | Stave |
 | What a framework mods are written for calls things (WWMI, ZZMI) | Clef, a row of its table in `frameworks` |
@@ -41,7 +41,8 @@ A repository of their own was turned down: Overtone depends on Clef anyway, and 
 
 Conditions, their diagrams and `fx-hash` are Tacet's, as Stave needs them and does not use Clef for them. What enters it
 is its own guide's to say; what only Clef runs, the values an expression comes to, stays here. A type of one commit of
-Tacet is another type than the next commit's, so Clef, Stave and Overtone pin the same one and move together.
+Tacet is another type than the next commit's, so what meets in one build pins the same one: Clef today, with
+Stave and Overtone as each takes it up.
 
 ## Beside its sister projects
 

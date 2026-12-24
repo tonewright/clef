@@ -70,18 +70,7 @@ impl Names for Beside<'_, '_> {
             return true;
         }
         let namespace = self.own.namespace();
-        let registered = |name: &[u8], kinds: &[SectionKind]| self.registries.iter().any(|registry| registry.registered(name, namespace, kinds));
-        match referent {
-            Referent::Resource => registered(name, &[SectionKind::Resource]),
-            Referent::Pool => registered(name, &[SectionKind::Pool]),
-            Referent::CommandList => registered(name, &[SectionKind::CommandList, SectionKind::BuiltInCommandList]),
-            Referent::CustomShader => registered(name, &[SectionKind::CustomShader, SectionKind::BuiltInCustomShader]),
-            Referent::Filter => registered(name, &[SectionKind::Filter]),
-            Referent::Preset => {
-                let prefixed = [b"preset".as_slice(), name].concat();
-                registered(&prefixed, &[SectionKind::Preset]) || registered(name, &[SectionKind::Preset])
-            }
-        }
+        super::resolve::sought(referent, name, |name, kinds| self.registries.iter().any(|registry| registry.registered(name, namespace, kinds)).then_some(())).is_some()
     }
 
     fn namespace_globals(&self) -> Vec<String> {

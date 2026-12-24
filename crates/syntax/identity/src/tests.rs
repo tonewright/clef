@@ -8,7 +8,6 @@ const SAMPLE: &str = r#"
 
 [Constants]
 global $required_wwmi_version = 0.96
-global $object_guid = 282999
 global $mesh_vertex_count = 275855
 global $mod_id = -1000
 global $state_id = 0
@@ -29,7 +28,7 @@ $Body = 0,1
 
 [ResourceModName]
 type = Buffer
-data = "Aemeath Bunny Girl"
+data = "Red Coat"
 
 [ResourceModAuthor]
 type = Buffer
@@ -46,7 +45,6 @@ hash = 1234abcd
 #[test]
 fn reads_constants() {
     let ini = parse(SAMPLE);
-    assert_eq!(ini.object_guid, Some(282999));
     assert_eq!(ini.mesh_vertex_count, Some(275855));
 }
 
@@ -72,21 +70,15 @@ fn a_line_in_constants_that_declares_nothing_is_still_ignored() {
 #[test]
 fn placeholder_metadata_is_not_metadata() {
     let ini = parse(SAMPLE);
-    assert_eq!(ini.name.as_deref(), Some("Aemeath Bunny Girl"));
+    assert_eq!(ini.name.as_deref(), Some("Red Coat"));
     assert_eq!(ini.author, None);
     assert_eq!(ini.description, None);
 }
 
 #[test]
-fn detects_overrides() {
-    assert!(parse(SAMPLE).has_overrides);
-    assert!(parse(SAMPLE).is_entry_point());
-}
-
-#[test]
 fn section_names_are_case_insensitive() {
     assert_eq!(
-        parse("[constants]\nglobal $object_guid = 42\n").object_guid,
+        parse("[constants]\nglobal $mesh_vertex_count = 42\n").mesh_vertex_count,
         Some(42)
     );
 }
@@ -99,18 +91,13 @@ fn non_ascii_section_names_do_not_panic() {
 }
 
 #[test]
-fn an_include_fragment_is_not_an_entry_point() {
-    assert!(!parse("[ResourceTex]\nfilename = Textures/foo.dds\n").is_entry_point());
-}
-
-#[test]
 fn empty_input_does_not_panic() {
     assert_eq!(parse(""), ModIni::default());
 }
 
 #[test]
 fn reads_namespace() {
-    let ini = parse("namespace = author\\modname\n[Constants]\nglobal $object_guid = 7\n");
+    let ini = parse("namespace = author\\modname\n[Constants]\nglobal $mesh_vertex_count = 7\n");
     assert_eq!(ini.namespace.as_deref(), Some("author\\modname"));
     assert_eq!(parse("namespace =\n[Constants]\n").namespace.as_deref(), Some(""));
 }
@@ -130,25 +117,9 @@ fn a_declaration_the_loader_refuses_is_no_variable() {
 #[test]
 fn overrides_do_not_swallow_the_sections_after_them() {
     let ini = parse(
-        "namespace = whoever\theirmod\n[TextureOverrideBody]\nhash = abc\n\n[Constants]\nglobal $object_guid = 42\n\
+        "namespace = whoever\theirmod\n[TextureOverrideBody]\nhash = abc\n\n[Constants]\nglobal $mesh_vertex_count = 42\n\
          \n[Other]\nnamespace = someone_else\n",
     );
-    assert!(ini.has_overrides);
-    assert_eq!(ini.object_guid, Some(42));
+    assert_eq!(ini.mesh_vertex_count, Some(42));
     assert_eq!(ini.namespace.as_deref(), Some("whoever\theirmod"));
-}
-
-#[test]
-fn a_mod_that_overrides_only_shaders_is_an_entry_point() {
-    let regex = parse("namespace = Probe\n\n[ShaderRegexFade]\nshader_model = ps_5_0\n");
-    assert!(regex.is_entry_point());
-
-    let by_hash = parse("[ShaderOverrideOutline]\nhash = 0123456789abcdef\n");
-    assert!(by_hash.is_entry_point());
-}
-
-#[test]
-fn an_ini_that_overrides_nothing_is_still_a_fragment() {
-    assert!(!parse("[Constants]\nglobal $x = 1\n").is_entry_point());
-    assert!(!parse("[ResourceThing]\nfilename = a.dds\n").is_entry_point());
 }

@@ -21,9 +21,6 @@ mod skeleton;
 mod fixture;
 
 #[cfg(test)]
-mod tests;
-
-#[cfg(test)]
 mod running_tests;
 
 pub use draw::dressed::drawn;

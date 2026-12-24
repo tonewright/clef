@@ -22,11 +22,7 @@ pub(super) fn written_alike(nodes: &[Node], arms: &[(Option<Expr>, Vec<Stmt>)], 
 }
 
 fn touches(slot: usize, stmt: &Stmt) -> bool {
-    match stmt {
-        Stmt::Set { slot: at, .. } => *at == slot,
-        Stmt::If(arms) => arms.iter().any(|(_, inner)| inner.iter().any(|stmt| touches(slot, stmt))),
-        _ => false,
-    }
+    Stmt::any(std::slice::from_ref(stmt), &|stmt| matches!(stmt, Stmt::Set { slot: at, .. } if *at == slot))
 }
 
 fn kept(body: &[Stmt]) -> impl Iterator<Item = &Stmt> {

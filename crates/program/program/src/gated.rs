@@ -48,17 +48,14 @@ pub(crate) fn gated(program: &mut Program, namer: &Namer) {
 }
 
 fn laned(body: &[Stmt], namer: &Namer, lanes: &mut [bool]) {
-    for stmt in body {
-        match stmt {
-            Stmt::If(arms) => arms.iter().for_each(|(_, inner)| laned(inner, namer, lanes)),
-            Stmt::Set { slot, value: Some(value), .. } if super::names::is_parameter(&namer.names[*slot]) => {
-                if let Node::Var(source) = namer.nodes[value.0 as usize] {
-                    lanes[source as usize] = true;
-                }
+    Stmt::each(body, &mut |stmt| match stmt {
+        Stmt::Set { slot, value: Some(value), .. } if super::names::is_parameter(&namer.names[*slot]) => {
+            if let Node::Var(source) = namer.nodes[value.0 as usize] {
+                lanes[source as usize] = true;
             }
-            _ => {}
         }
-    }
+        _ => {}
+    });
 }
 
 fn writes(body: &[Stmt], (section, lanes): (&str, &[bool]), nodes: &[Node], under: &mut Vec<Option<Expr>>, gates: &mut [Gate]) {

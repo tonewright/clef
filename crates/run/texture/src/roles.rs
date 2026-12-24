@@ -81,7 +81,7 @@ impl Roles {
 
 /// The parts `file` dresses: those its role is given to, else those its name ties it to.
 ///
-/// The sections win over the file name: `Cantarella` assigns `Components-0-1-2-3-4-5 t=91bf0adb.dds` as component 0's
+/// The sections win over the file name: a mod may assign `Components-0-1-2-3-4-5 t=91bf0adb.dds` as component 0's
 /// light map alone, and reading the name instead put it on six.
 pub fn components_of(file: &str, declared: Option<&Declared>) -> Vec<u32> {
     if let Some(declared) = declared {

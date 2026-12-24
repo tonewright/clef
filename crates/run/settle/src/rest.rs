@@ -145,9 +145,9 @@ endif
 
     #[test]
     fn a_detected_variable_says_what_it_holds_while_its_own_mod_is_drawn() {
-        let liber = "namespace = denialiber\n[Constants]\nglobal $object_detected = 0\nglobal persist $denialiberactive = 0\n[Present]\nif $object_detected == 0\n\t$denialiberactive = 0\nelse\n\t$denialiberactive = 1\nendif\n[TextureOverrideComponent0]\nhash = 4e4dc18e\nmatch_first_index = 0\n$object_detected = 1\ndrawindexed = 3, 0, 0\n";
+        let liber = "namespace = redcoat\n[Constants]\nglobal $object_detected = 0\nglobal persist $redcoatactive = 0\n[Present]\nif $object_detected == 0\n\t$redcoatactive = 0\nelse\n\t$redcoatactive = 1\nendif\n[TextureOverrideComponent0]\nhash = 4e4dc18e\nmatch_first_index = 0\n$object_detected = 1\ndrawindexed = 3, 0, 0\n";
         let variables = rested(&[liber]);
-        let active = named(&variables, r"\denialiber\denialiberactive");
+        let active = named(&variables, r"\redcoat\redcoatactive");
         assert_eq!((active.kind, active.default, active.drawn), (Kind::Detected, 0.0, Some(1.0)));
     }
 

@@ -152,13 +152,7 @@ pub(crate) fn read(source: &str, document: &Document, program: &Program) -> Pict
 }
 
 fn bound(body: &[Stmt], seen: &mut dyn FnMut(u32)) {
-    for stmt in body {
-        match stmt {
-            Stmt::If(arms) => arms.iter().for_each(|(_, inner)| bound(inner, seen)),
-            Stmt::Bind { to, .. } => seen(*to),
-            _ => {}
-        }
-    }
+    Stmt::each(body, &mut |stmt| if let Stmt::Bind { to, .. } = stmt { seen(*to) });
 }
 
 impl Program {

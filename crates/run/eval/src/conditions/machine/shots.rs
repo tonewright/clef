@@ -116,14 +116,11 @@ pub(super) fn apart(all: Shots) -> (Ways, Ways, Ways) {
 }
 
 fn ran<'p>(body: &[Stmt], program: &'p Program, out: &mut Vec<(usize, &'p str, bool)>) {
-    for stmt in body {
-        match stmt {
-            Stmt::If(arms) => arms.iter().for_each(|(_, body)| ran(body, program, out)),
-            Stmt::Run { to: Some(at), id, .. } => out.push((*id, program.sections[*at].name.as_str(), true)),
-            Stmt::Run { to: None, id, .. } => out.extend(program.elsewhere.get(id).map(|target| (*id, target.as_str(), false))),
-            _ => {}
-        }
-    }
+    Stmt::each(body, &mut |stmt| match stmt {
+        Stmt::Run { to: Some(at), id, .. } => out.push((*id, program.sections[*at].name.as_str(), true)),
+        Stmt::Run { to: None, id, .. } => out.extend(program.elsewhere.get(id).map(|target| (*id, target.as_str(), false))),
+        _ => {}
+    });
 }
 
 impl Machine<'_> {

@@ -132,13 +132,7 @@ fn around_the_draw(at: usize, body: &[Stmt], namer: &Namer, written: &mut [Writt
 }
 
 fn elsewhere(body: &[Stmt], written: &mut [Written]) {
-    for stmt in body {
-        match stmt {
-            Stmt::Set { slot, .. } => written[*slot].elsewhere = true,
-            Stmt::If(arms) => arms.iter().for_each(|(_, body)| elsewhere(body, written)),
-            _ => {}
-        }
-    }
+    crate::written(body, &mut |slot| written[slot].elsewhere = true);
 }
 
 fn test(namer: &mut Namer, shader: u32, carrier: &Carrier) -> Expr {

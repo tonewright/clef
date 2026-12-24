@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use xxmi_syntax::statement::declarations;
-use xxmi_syntax::{Document, Kind, Origin, SectionKind, Span};
+use xxmi_syntax::{Document, Kind, Origin, Span};
 
 use super::ModIni;
 
@@ -33,16 +33,7 @@ pub fn parse(source: &str) -> ModIni {
         }
         let (key, value) = match line.kind {
             Kind::Header { name } => {
-                let name = text(name);
-                let lower = name.to_ascii_lowercase();
-                let kind = SectionKind::of(name.as_bytes());
-                // **A shader is something overridden too.** `is_entry_point` asks whether the loader has anything to
-                // act on, and `[ShaderOverride*]` and `[ShaderRegex*]` are two things it acts on -- one by hash, one
-                // by patching every shader that matches a pattern. A mod made of those and no texture read as a
-                // fragment, which the health screen calls "no usable ini" and "enabled but cannot load", of a mod
-                // that works.
-                out.has_overrides |= matches!(kind, SectionKind::TextureOverride | SectionKind::ShaderOverride | SectionKind::ShaderRegex);
-                section = Section::of(kind, &lower);
+                section = Section::of(&text(name).to_ascii_lowercase());
                 continue;
             }
             Kind::Entry { key, value } => (text(key), text(value)),
@@ -54,7 +45,7 @@ pub fn parse(source: &str) -> ModIni {
             Section::ResourceModAuthor => data_value(key, value, &mut out.author),
             Section::ResourceModDesc => data_value(key, value, &mut out.description),
             Section::ResourceModLink => data_value(key, value, &mut out.link),
-            Section::Constants | Section::Other => {}
+            Section::Other => {}
         }
     }
 
@@ -71,9 +62,7 @@ fn constants(source: &str, document: &Document, out: &mut ModIni) {
         let var = &text(name)[1..];
         let value = value.map(text);
         match var.to_ascii_lowercase().as_str() {
-            "object_guid" => out.object_guid = value.and_then(|v| v.parse().ok()),
             "mesh_vertex_count" => out.mesh_vertex_count = value.and_then(|v| v.parse().ok()),
-            "shapekey_vertex_count" => out.shapekey_vertex_count = value.and_then(|v| v.parse().ok()),
             // Only persistent variables survive a game restart, which is what makes them user-facing variants.
             // The exporter's bookkeeping globals ($mod_id, $state_id, …) are not persistent.
             _ if persist => out.variables.push(var.to_string()),
@@ -83,7 +72,6 @@ fn constants(source: &str, document: &Document, out: &mut ModIni) {
 }
 
 enum Section {
-    Constants,
     ResourceModName,
     ResourceModAuthor,
     ResourceModDesc,
@@ -92,13 +80,12 @@ enum Section {
 }
 
 impl Section {
-    fn of(kind: SectionKind, lower: &str) -> Self {
-        match (kind, lower) {
-            (SectionKind::Constants, _) => Self::Constants,
-            (_, "resourcemodname") => Self::ResourceModName,
-            (_, "resourcemodauthor") => Self::ResourceModAuthor,
-            (_, "resourcemoddesc") => Self::ResourceModDesc,
-            (_, "resourcemodlink") => Self::ResourceModLink,
+    fn of(lower: &str) -> Self {
+        match lower {
+            "resourcemodname" => Self::ResourceModName,
+            "resourcemodauthor" => Self::ResourceModAuthor,
+            "resourcemoddesc" => Self::ResourceModDesc,
+            "resourcemodlink" => Self::ResourceModLink,
             _ => Self::Other,
         }
     }

@@ -9,7 +9,7 @@ use xxmi_syntax::Register;
 
 use super::{buffer_of, Buffer, DrawSource, Draws, STREAMS};
 
-// Each slot falls back on its own: `Lupa - KMS Regensburg` binds `vb4` inside `if ResourceBlendBufferOverride === null`,
+// Each slot falls back on its own: a mod may bind `vb4` inside `if ResourceBlendBufferOverride === null`,
 // which is a condition on a resource nothing here can settle, so no run of it carries a blend buffer -- and a mesh
 // with no blend buffer has no skeleton to move it by.
 pub(super) fn primary(

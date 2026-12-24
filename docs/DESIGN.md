@@ -85,7 +85,8 @@ To come:
   pipeline to the next only the replies differ. The open mod keeps them, and such an ask starts at the replies.
 - **One table of nodes a mod.** Every diagram of an open mod shares one table, a node made once, its operations
   remembered in it. Equality is a number compared, and what one draw worked out the next one finds. This is how decision
-  diagram libraries are built. Today each diagram owns its nodes and an operation is forgotten as it ends.
+  diagram libraries are built. Today each diagram owns its nodes and an operation is forgotten as it ends. The table is
+  [Tacet](https://github.com/tonewright/tacet)'s to grow, where a cover is worked out in one already.
 - **A trial runs what its choice reaches.** One starts from what the first run settled on, and runs every line again.
   Refusing one from the first run's answer alone was tried and dropped: each rule that kept it right kept a trial.
 

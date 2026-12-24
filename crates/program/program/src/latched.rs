@@ -44,8 +44,8 @@ impl Written {
 pub(crate) fn latched(program: &mut Program, namer: &mut Namer) {
     let clock = namer.atom_names.iter().position(|atom| atom == "time");
     let hashes: Vec<Option<&str>> = program.sections.iter().map(Section::hash).collect();
-    // A flag set on a hash the mod's own geometry matches is the mod drawn, not a form: Lynae - Master of Art's
-    // `$ModActive = 2` read as a latch took her sheets away at rest.
+    // A flag set on a hash the mod's own geometry matches is the mod drawn, not a form: read as a
+    // latch, a `$ModActive = 2` takes the character's sheets away at rest.
     let own: FxSet<&str> = program.sections.iter().zip(&hashes).filter(|(section, _)| section.geometry).filter_map(|(_, h)| *h).collect();
     let roles: Vec<Role> = program
         .sections

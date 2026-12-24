@@ -82,7 +82,7 @@ impl Resource {
     }
 
     // A resource stating no `bind_flags` takes them from the registers it is bound at, as a `ref` joins them:
-    // Suoming - Summer's blend, declared with none, is written at `cs-u0` in game.
+    // a blend buffer declared with none is written at `cs-u0` in game.
     fn unordered(&self) -> bool {
         self.bind_flags.as_deref().is_none_or(|flags| flags.split_whitespace().any(|flag| flag.eq_ignore_ascii_case("unordered_access")))
     }

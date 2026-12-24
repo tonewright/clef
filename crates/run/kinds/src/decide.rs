@@ -22,8 +22,8 @@ pub(super) fn decide(names: Vec<String>, mut facts: Vec<Facts>, (namespaces, pro
     // A number written under a choice it saved is that choice's table, not the menu's.
     let (cursor, hit) = (through_reads(&facts, |_| true), through_reads(&facts, |f| !f.persist));
 
-    // A slider steps by a fraction, or by something that does: `Aemeath - Lewd
-    // Order` moves `$BoobsSize` by `$navSpeed`, which itself grows by 0.085.
+    // A slider steps by a fraction, or by something that does: a mod
+    // may move `$Size` by `$navSpeed`, which itself grows by 0.085.
     let mut fraction: Vec<bool> = facts
         .iter()
         .map(|f| {

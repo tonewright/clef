@@ -93,9 +93,3 @@ fn every_entry_is_filed_under_the_section_the_loader_keeps_it_in_with_its_commen
     let doc = document("[Present]\na = 1 ; one\n; b = 2\n[TextureOverrideA]\nhash = 1\n[textureoverridea]\nhash = 2\n[Present]\nc = 3\n");
     assert_eq!(doc.entries().collect::<Vec<_>>(), [(0, "a", "1 ; one"), (1, "hash", "1"), (0, "c", "3")]);
 }
-
-#[test]
-fn the_entries_of_a_key_match_it_trimmed_of_any_whitespace_in_any_case() {
-    let doc = document("[Present]\nThis = 1\nthat = 2\n[TextureOverrideA]\nthis = 3\n[textureoverridea]\nthis = 4\n[Present]\n\u{a0}this\u{b} = 5\nthis\u{b}x = 6\n");
-    assert_eq!(doc.entries_named("this").collect::<Vec<_>>(), [(0, "1"), (1, "3"), (0, "5")]);
-}

@@ -31,8 +31,8 @@ impl Program {
     fn presence_per_frame(&self) -> bool {
         let flag = |stmt: &Stmt| matches!(stmt, Stmt::Set { slot, .. } if self.own_presence(&self.index.names[*slot]));
         let clears = |stmt: &Stmt| flag(stmt) && matches!(stmt, Stmt::Set { value: Some(v), .. } if self.constant(*v) == Some(false));
-        let cleared = self.section("present").is_some_and(|at| sets_anywhere(&self.sections[at].body, &clears));
-        cleared && !self.overrides().any(|(_, s)| !s.geometry && sets_anywhere(&s.body, &flag))
+        let cleared = self.section("present").is_some_and(|at| Stmt::any(&self.sections[at].body, &clears));
+        cleared && !self.overrides().any(|(_, s)| !s.geometry && Stmt::any(&s.body, &flag))
     }
 
     fn shows(&self, body: &[Stmt], under: bool, seen: &mut Shows, depth: usize) {
@@ -62,13 +62,6 @@ impl Program {
         let own = |space: &str| xxmi_syntax::namespace::key(space).as_deref() == self.namespace.as_deref();
         presence(name) && xxmi_syntax::namespace::of_variable(name).is_none_or(|(space, _)| own(space))
     }
-}
-
-fn sets_anywhere(body: &[Stmt], flag: &dyn Fn(&Stmt) -> bool) -> bool {
-    body.iter().any(|stmt| match stmt {
-        Stmt::If(arms) => arms.iter().any(|(_, body)| sets_anywhere(body, flag)),
-        stmt => flag(stmt),
-    })
 }
 
 #[derive(Default)]

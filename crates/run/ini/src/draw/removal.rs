@@ -104,7 +104,7 @@ pub(super) struct Standing {
     pub(super) kept: Vec<u32>,
 }
 
-// A run of the loader's own lists, or of one declared here, may draw; `Lupa - Sister` runs one it never wrote.
+// A run of the loader's own lists, or of one declared here, may draw: a mod may run one it never wrote.
 pub(super) fn standing(read: Vec<Read>, (parts, calls): (&BTreeMap<String, u32>, &[DrawCall]), declared_here: &dyn Fn(&str) -> bool, (uncounted, skips): (Reached<'_>, Reached<'_>)) -> Standing {
     let part = |r: &Read| parts.get(&r.removal.section.to_ascii_lowercase()).copied();
     let drawn = |at: u32| calls.iter().any(|c| c.component == at && (c.count != 0 || c.whole));

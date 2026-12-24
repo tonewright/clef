@@ -238,7 +238,7 @@ fn a_variant_chosen_by_detection_is_unknown_until_somebody_pins_it() {
 #[test]
 fn a_namespaced_file_reads_its_own_names_in_its_namespace() {
     let source = r"
-namespace = by_KanouSakura
+namespace = by_RedCoat
 
 [Constants]
 global persist $shoulder = 0
@@ -253,7 +253,7 @@ endif
 ";
     let own = line_of(source, "drawindexed = 10, 0, 0");
     let theirs = line_of(source, "drawindexed = 20, 10, 0");
-    let settled = rest(source, &[(r"\by_kanousakura\shoulder", 1.0), (r"\other\shoulder", 1.0)]);
+    let settled = rest(source, &[(r"\by_redcoat\shoulder", 1.0), (r"\other\shoulder", 1.0)]);
     assert!(settled.ran("textureoverridecomponent0", own));
     assert!(settled.ran("textureoverridecomponent0", theirs));
     assert!(!rest(source, &[("shoulder", 1.0)]).ran("textureoverridecomponent0", own));
@@ -443,9 +443,9 @@ global $far = 0
 
 [Present]
 $out = 1-$y
-$far = $\mods\suisui-yemei\chibang
+$far = $\mods\red-coat\chibang
 ";
-    let settled = rest(source, &[(r"\mods\suisui-yemei\chibang", 4.0)]);
+    let settled = rest(source, &[(r"\mods\red-coat\chibang", 4.0)]);
     assert_eq!(settled.value("out"), Value::Num(-2.0));
     assert_eq!(settled.value("far"), Value::Num(0.0));
 }

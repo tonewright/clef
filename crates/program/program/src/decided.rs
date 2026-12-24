@@ -80,23 +80,16 @@ fn pressed(program: &Program, out: &mut [bool]) {
 }
 
 fn numbered(program: &Program, body: &[Stmt], out: &mut dyn FnMut(usize, f64)) {
-    for stmt in body {
-        match stmt {
-            Stmt::If(arms) => arms.iter().for_each(|(_, inner)| numbered(program, inner, out)),
-            Stmt::Set { slot, value: Some(value), .. } => value.number(&program.nodes).into_iter().for_each(|number| out(*slot, number)),
-            _ => {}
-        }
-    }
+    Stmt::each(body, &mut |stmt| if let Stmt::Set { slot, value: Some(value), .. } = stmt {
+        value.number(&program.nodes).into_iter().for_each(|number| out(*slot, number));
+    });
 }
 
 fn calculated(program: &Program, body: &[Stmt], out: &mut [bool]) {
-    for stmt in body {
-        match stmt {
-            Stmt::If(arms) => arms.iter().for_each(|(_, inner)| calculated(program, inner, out)),
-            Stmt::Set { slot, value, .. } if value.is_none_or(|value| value.number(&program.nodes).is_none()) => out[*slot] = true,
-            _ => {}
-        }
-    }
+    Stmt::each(body, &mut |stmt| match stmt {
+        Stmt::Set { slot, value, .. } if value.is_none_or(|value| value.number(&program.nodes).is_none()) => out[*slot] = true,
+        _ => {}
+    });
 }
 
 fn checks(program: &Program, body: &[Stmt], depth: usize) -> bool {
@@ -179,13 +172,7 @@ pub(crate) fn swaps_under(program: &Program, body: &[Stmt], of: &dyn Fn(usize) -
 
 /// Each slot a statement of `body` may write, on any way through it, handed to `out`.
 pub fn written(body: &[Stmt], out: &mut dyn FnMut(usize)) {
-    for stmt in body {
-        match stmt {
-            Stmt::Set { slot, .. } => out(*slot),
-            Stmt::If(arms) => arms.iter().for_each(|(_, body)| written(body, out)),
-            _ => {}
-        }
-    }
+    Stmt::each(body, &mut |stmt| if let Stmt::Set { slot, .. } = stmt { out(*slot) });
 }
 
 #[cfg(test)]

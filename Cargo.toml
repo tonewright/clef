@@ -24,7 +24,7 @@ mimalloc = { version = "0.1", default-features = false }
 
 clef = { path = "crates/door/clef" }
 crc32c = { path = "crates/base/crc32c" }
-dxgi-family = { git = "https://github.com/tonewright/tessitura", rev = "1b4f9d18d01de111d81d1309aae81bfbf516052f", features = ["serde"] }
+dxgi-family = { git = "https://github.com/tonewright/tessitura", rev = "303e2c717aa9558aaf7907f91226f0f434de7aca", features = ["serde"] }
 fnv-hash = { path = "crates/base/fnv-hash" }
 fx-hash = { git = "https://github.com/tonewright/tacet", rev = "764c544efc4351ff5cc1d0b185f3debdc78d0bd2" }
 metronome = { git = "https://github.com/tonewright/metronome", rev = "1ccb1468608e3b721d56a9774759d2e5586076bf" }

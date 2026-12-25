@@ -64,7 +64,7 @@ version = "0.1.0"
 [[package]]
 name = "dxgi-family"
 version = "0.1.0"
-source = "git+https://github.com/tonewright/tessitura?rev=1b4f9d18d01de111d81d1309aae81bfbf516052f#1b4f9d18d01de111d81d1309aae81bfbf516052f"
+source = "git+https://github.com/tonewright/tessitura?rev=303e2c717aa9558aaf7907f91226f0f434de7aca#303e2c717aa9558aaf7907f91226f0f434de7aca"
 dependencies = [
  "serde",
 ]

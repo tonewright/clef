@@ -124,5 +124,5 @@ fn an_answer_that_moved_or_is_spelled_otherwise_is_read_by_another_number() {
     let own = Mod::open(&xxmi_frameworks::WWMI, vec![Ini::own(AT, INI), Ini::own(r"Mods\A\menu.ini", menu)]).unwrap();
     own.ask_kept(&Whole { inis: &[AT, r"Mods\A\menu.ini"] }, &drawn_with(98), &store).unwrap();
     let bytes: Vec<u8> = store.held.lock().unwrap().values().flatten().copied().collect();
-    assert_eq!((READING, fnv_hash::bytes(&bytes)), (1, 14973859428997494748), "raise READING, and pin both here");
+    assert_eq!((READING, fnv_hash::bytes(&bytes)), (2, 14973859428997494748), "raise READING, and pin both here");
 }

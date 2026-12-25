@@ -31,6 +31,13 @@ pub fn written(program: &Program, found: &Conditions) -> Written {
     out
 }
 
+/// The variables a press of `program` is taken by or writes by in the run `found`, lowercased.
+pub fn read(program: &Program, found: &Conditions) -> BTreeSet<String> {
+    let positions = program.keys().iter().flat_map(|key| found.pressed(&key.section));
+    let tests = positions.flat_map(|position| std::iter::once(&position.guard).chain(position.groups.iter().flatten().map(|piece| &piece.when)));
+    tests.flat_map(|when| when.support()).map(str::to_ascii_lowercase).collect()
+}
+
 /// Whether a press writes `name` in one of the runs `found`, each of the first of `programs` in turn, but none would in a
 /// run that takes no step of it: each line that sets it to a number or by `time` stands under a test it fails at all of
 /// `values`, but for the numbers `[Constants]` sets.

@@ -161,6 +161,9 @@ pub(super) fn mapped(source: &str, document: &Document, parts: &BTreeMap<String,
 pub struct Computes {
     /// Its section.
     pub pass: String,
+    /// The `run` statement that ran it, one section run by two of them being two passes; `None` where another ini's
+    /// did.
+    pub run: Option<usize>,
     /// The file its `cs` names.
     pub shader: Option<String>,
     /// Its thread groups as its section states them; `None` where it states none it reads.

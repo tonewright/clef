@@ -905,7 +905,7 @@ mod sourced;
 mod shaded;
 pub use xxmi_shaded::{Blend, Drawn, Input, Left, Param, Refused, Shaded, ShaderBuffer, MAX_SIDE};
 mod call;
-pub use call::{Bound, DrawCall, Over, Skeleton, Slot, Slots};
+pub use call::{Bound, DrawCall, Over, Skeleton, Slot, Slots, Stood};
 mod handed;
 mod removal;
 use overrides::Override;

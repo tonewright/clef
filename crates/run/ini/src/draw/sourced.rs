@@ -16,7 +16,7 @@ use xxmi_syntax::Register;
 type Registers = Vec<(u32, Option<String>)>;
 type Roles = Vec<(Role, Option<String>)>;
 type Sheets<'a> = (&'a [Option<u32>], &'a [Option<(Role, &'a str)>]);
-type Worn = (Registers, Roles, pictured::Pictures, swapped::Swapped, stood::Stood);
+type Worn = (Registers, Roles, pictured::Pictures, swapped::Swapped, Vec<super::Stood>);
 type By = Vec<(Worn, Diagram<bool>)>;
 pub(crate) struct Entered {
     pub(crate) entry: Option<usize>,

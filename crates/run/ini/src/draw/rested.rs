@@ -104,19 +104,8 @@ fn refused(one: &Variable, inputs: &Inputs, (own, programs, found): (usize, &[Pr
 // first run depends on never comes out as the first run did.
 fn told_apart(menus: &BTreeSet<String>, programs: &[Program], (found, draws): (&[Conditions], &[Draws])) -> BTreeSet<String> {
     let drawn: BTreeSet<String> = draws.iter().flat_map(|one| one.calls.iter().chain(&one.layers)).flat_map(ways).flat_map(|condition| condition.meaning().support()).map(str::to_ascii_lowercase).collect();
-    let mut told = BTreeSet::new();
-    for (program, found) in programs.iter().zip(found) {
-        for position in program.keys().iter().flat_map(|k| found.pressed(&k.section)) {
-            let pieces = position.groups.iter().flatten().map(|piece| &piece.when);
-            for name in std::iter::once(&position.guard).chain(pieces).flat_map(|when| when.support()) {
-                let name = name.to_ascii_lowercase();
-                if menus.contains(&name) && !drawn.contains(&name) {
-                    told.insert(name);
-                }
-            }
-        }
-    }
-    told
+    let read: BTreeSet<String> = programs.iter().zip(found).flat_map(|(program, found)| xxmi_press::read(program, found)).collect();
+    read.into_iter().filter(|name| menus.contains(name) && !drawn.contains(name)).collect()
 }
 
 fn ways(call: &DrawCall) -> impl Iterator<Item = &Condition> {

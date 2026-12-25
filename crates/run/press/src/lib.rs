@@ -13,7 +13,7 @@ mod written;
 pub use classes::{apart, class_path, rerooted, Classes};
 pub use loaded::{clicked, pressed, Loaded};
 pub use order::order;
-pub use written::{only_steps, writes_less, written, Written};
+pub use written::{only_steps, read, writes_less, written, Written};
 
 /// One ini of a mod, as the loader loads it.
 pub struct Ini<'a> {

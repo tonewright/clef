@@ -25,9 +25,21 @@ pub struct Bound {
     /// By register, the `[Resource*]` it holds for each game texture hash the mod's checked sections name, lowercased,
     /// where that differs from `registers`.
     pub swaps: Vec<(u32, Vec<(u32, String)>)>,
-    /// By pixel constant buffer register (`ps-cb4`), the section of the pass of the mod's own whose output, or a copy
-    /// of it, it holds, and the resource the pass wrote it into where a copy names one.
-    pub stood: Vec<(String, String, Option<String>)>,
+    /// What each pixel constant buffer register holds that a pass of the mod's own wrote.
+    pub stood: Vec<Stood>,
+}
+
+/// What a pass of the mod's own wrote, or a copy of it, standing in at a pixel constant buffer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Stood {
+    /// The register, as `ps-cb4`.
+    pub at: String,
+    /// The pass's section.
+    pub pass: String,
+    /// Which run of that section wrote it, as [`super::Computes::run`] names one; `None` where another ini ran it.
+    pub run: Option<usize>,
+    /// The resource the pass wrote it into, where a copy names one.
+    pub rows: Option<String>,
 }
 
 impl Bound {

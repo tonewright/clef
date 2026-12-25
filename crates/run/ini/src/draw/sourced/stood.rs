@@ -10,10 +10,9 @@ use xxmi_eval::{Binding, Conditions, Run};
 use xxmi_syntax::{Register, Stage};
 
 use super::super::lists::Elsewhere;
+use super::super::Stood;
 
-pub(super) type Stood = Vec<(String, String, Option<String>)>;
-
-pub(super) fn worn(run: &Run, conditions: &Conditions, (filled, elsewhere): (&BTreeMap<String, String>, &Elsewhere)) -> Stood {
+pub(super) fn worn(run: &Run, conditions: &Conditions, (filled, elsewhere): (&BTreeMap<String, String>, &Elsewhere)) -> Vec<Stood> {
     run.wrote
         .iter()
         .filter_map(|&(slot, statement)| {
@@ -24,11 +23,11 @@ pub(super) fn worn(run: &Run, conditions: &Conditions, (filled, elsewhere): (&BT
                 _ => None,
             });
             let rows = held.and_then(|name| super::super::filling(name, filled).find(|link| conditions.wrote_by(statement).any(|wrote| wrote == *link)));
-            let (pass, told) = match conditions.pass_away(statement) {
-                Some(away) => (elsewhere.pass_named(away)?, elsewhere.alone(away)),
-                None => (conditions.pass_run_by(statement)?, true),
+            let (pass, run, told) = match conditions.pass_away(statement) {
+                Some(away) => (elsewhere.pass_named(away)?, None, elsewhere.alone(away)),
+                None => (conditions.pass_run_by(statement)?, Some(statement), true),
             };
-            Some((register.to_string(), pass.to_string(), rows.filter(|_| told).map(xxmi_syntax::namespace::unqualified)))
+            Some(Stood { at: register.to_string(), pass: pass.to_string(), run, rows: rows.filter(|_| told).map(xxmi_syntax::namespace::unqualified) })
         })
         .collect()
 }

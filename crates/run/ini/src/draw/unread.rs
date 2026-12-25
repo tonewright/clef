@@ -109,6 +109,7 @@ fn computes_of(c: &xxmi_eval::Computed<'_>, conditions: &Conditions, (document, 
     let passed = super::component::Passed::of(document, c.pass);
     super::Computes {
         pass: passed.pass,
+        run: Some(c.run),
         shader: passed.shader,
         dispatch: passed.dispatch,
         bound: c.bound.iter().map(|&(at, held)| (at.to_string(), held.to_string(), super::Buffer::declared_by(document, held))).collect(),

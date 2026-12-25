@@ -1,15 +1,17 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! `clef-digest [--framework <word>] [--made-up] [--by-folder] [--text <file>] <mod folder>...`: a line a mod, how long
+//! `clef-digest [--framework <word>] [--made-up] [--by-folder] [--kept] [--text <file>] <mod folder>...`: a line a mod, how long
 //! opening and asking it took and a digest of the answer (docs/COMPARE.md). It writes nothing but what `--text` names.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
-use clef::{Ini, Mod, Whole};
+use clef::{Answer, Ini, Mod, Read, Store, Whole};
 use xxmi_ini::eval::{Framework, Seen};
 use xxmi_syntax::link::{excluded, ini, walked};
 
@@ -20,6 +22,7 @@ struct Asked {
     framework: &'static Framework,
     made_up: bool,
     by_folder: bool,
+    kept: bool,
     text: Option<PathBuf>,
     folders: Vec<PathBuf>,
 }
@@ -35,13 +38,14 @@ fn main() -> ExitCode {
 }
 
 fn asked() -> Result<Asked, String> {
-    let mut asked = Asked { framework: &xxmi_frameworks::WWMI, made_up: false, by_folder: false, text: None, folders: Vec::new() };
+    let mut asked = Asked { framework: &xxmi_frameworks::WWMI, made_up: false, by_folder: false, kept: false, text: None, folders: Vec::new() };
     let mut given = std::env::args().skip(1);
     while let Some(one) = given.next() {
         match one.as_str() {
             "--framework" => asked.framework = given.next().as_deref().and_then(xxmi_frameworks::named).ok_or("--framework takes wwmi or zzmi")?,
             "--made-up" => asked.made_up = true,
             "--by-folder" => asked.by_folder = true,
+            "--kept" => asked.kept = true,
             "--text" => asked.text = Some(given.next().ok_or("--text takes a file")?.into()),
             folder => asked.folders.push(folder.into()),
         }
@@ -65,12 +69,16 @@ fn said(asked: &Asked) -> Result<(), String> {
             asks.entry(path.get(..path.rfind('\\').filter(|_| asked.by_folder).unwrap_or(0)).unwrap_or("")).or_default().push(path);
         }
         let started = Instant::now();
-        let of = Mod::open(asked.framework, inis.iter().map(|(path, text)| Ini::own(path, text)).collect()).map_err(|why| why.to_string())?;
+        let open = || Mod::open(asked.framework, inis.iter().map(|(path, text)| Ini::own(path, text)).collect()).map_err(|why| why.to_string());
+        let of = open()?;
         let said = asks.values().map(|inis| of.ask(&Whole { inis }, &seen)).collect::<Result<Vec<_>, _>>().map_err(|why| why.to_string())?;
         let took = started.elapsed();
         let questions = said.iter().flat_map(|answer| answer.asked.keys()).collect::<BTreeSet<_>>().len();
-        let text: String = said.iter().map(|answer| &answer.said).map(|read| format!("{:#?}\n{:#?}\n{:#?}\n{:#?}\n{:#?}\n", read.draws, read.keys, read.variables, read.menus, read.tagged)).collect();
+        let text = spelled(&said);
         println!("{:>8} ms  {:>3} inis  {:>5} asked  {:016x}  {}", took.as_millis(), inis.len(), questions, fnv_hash::bytes(text.as_bytes()), folder.display());
+        if asked.kept {
+            kept(&open, &asks, (&seen, &said))?;
+        }
         if asked.text.is_some() {
             texts.push_str(&format!("==== {}\n{text}", folder.display()));
         }
@@ -79,6 +87,43 @@ fn said(asked: &Asked) -> Result<(), String> {
         Some(file) => std::fs::write(file, texts).map_err(|why| format!("{}: {why}", file.display())),
         None => Ok(()),
     }
+}
+
+#[derive(Default)]
+struct Held(Mutex<BTreeMap<String, Vec<u8>>>, AtomicUsize);
+
+impl Store for Held {
+    fn read(&self, name: &str) -> Option<Vec<u8>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).get(name).cloned()
+    }
+
+    fn write(&self, name: &str, bytes: &[u8]) {
+        self.1.fetch_add(1, Relaxed);
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).insert(name.into(), bytes.into());
+    }
+}
+
+/// The mod asked with somewhere to keep its answers, then opened and asked again of what was kept, which is timed.
+fn kept(open: &dyn Fn() -> Result<Mod, String>, asks: &BTreeMap<&str, Vec<&str>>, (seen, said): (&Seen, &[Answer<Read>])) -> Result<(), String> {
+    let store = Held::default();
+    let every = || {
+        let of = open()?;
+        asks.values().map(|inis| of.ask_kept(&Whole { inis }, seen, &store)).collect::<Result<Vec<_>, _>>().map_err(|why| why.to_string())
+    };
+    every()?;
+    store.1.store(0, Relaxed);
+    let started = Instant::now();
+    let again = every()?;
+    let took = started.elapsed();
+    let missed = store.1.load(Relaxed);
+    let held = store.0.into_inner().unwrap_or_else(PoisonError::into_inner);
+    let same = again == said && spelled(&again) == spelled(said);
+    println!("{:>8} ms  {:>8} bytes kept, {}", took.as_millis(), held.values().map(Vec::len).sum::<usize>(), match (same, missed) { (true, 0) => "read back the same", (true, _) => "NOT FOUND AGAIN", _ => "NOT THE SAME" });
+    Ok(())
+}
+
+fn spelled(said: &[Answer<Read>]) -> String {
+    said.iter().map(|answer| &answer.said).map(|read| format!("{:#?}\n{:#?}\n{:#?}\n{:#?}\n{:#?}\n{:#?}\n", read.draws, read.keys, read.stated, read.variables, read.menus, read.tagged)).collect()
 }
 
 fn gathered(folder: &Path, named: &str, into: &mut Vec<(String, String)>) -> Result<(), String> {

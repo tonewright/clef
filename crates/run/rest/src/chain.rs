@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use serde::{Deserialize, Serialize};
+
 use xxmi_logic::Diagram;
 
 use crate::{Holds, Places};
@@ -12,7 +14,7 @@ const STEPS: usize = 4096;
 type When = Diagram<bool>;
 
 /// One way a pass ran: when, and the resource each register held.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Way {
     pub when: When,
     pub bound: Vec<(String, String)>,
@@ -40,7 +42,7 @@ impl Writer {
 
 /// A stream as its passes leave it: a file whole, `None` one no pass filled whole, and what each pass laid over it from a
 /// table, in order.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Stream<B> {
     pub whole: Option<B>,
     pub laid: Vec<(Places, B)>,

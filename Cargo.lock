@@ -20,6 +20,9 @@ version = "0.1.0"
 name = "clef"
 version = "0.1.0"
 dependencies = [
+ "fnv-hash",
+ "packed",
+ "serde",
  "side-by-side",
  "xxmi-eval",
  "xxmi-facts",
@@ -35,6 +38,7 @@ dependencies = [
  "xxmi-program",
  "xxmi-rest",
  "xxmi-settle",
+ "xxmi-stated",
  "xxmi-syntax",
  "xxmi-world",
 ]
@@ -58,6 +62,9 @@ version = "0.1.0"
 [[package]]
 name = "dxgi-family"
 version = "0.1.0"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "find-msvc-tools"
@@ -72,7 +79,7 @@ version = "0.1.0"
 [[package]]
 name = "fx-hash"
 version = "0.1.0"
-source = "git+https://github.com/tonewright/tacet?rev=ed0283e915ca7265910b85a7edeae3678e97051f#ed0283e915ca7265910b85a7edeae3678e97051f"
+source = "git+https://github.com/tonewright/tacet?rev=764c544efc4351ff5cc1d0b185f3debdc78d0bd2#764c544efc4351ff5cc1d0b185f3debdc78d0bd2"
 
 [[package]]
 name = "itoa"
@@ -102,6 +109,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2d4139bb28d14ad1facf21d5eb8825051b326e172d216b39f6d31df53cc97862"
 dependencies = [
  "libmimalloc-sys",
+]
+
+[[package]]
+name = "packed"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
@@ -198,7 +212,7 @@ dependencies = [
 [[package]]
 name = "tacet"
 version = "0.1.0"
-source = "git+https://github.com/tonewright/tacet?rev=ed0283e915ca7265910b85a7edeae3678e97051f#ed0283e915ca7265910b85a7edeae3678e97051f"
+source = "git+https://github.com/tonewright/tacet?rev=764c544efc4351ff5cc1d0b185f3debdc78d0bd2#764c544efc4351ff5cc1d0b185f3debdc78d0bd2"
 dependencies = [
  "fx-hash",
  "serde",
@@ -238,6 +252,9 @@ dependencies = [
 [[package]]
 name = "xxmi-captured"
 version = "0.1.0"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "xxmi-cycle"
@@ -248,6 +265,7 @@ name = "xxmi-eval"
 version = "0.1.0"
 dependencies = [
  "fx-hash",
+ "serde",
  "side-by-side",
  "xxmi-bound",
  "xxmi-fate",
@@ -267,12 +285,14 @@ name = "xxmi-expr"
 version = "0.1.0"
 dependencies = [
  "dxgi-family",
+ "serde",
 ]
 
 [[package]]
 name = "xxmi-facts"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "xxmi-picture-match",
  "xxmi-syntax",
 ]
@@ -282,6 +302,7 @@ name = "xxmi-fate"
 version = "0.1.0"
 dependencies = [
  "fx-hash",
+ "serde",
  "xxmi-logic",
  "xxmi-program",
 ]
@@ -335,6 +356,7 @@ dependencies = [
 name = "xxmi-host"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "xxmi-framework-table",
  "xxmi-logic",
  "xxmi-program",
@@ -377,12 +399,16 @@ dependencies = [
 [[package]]
 name = "xxmi-key"
 version = "0.1.0"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "xxmi-kinds"
 version = "0.1.0"
 dependencies = [
  "fx-hash",
+ "serde",
  "xxmi-eval",
  "xxmi-fate",
  "xxmi-logic",
@@ -394,6 +420,7 @@ name = "xxmi-logic"
 version = "0.1.0"
 dependencies = [
  "fx-hash",
+ "serde",
  "tacet",
  "xxmi-expr",
 ]
@@ -403,6 +430,7 @@ name = "xxmi-menu"
 version = "0.1.0"
 dependencies = [
  "fx-hash",
+ "serde",
  "side-by-side",
  "xxmi-logic",
  "xxmi-pieces",
@@ -434,6 +462,7 @@ version = "0.1.0"
 name = "xxmi-pieces"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "xxmi-logic",
 ]
 
@@ -466,6 +495,7 @@ name = "xxmi-remaps"
 version = "0.1.0"
 dependencies = [
  "dxgi-family",
+ "serde",
  "xxmi-eval",
  "xxmi-frameworks",
  "xxmi-ini",
@@ -477,6 +507,7 @@ dependencies = [
 name = "xxmi-rest"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "xxmi-logic",
 ]
 
@@ -485,6 +516,7 @@ name = "xxmi-settle"
 version = "0.1.0"
 dependencies = [
  "fx-hash",
+ "serde",
  "xxmi-eval",
  "xxmi-kinds",
  "xxmi-logic",
@@ -496,6 +528,7 @@ name = "xxmi-shaded"
 version = "0.1.0"
 dependencies = [
  "dxgi-family",
+ "serde",
  "xxmi-blend",
  "xxmi-eval",
  "xxmi-kinds",
@@ -506,10 +539,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "xxmi-stated"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "xxmi-framework-table",
+ "xxmi-host",
+ "xxmi-menu",
+ "xxmi-program",
+ "xxmi-syntax",
+]
+
+[[package]]
 name = "xxmi-syntax"
 version = "0.1.0"
 dependencies = [
  "fnv-hash",
+ "serde",
  "xxmi-expr",
  "xxmi-syntax",
 ]

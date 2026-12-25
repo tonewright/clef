@@ -11,6 +11,8 @@ publish.workspace = true
 agreement = []
 
 [dependencies]
+# What a kept answer writes and reads back.
+serde = { workspace = true }
 # The program a run executes, and the symbolic run the agreement holds it against.
 xxmi-eval = { workspace = true }
 # What each variable is, which a run to rest settles and the agreement's inputs are read from.

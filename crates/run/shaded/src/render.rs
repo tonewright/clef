@@ -4,6 +4,8 @@
 //! A pass of the mod's own that draws its files into a texture its draws wear, read as a render where the ini alone
 //! says it can be one, stating whole what the ini binds when it draws (decision 2).
 
+use serde::{Deserialize, Serialize};
+
 use xxmi_eval::{Conditions, Host, Rendered, Run};
 use xxmi_logic::{Condition, Rows};
 use xxmi_syntax::{Document, Kind, Register};
@@ -13,7 +15,7 @@ use super::whole::{whole, Whole};
 use super::{Beside, Input, Param};
 
 /// A pass of the mod's own that draws its files into a texture, read as a render.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Render {
     /// Its section, as its ini spells it.
     pub section: String,
@@ -52,7 +54,7 @@ pub struct Wearing {
 }
 
 /// Why a pass of the mod's own is not read as a render.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Refused {
     /// Another section of the mod writes its target too.
     Shared(String),
@@ -140,7 +142,7 @@ pub(super) fn input_left(input: &Input) -> Option<Left> {
 
 /// A draw of the mod's own with no buffer of its own: what `draw = N`, `draw = N, 0` or `drawinstanced = N, I, 0, 0`
 /// and `topology` say.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Drawn {
     /// The vertices its shader places each instance.
     pub vertices: u32,

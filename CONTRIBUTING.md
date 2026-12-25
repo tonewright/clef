@@ -18,6 +18,8 @@ cargo doc --locked --workspace --no-deps
 
 - **A change of what an answer says, or of speed**, is compared over real mods with the build before it
   ([COMPARE](docs/COMPARE.md)).
+- **A change that moves an answer** raises `READING`, or a host goes on reading the old one. A test pins one answer's
+  bytes beside it; the comparison over real mods says whether another moved.
 - **A change of dependencies** also runs `cargo deny --locked check licenses advisories sources bans`, and its commit
   says what the new one saves.
 
@@ -46,7 +48,7 @@ The body says the cause, the numbers, what moved in an answer and why, and what 
 | Trailer | On |
 | :--- | :--- |
 | `Release-note` | a `feat`, `fix` or `perf` a host would notice: one sentence of at most 140 characters, or `none` before the first release |
-| `Bumps` | a change of `READING`, once it exists, with its new number |
+| `Bumps` | a change of `READING`, with its new number |
 | `Issue`, `Regressed-by` | a change that answers one |
 | `Reviewed` | every commit, last: the reviews that took place, and only those |
 

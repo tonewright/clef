@@ -265,6 +265,14 @@ impl Framework {
         exporter: None,
     };
 
+    /// Everything of it an answer may rest on, as text: two that spell alike read every mod the same. What reads its
+    /// exporter's files is left out, as no answer does.
+    pub fn spelled(&self) -> String {
+        let Framework { names, filters, namespaces, flags, enabled, constants, drives, importers, merger, remapper, libraries, composites, dresses, pixel_registers, exporter: _ } = self;
+        let filters = filters.map(|filters| filters());
+        format!("{:?}", ((names().listed(), filters, namespaces, flags, enabled, constants, drives), (importers, merger, remapper, libraries, composites, dresses, pixel_registers)))
+    }
+
     /// Whether `role` is a mod's own effect, a mask or a glow, which says nothing of what a game texture is for.
     pub fn effect(&self, role: Role) -> bool {
         self.libraries.iter().flat_map(|library| library.lists).any(|list| matches!(list.does, Does::Cuts(_)) && list.sets.contains(&role))

@@ -4,6 +4,8 @@
 //! A click on a mod's own menu, read as a `[Key*]` press is: what one program's clicks are, and
 //! each button a click reaches; the icons it draws and the rows they show.
 
+use serde::{Deserialize, Serialize};
+
 use fx_hash::FxSet;
 use xxmi_program::Program;
 
@@ -54,14 +56,14 @@ impl Clicks {
 
 /// One click: the key it presses and its position, where a key's own `condition` or list reads the cursor (`None`
 /// where the frame alone makes the click), and where the cursor rests, as `cursor_x` and `cursor_y` read.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Press {
     pub key: Option<(String, usize)>,
     pub at: (f64, f64),
 }
 
 /// One button of a menu: a place of the cursor, and the function a click there applies to the mod's inputs.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Button {
     /// The click: the first of the places that click alike.
     pub press: Press,
@@ -82,7 +84,7 @@ pub struct Button {
 
 /// One ini's menu as read: its buttons, or none and `over` where it is past what a menu of buttons is and was
 /// given up whole.
-#[derive(Debug, Default, Clone, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Menu {
     pub buttons: Vec<Button>,
     pub over: bool,
@@ -109,11 +111,11 @@ impl Menu {
     }
 
     /// The resources of `icons` bound where `button` leaves a number it keeps, what is tested beside it and any arm
-    /// passed over by a variable that is not the menu's place at the number `program` starts it at: those drawn for
+    /// passed over by a variable that is not the menu's place at the number the ini `starts` it at: those drawn for
     /// that button, each once.
-    pub fn drawn<'a>(&self, button: &Button, icons: &'a [Icon], program: &Program) -> Vec<&'a str> {
+    pub fn drawn<'a>(&self, button: &Button, icons: &'a [Icon], starts: &dyn Fn(&str) -> Option<f64>) -> Vec<&'a str> {
         let left = |names: &[String]| button.slots.iter().find(|(slot, _)| names.iter().any(|name| name.eq_ignore_ascii_case(slot))).map(|(_, at)| *at);
-        let starts = |names: &[String]| program.declared(&names[0]);
+        let starts = |names: &[String]| starts(&names[0]);
         let counted = |icon: &Icon| icon.equal.iter().any(|(names, value)| left(names) == Some(*value));
         let beside = |icon: &Icon| icon.beside.iter().all(|(names, value)| left(names).or_else(|| starts(names)).is_none_or(|at| at == *value));
         let passed = |icon: &Icon| icon.apart.iter().all(|(names, value)| left(names).is_some() || self.places(&names[0], icons) || starts(names) != Some(*value));

@@ -7,6 +7,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# What a kept answer writes and reads back.
+serde = { workspace = true }
 # Which of a mod's inis are read beside which.
 xxmi-gathered = { workspace = true }
 # What reading asks of the game and of the mod's other files.
@@ -25,6 +27,11 @@ xxmi-kinds = { workspace = true }
 # What a mod's reads work out for each other.
 xxmi-eval = { workspace = true }
 xxmi-program = { workspace = true }
+# What each ini states that no run says.
+xxmi-stated = { workspace = true }
+# A kept answer's bytes, and the name they lie under.
+packed.workspace = true
+fnv-hash.workspace = true
 # What a texture of the game's is to a test.
 xxmi-facts = { workspace = true }
 xxmi-framework-table = { workspace = true }

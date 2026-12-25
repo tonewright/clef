@@ -4,6 +4,8 @@
 //! A mod's picture filters: what each `[Filter*]` states, what `@` and `->` read of one, and
 //! the bindings a run keeps a draw's picture binds and its snapshot of the pixel shader's textures in.
 
+use serde::{Deserialize, Serialize};
+
 use fx_hash::{FxMap, FxSet};
 use xxmi_logic::expr::Value;
 use xxmi_syntax::{Document, Fate, Register, SectionKind, Stage};
@@ -14,7 +16,7 @@ use crate::{Program, Stmt};
 pub const DEFAULT_CONFIDENCE: f64 = 0.75;
 
 /// A `[Filter*]` section: the picture a bind looks for among a draw's textures.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PictureFilter {
     /// Lowercased.
     pub section: String,

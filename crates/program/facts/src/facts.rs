@@ -4,6 +4,8 @@
 //! What the game binds in the parts an ini is read in, as its run reads it: a table of the parts, or the replies to the
 //! questions its programs ask, all of them asked before it runs.
 
+use serde::{Deserialize, Serialize};
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -12,7 +14,7 @@ use super::looks::Bound;
 use super::seen::{Seen, EMPTY};
 
 /// What the parts a range matches hold at a pixel texture register.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Texture {
     /// Whether the game binds one there in any of them.
     pub binds: bool,

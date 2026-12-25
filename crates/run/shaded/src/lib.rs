@@ -5,6 +5,8 @@
 //! their stages, their blend, depth and sides, and what each register of a stage they name a file for holds there,
 //! read off the loader model's way to the draw, never off a section's name.
 
+use serde::{Deserialize, Serialize};
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_blend::{Factors, Target, TARGETS};
@@ -16,7 +18,7 @@ pub use xxmi_blend::Blend;
 
 /// What the custom shaders a draw is reached under draw it with, each setting the innermost's that states it; only a
 /// draw under one naming a file of a stage, or one turning culling off, has one.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Shaded {
     /// The innermost custom shader it is reached under, as its own ini spells it.
     pub section: String,
@@ -119,7 +121,7 @@ impl Topology {
 }
 
 /// What a register holds at a draw.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Input {
     /// A file of the mod, from the ini's folder.
     File(String),
@@ -141,7 +143,7 @@ pub enum Input {
 }
 
 /// What a `[Resource*]` declaring a buffer holds.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ShaderBuffer {
     /// A typed buffer of elements of a format.
     Typed(dxgi_family::Element),
@@ -162,7 +164,7 @@ impl ShaderBuffer {
 }
 
 /// What an ini parameter holds at a draw.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Param {
     Number(f64),
     /// The value of a variable of the mod, by its name.

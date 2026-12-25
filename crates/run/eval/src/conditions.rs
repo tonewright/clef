@@ -37,6 +37,8 @@ pub use xxmi_pieces::Piece;
 mod wrote;
 
 pub(crate) use wrote::Wrote;
+use serde::{Deserialize, Serialize};
+
 use xxmi_bound::Holding;
 pub(crate) use xxmi_bound::{cell_of, game_slot, is_game, saved, slot_of, standing, unsaved_of, writer, wrote};
 
@@ -125,7 +127,7 @@ pub struct Position {
 pub type Spelled = (Condition, Vec<(String, f64)>);
 
 /// One position of a `[Key*]` with its guard and its pieces spelled as conditions.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Taken {
     pub guard: Condition,
     /// Where a press there writes what.

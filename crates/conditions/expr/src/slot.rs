@@ -4,10 +4,12 @@
 //! A pipeline slot's name as the loader reads it (LOADER §6.5): what the slot holds, of which shader stage, at which
 //! number, within the loader's ranges.
 
+use serde::{Deserialize, Serialize};
+
 use crate::scan::is_space;
 
 /// A shader stage, by the letter its slots' names open with.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Stage {
     Vertex,
     Hull,

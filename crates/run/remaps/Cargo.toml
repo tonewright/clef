@@ -12,6 +12,8 @@ name = "all"
 path = "tests/main.rs"
 
 [dependencies]
+# What a kept answer writes and reads back.
+serde = { workspace = true }
 # The inis run as the loader runs them: the remappers' runs, and which wrote what a draw binds.
 xxmi-eval = { workspace = true }
 # A table's `[Resource*]` section.

@@ -21,6 +21,8 @@
 //! The framework's own inis tag too, and the loader matches every loaded ini's sections: its [`Filters`] lie under the
 //! mod's tags, and a shader its sections tag reads its value where the mod's own tag none.
 
+use serde::{Deserialize, Serialize};
+
 use xxmi_logic::expr::{Expr, Node, Value};
 use xxmi_syntax::{Document, Fate, Origin, SectionKind};
 
@@ -121,7 +123,7 @@ impl Filters {
 
 /// A pixel-stage constant buffer test that reads 0 in a part: the bytes its colour pass is bound at the register,
 /// beside the sizes the tags that reach the part ask.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Unmatched {
     pub first: Option<u32>,
     pub count: Option<u32>,

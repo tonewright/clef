@@ -66,6 +66,13 @@ pub fn bytes(bytes: &[u8]) -> u64 {
     Fnv::new().bytes(bytes).finish()
 }
 
+/// The 128-bit FNV-1a digest of `bytes`: a name for them where two of one name would be taken for each other.
+pub fn wide(bytes: &[u8]) -> u128 {
+    const OFFSET: u128 = 0x6c62_272e_07bb_0142_62b8_2175_6295_c58d;
+    const PRIME: u128 = 0x0000_0000_0100_0000_0000_0000_0000_013b;
+    bytes.iter().fold(OFFSET, |state, byte| (state ^ u128::from(*byte)).wrapping_mul(PRIME))
+}
+
 /// The digest of `words`, a word a step.
 pub fn words(words: impl IntoIterator<Item = u64>) -> u64 {
     Fnv::new().words(words).finish()

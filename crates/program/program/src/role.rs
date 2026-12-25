@@ -3,7 +3,10 @@
 
 //! What a mod says one of its textures is for, and the line that says it.
 
-use serde::{Serialize, Serializer};
+use std::collections::BTreeSet;
+use std::sync::{LazyLock, Mutex, PoisonError};
+
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// The word a game calls one of its texture roles, as a library's table spells it.
 ///
@@ -14,6 +17,22 @@ pub struct Role(&'static str);
 impl Serialize for Role {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(self.0)
+    }
+}
+
+static WORDS: LazyLock<Mutex<BTreeSet<&'static str>>> = LazyLock::new(Mutex::default);
+
+/// A word read is kept once for as long as the process lives.
+impl<'de> Deserialize<'de> for Role {
+    fn deserialize<D: Deserializer<'de>>(read: D) -> Result<Self, D::Error> {
+        let word = String::deserialize(read)?;
+        let mut words = WORDS.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(had) = words.get(word.as_str()) {
+            return Ok(Self(had));
+        }
+        let kept: &'static str = Box::leak(word.into_boxed_str());
+        words.insert(kept);
+        Ok(Self(kept))
     }
 }
 

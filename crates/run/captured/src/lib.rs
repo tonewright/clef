@@ -3,13 +3,15 @@
 
 //! What the lists a mod's parts run capture of the game's bones, and which branch of a list binds it.
 
+use serde::{Deserialize, Serialize};
+
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The registers the game binds a part's bones at.
 pub const GAME_BONES: [&str; 2] = ["vs-cb4", "vs-cb3"];
 
 /// What the lists a mod's parts run capture of the game's bones.
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Captured {
     /// Each resource saved from the game's bones, by its name across inis, and the parts whose overrides run a list saving it.
     pub resources: BTreeMap<String, BTreeSet<u32>>,
@@ -20,7 +22,7 @@ pub struct Captured {
 }
 
 /// One binding of a register: the list, the branches open around it, outermost first, and its line.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Bound {
     pub list: String,
     pub branches: Vec<u32>,

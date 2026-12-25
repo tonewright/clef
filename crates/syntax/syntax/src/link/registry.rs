@@ -33,6 +33,14 @@ impl Registry {
         self.globals.contains_key(&lower(variable.as_bytes()))
     }
 
+    /// Every global and section it holds, in order: what two registries are told apart by.
+    pub fn listed(&self) -> Vec<(&[u8], String)> {
+        let globals = self.globals.iter().map(|(name, locked)| (name.as_slice(), format!("{locked}")));
+        let mut out: Vec<(&[u8], String)> = globals.chain(self.sections.iter().map(|(name, kind)| (name.as_slice(), format!("{kind:?}")))).collect();
+        out.sort_unstable();
+        out
+    }
+
     fn global(&self, key: &[u8]) -> Option<bool> {
         self.globals.get(key).copied()
     }

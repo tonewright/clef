@@ -4,6 +4,8 @@
 //! What lines may read before every way through them writes it, and what they may write: the walk a scratch variable
 //! is found by.
 
+use serde::{Deserialize, Serialize};
+
 use std::collections::BTreeSet;
 
 use fx_hash::FxMap;
@@ -47,7 +49,7 @@ pub struct Fate {
 }
 
 /// How the lines of a load set read a variable.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Read {
     /// No line reads it.
     #[default]

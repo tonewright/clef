@@ -8,6 +8,8 @@
 //! Static: a walk of every section in the context of what calls it, and no run of the program. A mod's inis are read
 //! together, so a menu in one file and the model it switches in another meet under one name.
 
+use serde::{Deserialize, Serialize};
+
 use std::collections::BTreeSet;
 
 use fx_hash::FxMap;
@@ -15,7 +17,7 @@ use xxmi_fate::Read;
 use xxmi_eval::{is_local, is_parameter, Clicks, Framework, Host, Inputs, Program, Scene, Weighs};
 
 /// Who moves a variable.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Kind {
     /// A `[Key*]` list moves it.
     Key,
@@ -39,7 +41,7 @@ pub enum Kind {
 }
 
 /// One variable of a mod.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Variable {
     /// Lowercased, in its namespace.
     pub name: String,
@@ -92,7 +94,7 @@ pub struct Variable {
 }
 
 /// What a detected variable settles to for each set of the meshes it watches for on screen.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Sighted {
     /// The hashes of the overrides its value depends on, lowercased, in order.
     pub hashes: Vec<String>,
@@ -116,7 +118,7 @@ impl Sighted {
 }
 
 /// What one of a switch's drives is sent at each of its values.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Weight {
     pub drive: Drive,
     /// `(value, weight)`, in the order of the variable's `values`.
@@ -124,7 +126,7 @@ pub struct Weight {
 }
 
 /// Where a variable's value is written, rather than tested.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Drive {
     /// A framework's shape-key value, for the key id set before it.
     ShapeKey(u32),

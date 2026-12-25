@@ -42,7 +42,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use xxmi_logic::Condition;
 
@@ -53,7 +53,7 @@ pub use xxmi_eval::Role;
 use xxmi_eval::Framework;
 
 /// One file the mod supplies, and what it stands in for.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TextureBinding {
     /// As written, relative to the ini's own folder.
     pub file: String,
@@ -63,7 +63,6 @@ pub struct TextureBinding {
     /// `ps-tN` name a resource, not a filename, and the same file is declared
     /// under several sections often enough that matching on the path would put
     /// one author's statement on another's sheet.
-    #[serde(default)]
     pub resource: String,
     /// The game texture this replaces, lowercased.
     ///
@@ -82,7 +81,6 @@ pub struct TextureBinding {
     pub priority: i32,
     /// The `[TextureOverride*]` section that swaps it in, as its ini spells it; empty for a file no section swaps in.
     /// The loader runs two sections of one priority on one texture in the order of their names.
-    #[serde(skip)]
     pub section: String,
     /// The role its author declared, where one did.
     ///
@@ -217,7 +215,7 @@ pub fn slots(bindings: &[TextureBinding]) -> Vec<TextureSlot> {
 /// to the file that happened to carry it, so a mod that names its diffuse once
 /// and then switches the file by hash has still named every variant's role —
 /// which is how most of a real library switches skins.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Statement {
     /// The `[Resource*]` it names, lowercased. Joined to a slot through the
     /// bindings that share it.
@@ -237,7 +235,6 @@ pub struct Statement {
     pub condition: Condition,
     /// Whether the draw reads the resource itself -- a `ps-tN`, or a role a library's list sets from it before a
     /// draw -- rather than naming what the game texture it is a variant of is for.
-    #[serde(default)]
     pub binds: bool,
 }
 

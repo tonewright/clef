@@ -29,10 +29,8 @@ pub struct ComponentInfo {
     pub match_index_count: u32,
     /// Whether its section states `match_first_index` or `match_index_count`: one that states neither matches every
     /// draw of its hash.
-    #[serde(default)]
     pub ranged: bool,
     /// Its `match_priority`: the loader runs the sections claiming one draw in rising priority.
-    #[serde(default)]
     pub priority: i32,
     /// The `vg_offset` and `vg_count` this component assigns into the WWMI
     /// namespace — where its bones sit in the merged skeleton the mod was
@@ -46,33 +44,25 @@ pub struct ComponentInfo {
     pub vg_offset: Option<u32>,
     pub vg_count: Option<u32>,
     /// Why the ini's own bone tables (`[ResourceDrawBoneMapComponentN]`) give this component no range, where it ships them.
-    #[serde(default)]
     pub unread_bones: Option<String>,
     /// Why what the loader draws from this component's section is not all read: a draw it reaches that no call came from.
-    #[serde(default)]
     pub lost: Option<String>,
     /// The passes of the mod's own, by what they run, that change what this component's draws bind and that the host
     /// does not run: drawn as its files hold it.
-    #[serde(default)]
     pub computed: Vec<String>,
     /// Every pass of the mod's own its section runs, in the order its section runs them; not serialized, so a reading
     /// that has been through a file holds none.
-    #[serde(skip)]
     pub computes: Vec<Computes>,
     /// Every pass of the mod's own a list in another ini ran for its section; not serialized, read only by the rig reader.
-    #[serde(skip)]
     pub reached: Vec<Reached>,
     /// Each run of the framework's merger its section makes, in order; the one into the mesh's skeleton
     /// ([`Draws::skeleton`](super::Draws::skeleton)) is [`Self::vg_offset`] and [`Self::vg_count`].
-    #[serde(default)]
     pub merges: Vec<Merge>,
     /// The skeletons its section runs the merger into at a range it does not set: whatever range the last section
     /// left, which the loader's order decides.
-    #[serde(default)]
     pub unranged: Vec<String>,
     /// The part whose posed vertices its draws are drawn from, where that part's section saved them and this one's
     /// bound the copy: set by `xxmi_meshes::by_set`, which gives such draws a mesh of their own.
-    #[serde(default)]
     pub copied: Option<Copied>,
     /// Whether *any* draw of this component is drawn with alpha blending.
     ///
@@ -107,15 +97,12 @@ pub struct ComponentInfo {
     pub opacity: Option<f32>,
     /// Each number the section sets a variable to under no condition, as `(name, value)`, the name lowercased and
     /// without its `$`: what the loader writes whenever the game draws this component, whatever the mod's state.
-    #[serde(default)]
     pub sets: Vec<(String, f64)>,
     /// Each resource the ini swaps by hash that its section, or a list it runs, binds at a pixel register only under a
     /// test of the shader: where its file draws, not its role; not serialized.
-    #[serde(skip)]
     pub armed: BTreeSet<String>,
     /// Each resource the ini swaps by hash that its section, or a list it runs, binds at a pixel register outside any
     /// shader arm; not serialized.
-    #[serde(skip)]
     pub plain: BTreeSet<String>,
 }
 
@@ -170,7 +157,7 @@ pub(super) fn mapped(source: &str, document: &Document, parts: &BTreeMap<String,
 
 /// A pass of the mod's own, run by a component's section: its section and the shader file its `cs`
 /// names, as written, and the resource each register held for it, lowercased, with the buffer one declares.
-#[derive(Debug, Default, Clone, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Computes {
     /// Its section.
     pub pass: String,
@@ -213,7 +200,7 @@ impl Computes {
 }
 
 /// What a register of a pass held on one way to it that is no resource of the mod's.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Held {
     /// What the game bound at `register` for the part `part`'s draw, saved and bound here: in the frame before where
     /// `before`, a copy kept past `[Present]`.
@@ -231,7 +218,7 @@ pub type Params = Vec<(String, xxmi_logic::Rows<xxmi_shaded::Param>)>;
 
 /// A pass a list in another ini of the load set runs: its section there, its `cs` and groups as that ini
 /// states them, its file relative to the part's ini, and each way to it with every register's resource and buffer.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Reached {
     pub pass: String,
     pub shader: Option<String>,

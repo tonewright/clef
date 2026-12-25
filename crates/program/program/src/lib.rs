@@ -67,7 +67,7 @@ pub use rendered::{wearing, Rendered};
 pub use identities::held_of;
 pub use same::{same_of, Side};
 pub use xxmi_syntax::{Resource, Rows, Texture};
-pub use program::{numbered, Index, Key, LayoutChange, LayoutOverride, Program, Section, Source, Stmt, ToggleKind};
+pub use program::{declared_among, numbered, Index, Key, LayoutChange, LayoutOverride, Program, Section, Source, Stmt, ToggleKind};
 pub use role::{applied, declared_role, declared_role_of, Applied, Declared, Role};
 pub use tree::{presence, read_document};
 

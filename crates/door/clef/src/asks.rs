@@ -13,9 +13,18 @@ use xxmi_settle::{Click, Named};
 use xxmi_syntax::link::walked;
 use xxmi_world::{Asked, Asking};
 
-use crate::{answer, Ask, Mod, Read, Refused, Whose};
+use serde::{Deserialize, Serialize};
 
-pub trait Sealed {}
+use crate::{answer, Ask, Mod, Read, Refused, Stated, Whose};
+
+pub trait Sealed {
+    // What a kept answer is named by, beside the inis.
+    fn spelled(&self) -> Vec<u8>;
+}
+
+fn packed(ask: &(impl Serialize + ?Sized)) -> Vec<u8> {
+    packed::pack(ask).expect("an ask's lists know their lengths")
+}
 
 pub struct Call<'a> {
     pub(crate) of: &'a Mod,
@@ -24,28 +33,28 @@ pub struct Call<'a> {
 
 /// Everything these inis of the mod do, by their paths, read as the loader loads them beside the mod's others: what each
 /// draws and wears, its keys, its menu and every variable. Answered in the order they are named.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Serialize)]
 pub struct Whole<'a> {
     pub inis: &'a [&'a str],
 }
 
 /// What these inis draw, as [`Whole`] says it, without the work the keys and menus take: for one more of the pipelines
 /// the game draws a part with.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Serialize)]
 pub struct Draws<'a> {
     pub inis: &'a [&'a str],
 }
 
 /// What this ini declares to draw, with no condition worked out: every call, texture and removal reads as always, and a
 /// draw whose range a variable gives is left out.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Serialize)]
 pub struct Shape<'a> {
     pub ini: &'a str,
 }
 
 /// Which calls this ini, run alone, draws once it rests with some variables held: for each state, places among [`Shape`]'s
 /// calls. A call drawn either way through something unknown is one.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Serialize)]
 pub struct Held<'a> {
     pub ini: &'a str,
     /// By state, each variable held, by the name a [`Whole`]'s conditions give it; one of no such name holds nothing.
@@ -54,13 +63,14 @@ pub struct Held<'a> {
 
 /// What clicks on a menu leave, each taken from rest: what every variable holds before the last place is clicked and
 /// after, by ini; none where the inis never rest.
+#[derive(Debug, Serialize)]
 pub struct Clicked<'a> {
     pub inis: &'a [&'a str],
     pub clicks: &'a [Click<'a>],
 }
 
 /// What each run of key presses leaves after each press, every run from the mod as declared.
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 pub struct Pressed<'a> {
     pub inis: &'a [&'a str],
     pub runs: &'a [Vec<Key>],
@@ -69,7 +79,7 @@ pub struct Pressed<'a> {
 }
 
 /// What [`Pressed`] is answered.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Presses {
     /// The mod as declared, before any press.
     pub start: State,
@@ -78,7 +88,7 @@ pub struct Presses {
 }
 
 /// What a mod's keys left.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct State {
     /// What each variable the keys move holds.
     pub values: BTreeMap<String, f64>,
@@ -124,13 +134,15 @@ impl Mod {
 }
 
 impl Mod {
-    fn whole(&self, inis: &[&str], asking: &Asking<'_>) -> Result<Read, Refused> {
+    fn whole(&self, inis: &[&str], asking: &Asking<'_>) -> Result<(Read, Vec<Program>), Refused> {
         let Mod { gathered, worked, .. } = self;
         self.loaded(inis, |order, own, beside| {
             let named = |path: &str, variable: &str| gathered.named(path, variable);
             let read = xxmi_ini::read_together_named(gathered.framework(), &gathered.beside(), (own, beside), (asking, gathered.drawn()), &named, worked, &gathered.theirs());
-            let Read { draws, keys, programs, variables, menus, tagged } = read;
-            Read { draws: as_asked(order, draws), keys: as_asked(order, keys), programs: as_asked(order, programs), menus: as_asked(order, menus), variables, tagged }
+            let xxmi_ini::Together { draws, keys, programs, variables, menus, tagged } = read;
+            let stated = programs.iter().zip(&menus).map(|(program, menu)| Stated::of(gathered.framework(), program, menu)).collect();
+            let read = Read { draws: as_asked(order, draws), keys: as_asked(order, keys), stated: as_asked(order, stated), menus: as_asked(order, menus), variables, tagged };
+            (read, as_asked(order, programs))
         })
     }
 
@@ -144,7 +156,7 @@ impl Mod {
             return Ok(kept);
         }
         let trial = asking.trial();
-        let Read { programs, keys, .. } = self.whole(inis, &trial)?;
+        let (Read { keys, .. }, programs) = self.whole(inis, &trial)?;
         let asked = trial.asked();
         asking.keep(asked.clone());
         Ok(self.keep(places, Kept { programs, keys, asked }))
@@ -167,22 +179,30 @@ fn as_asked<T: Clone>(order: &[usize], read: Vec<T>) -> Vec<T> {
     out
 }
 
-impl Sealed for Whole<'_> {}
+impl Sealed for Whole<'_> {
+    fn spelled(&self) -> Vec<u8> {
+        packed(&("Whole", self))
+    }
+}
 
 impl Ask for Whole<'_> {
     type Said = Read;
 
     fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, Refused> {
         let trial = asking.trial();
-        let read = of.whole(self.inis, &trial)?;
+        let (read, programs) = of.whole(self.inis, &trial)?;
         let asked = trial.asked();
         asking.keep(asked.clone());
-        of.keep(of.places(self.inis)?, Kept { programs: read.programs.clone(), keys: read.keys.clone(), asked });
+        of.keep(of.places(self.inis)?, Kept { programs, keys: read.keys.clone(), asked });
         Ok(read)
     }
 }
 
-impl Sealed for Draws<'_> {}
+impl Sealed for Draws<'_> {
+    fn spelled(&self) -> Vec<u8> {
+        packed(&("Draws", self))
+    }
+}
 
 impl Ask for Draws<'_> {
     type Said = Vec<answer::Draws>;
@@ -196,7 +216,11 @@ impl Ask for Draws<'_> {
     }
 }
 
-impl Sealed for Shape<'_> {}
+impl Sealed for Shape<'_> {
+    fn spelled(&self) -> Vec<u8> {
+        packed(&("Shape", self))
+    }
+}
 
 impl Ask for Shape<'_> {
     type Said = answer::Draws;
@@ -207,7 +231,11 @@ impl Ask for Shape<'_> {
     }
 }
 
-impl Sealed for Held<'_> {}
+impl Sealed for Held<'_> {
+    fn spelled(&self) -> Vec<u8> {
+        packed(&("Held", self))
+    }
+}
 
 impl Ask for Held<'_> {
     type Said = Vec<BTreeSet<usize>>;
@@ -234,7 +262,11 @@ impl Ask for Held<'_> {
     }
 }
 
-impl Sealed for Clicked<'_> {}
+impl Sealed for Clicked<'_> {
+    fn spelled(&self) -> Vec<u8> {
+        packed(&("Clicked", self))
+    }
+}
 
 impl Ask for Clicked<'_> {
     type Said = Vec<Option<[Named; 2]>>;
@@ -249,7 +281,11 @@ impl Ask for Clicked<'_> {
     }
 }
 
-impl Sealed for Pressed<'_> {}
+impl Sealed for Pressed<'_> {
+    fn spelled(&self) -> Vec<u8> {
+        packed(&("Pressed", self))
+    }
+}
 
 impl Ask for Pressed<'_> {
     type Said = Presses;

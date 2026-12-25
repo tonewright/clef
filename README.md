@@ -17,7 +17,8 @@ let whole = hat.ask(&Whole { inis: &[r"Mods\Hat\mod.ini"] }, &Silent)?;
 ```
 
 `whole.said` is the answer: each draw with its condition and what it wears, the keys and the menu. `whole.asked` is every
-question about the game it rests on; `Silent` is a game nothing is known of, and a host passes its own `World`.
+question about the game it rests on; `Silent` is a game nothing is known of, and a host passes its own `World`. A host with
+somewhere to keep bytes asks with `ask_kept`, and what was answered before is read back, not worked out.
 
 ## Build and try it
 

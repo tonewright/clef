@@ -4,6 +4,8 @@
 //! What a press of one position writes, composed as the loader runs it (its `run` list before the values, the values,
 //! the list after them) and spelled as pieces over the state it is pressed at.
 
+use serde::{Deserialize, Serialize};
+
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -11,7 +13,7 @@ use xxmi_logic::symbolic::{lost, num, unknown, Leaf, Sym};
 use xxmi_logic::{Compare, Diagram};
 
 /// Where a press is pressed at, and the values it writes there.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Piece {
     pub when: Diagram<bool>,
     pub sets: Vec<(String, f64)>,

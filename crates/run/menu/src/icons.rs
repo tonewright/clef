@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use serde::{Deserialize, Serialize};
+
 use std::collections::BTreeMap;
 
 use xxmi_syntax::SectionKind;
@@ -9,7 +11,7 @@ use xxmi_logic::expr::{self, Expr, Node, Op};
 use xxmi_program::{Program, Source, Stmt};
 
 /// A resource bound to a texture slot under one test or more, with the whole of what it is bound under.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Icon {
     /// The resource's section name without its kind, as the ini writes it.
     pub resource: String,
@@ -32,7 +34,7 @@ pub struct Icon {
 }
 
 /// A state an icon is bound under that stands for a switch at a number.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Stands {
     pub state: String,
     pub switch: String,

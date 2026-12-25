@@ -8,7 +8,7 @@
 //! stays unknown through arithmetic and comparison, so a condition resting on it can say so.
 
 /// What an expression came to.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub enum Value {
     Num(f64),
     /// Nothing the program holds and nothing the host states.

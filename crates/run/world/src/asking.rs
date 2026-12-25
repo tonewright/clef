@@ -28,7 +28,8 @@ impl<'w> Asking<'w> {
         Self { world, over: None, asked: Mutex::default() }
     }
 
-    /// This, for a trial that may be thrown away: what it asks is its own until [`Self::keep`] is given it.
+    /// This, for a trial that may be thrown away: what it asks is its own, what this asked before
+    /// it included, until [`Self::keep`] is given it.
     pub fn trial(&self) -> Asking<'_> {
         Asking { world: self.world, over: Some(self), asked: Mutex::default() }
     }
@@ -43,12 +44,12 @@ impl<'w> Asking<'w> {
         self.asked.into_inner().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// The reply to `question`, asked of the world where it was not before.
+    /// The reply to `question`, asked of the world where neither this nor what it is a trial of asked it before.
     pub fn reply(&self, question: Question) -> Reply {
-        if let Some(reply) = self.had(&question) {
+        if let Some(reply) = self.held().get(&question).cloned() {
             return reply;
         }
-        let reply = self.world.reply(&question);
+        let reply = self.over.and_then(|over| over.had(&question)).unwrap_or_else(|| self.world.reply(&question));
         self.held().insert(question, reply.clone());
         reply
     }
@@ -161,7 +162,7 @@ mod tests {
         trial.reply(ONE);
         trial.reply(two());
         let kept = trial.asked();
-        assert_eq!((count.load(std::sync::atomic::Ordering::Relaxed), kept.len()), (3, 1), "the first question of the outer, and the second of each trial");
+        assert_eq!((count.load(std::sync::atomic::Ordering::Relaxed), kept.len()), (3, 2), "the first question of the outer, and the second of each trial");
         asking.keep(kept);
         assert_eq!(asking.asked().into_keys().collect::<Vec<_>>(), [two(), ONE]);
     }

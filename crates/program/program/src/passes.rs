@@ -8,6 +8,8 @@
 //! ini's section is what the ini hands it, and a section such a run may enter says which slots it binds anew on the
 //! way to each pass, which `Writes` joins across a load set.
 
+use serde::{Deserialize, Serialize};
+
 use std::sync::Arc;
 
 use xxmi_syntax::statement::{self, Hands, List, Statement};
@@ -48,7 +50,7 @@ pub struct Cleared {
 /// A target of the mod's own a pass draws into in place of the game's, cleared at each use: the name a description
 /// reads it by, its section's as the ini spells it, past its kind's prefix; whether a depth of the mod's own is bound beside it at `od`; its
 /// colour's clear and that depth's.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Target {
     pub name: String,
     pub depth: bool,

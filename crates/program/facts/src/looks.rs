@@ -4,6 +4,8 @@
 //! A host input whose values each bind other pictures, and the pictures each binds, so a `->HammingDistance` test reads
 //! each look's distance.
 
+use serde::{Deserialize, Serialize};
+
 use super::atoms::Measured;
 
 type Pictures = Vec<((u32, u32), u32, Vec<Vec<u64>>)>;
@@ -11,7 +13,7 @@ type Pictures = Vec<((u32, u32), u32, Vec<Vec<u64>>)>;
 type Bounds = Vec<((u32, u32), u32, Vec<Option<Bound>>)>;
 
 /// A texture a look binds at a register.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Bound {
     /// One nothing is known of, in a look that may bind another than the usual one's.
     Any,

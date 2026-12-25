@@ -17,6 +17,7 @@ mod weights;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use serde::Serialize;
 use xxmi_eval::{Host, Index, Program, Value};
 
 pub use lanes::{Lane, Replayed, Replays};
@@ -191,6 +192,7 @@ pub fn settle_together(programs: &[&Program], hosts: &[&dyn Host], pinned: &[&BT
 pub type Named = Vec<BTreeMap<String, Value>>;
 
 /// A click of a mod's own menu: what holds while its inis come to rest, and the places clicked in turn.
+#[derive(Debug, Clone, Copy, Serialize)]
 pub struct Click<'a> {
     pub pinned: &'a BTreeMap<String, f64>,
     pub places: &'a [(f64, f64)],

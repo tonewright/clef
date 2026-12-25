@@ -7,6 +7,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# What a kept answer writes and reads back.
+serde = { workspace = true }
 # The program a scene is of, and the roles a framework's library gives.
 xxmi-program = { workspace = true }
 # What the framework a mod is loaded by says of itself, which a scene asks.

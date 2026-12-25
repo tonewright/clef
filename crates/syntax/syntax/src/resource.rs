@@ -3,11 +3,13 @@
 
 //! What a `[Resource*]` section declares, each key read as the loader reads a setting.
 
+use serde::{Deserialize, Serialize};
+
 use crate::Document;
 
 /// A `[Resource*]` section's declaration, each key as written and trimmed; `None` where it states none or an empty
 /// value.
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Resource {
     /// Its `type`.
     pub kind: Option<String>,
@@ -89,7 +91,7 @@ impl Resource {
 }
 
 /// Rows a pass writes unordered, as its `[Resource]` declares them.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rows {
     pub rows: u32,
     /// Its `format`, a DXGI name as written.
@@ -97,7 +99,7 @@ pub struct Rows {
 }
 
 /// A texture a pass writes unordered, as its `[Resource]` declares it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Texture {
     pub width: u32,
     pub height: u32,

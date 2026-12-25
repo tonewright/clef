@@ -1,6 +1,6 @@
 # Comparing answers over real mods
 
-**Status:** built, 2026-12-24. How a change is held to the build before it over mods on your own disk, and timed.
+**Status:** built, 2026-12-25. How a change is held to the build before it over mods on your own disk, and timed.
 
 `clef-digest` opens each folder you name as one mod, asks it whole, and prints a line a mod: how long that took, how many
 inis, how many questions its answers rest on, and a digest of everything it answered. It writes nothing.
@@ -13,6 +13,7 @@ cargo run --release -p clef-digest -- <mod folder>...
 | :--- | :--- |
 | `--by-folder` | asks each folder of the mod apart, read beside the others, as a host does |
 | `--made-up` | answers every test of the game's textures, tags, buffers and targets from a made-up game, the same one in any build; without it nothing of the game is known |
+| `--kept` | asks each mod again with somewhere to keep its answers, then opens it anew and asks for what was kept: a second line says how long that took, how many bytes were kept and whether every answer came back the same |
 | `--framework <word>` | the framework the mods are made for, `wwmi` where it is not said |
 
 1. Build it at the commit before the change and copy the executable out of `target/release`.

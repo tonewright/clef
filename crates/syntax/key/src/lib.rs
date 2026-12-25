@@ -19,7 +19,7 @@ pub use ini::{fires, in_ini, named, of_ini};
 pub use printed::{printed, read};
 
 /// A key and exactly the modifiers held with it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize)]
 pub struct Key {
     /// The virtual-key code.
     pub vk: u32,

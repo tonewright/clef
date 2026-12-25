@@ -11,6 +11,8 @@ publish.workspace = true
 fixture = ["xxmi-eval/fixture"]
 
 [dependencies]
+# What a kept answer writes and reads back.
+serde = { workspace = true }
 # The program a mod's inis are lowered to, which the walk reads.
 xxmi-eval = { workspace = true }
 # Which variables its lines read before they write them.

@@ -4,6 +4,8 @@
 //! The palettes a mod compacts its merged skeleton into, read off the runs of the framework's remappers, and the block of
 //! that skeleton each part takes by a mod's bone tables.
 
+use serde::{Deserialize, Serialize};
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_eval::{whole, Conditions, Importer, Remapped};
@@ -20,7 +22,7 @@ mod forwards;
 
 /// The palettes a mod compacts its merged skeleton into so a byte addresses each, as its runs of the framework's
 /// remappers build them: a map a palette, numbered by the remapper's map variable.
-#[derive(Debug, Default, Clone, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Remaps {
     /// The draws on a palette in [`Self::built`] with a way left out, as the buffers it binds are not to be read.
     pub undrawn: usize,
@@ -84,7 +86,7 @@ impl Remaps {
 }
 
 /// How long each map of a remap's table is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Length {
     /// As its run states it.
     Stated(u32),
@@ -113,7 +115,7 @@ impl Length {
 
 /// A palette a forward remap builds from a merged skeleton through a table among the mod's files, drawn by ids no blend
 /// remap rewrote: what each slot of the palette is, read as a forward map is.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Gather {
     /// The line of its run.
     pub line: usize,

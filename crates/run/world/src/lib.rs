@@ -26,7 +26,7 @@ pub trait World: Sync {
 
 /// One thing the inis cannot say. A part is the range of indices a section matches, open where it names no first index or
 /// no count; an ini is named by its path as the loader names it.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Question {
     /// What a part holds at a pixel texture register: a [`Reply::Texture`].
     Texture { part: Range, register: u32 },
@@ -56,7 +56,7 @@ pub enum Question {
 }
 
 /// What a [`World`] replies.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Reply {
     /// Nothing is known of it.
     Unknown,
@@ -76,7 +76,7 @@ pub enum Reply {
 }
 
 /// A stream passes lay from their tables, asked for one draw.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Laying {
     pub stream: Stream<Buffer>,
     /// The format and stride the draw binds it as.
@@ -98,7 +98,6 @@ pub struct Buffer {
     /// Zero when the section declared none, which real inis do.
     pub stride: u32,
     /// The `type` it declares, verbatim; empty where it declares none.
-    #[serde(default)]
     pub kind: String,
 }
 

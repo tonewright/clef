@@ -12,6 +12,8 @@ autotests = false
 fixture = ["xxmi-framework-table/fixture"]
 
 [dependencies]
+# What a kept answer writes and reads back.
+serde = { workspace = true }
 # The program a run executes, lowered from an ini. This crate opens no files.
 xxmi-program = { workspace = true }
 # What each slot and resource holds as a run's number: re-exported.

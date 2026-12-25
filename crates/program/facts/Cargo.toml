@@ -7,6 +7,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# What a kept answer writes and reads back.
+serde = { workspace = true }
 # Which register a condition's name spells.
 xxmi-syntax = { workspace = true }
 # How far a picture lies from a filter's, as the loader counts it.

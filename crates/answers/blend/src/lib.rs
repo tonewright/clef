@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 pub const TARGETS: usize = 8;
 
 /// The render target a key such as `blend[2]` sets a `word` of, or every one's for the word alone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Target {
     Every,
     One(usize),
@@ -125,7 +125,7 @@ impl Factors {
 }
 
 /// A blend state by its factor pair, as an ini's blend line reads.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Blend {
     /// Over what is drawn by the source's alpha: `SRC_ALPHA INV_SRC_ALPHA`.
     Alpha,

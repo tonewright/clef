@@ -22,10 +22,12 @@
 //! ```
 
 mod asks;
+mod kept;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
+use serde::{Deserialize, Serialize};
 use xxmi_eval::load_set::Worked;
 use xxmi_gathered::Gathered;
 use xxmi_logic::{limited, STEPS};
@@ -35,10 +37,11 @@ pub use xxmi_facts::{Bound, Range, Seen, Texture};
 pub use xxmi_framework_table::Framework;
 pub use xxmi_gathered::{Ini, Whose};
 pub use xxmi_host::Weighs;
-pub use xxmi_ini::Together as Read;
+pub use kept::{Store, READING};
 pub use xxmi_key::Key;
 pub use xxmi_rest::{Holds, Layer, Places, Stream};
 pub use xxmi_settle::{Click, Named};
+pub use xxmi_stated::{KeySection, Stated};
 pub use xxmi_world::{Asked, Buffer, Laying, Question, Reply, Replying, Silent, World};
 
 // A real mod's longest is a sixth of it, and an expression's parse takes the square of its length.
@@ -46,7 +49,7 @@ const LINE: usize = 1 << 16;
 
 /// What an answer is made of.
 pub mod answer {
-    pub use xxmi_eval::{Menu, Program, Taken, Value};
+    pub use xxmi_eval::{Menu, Taken, Value};
     pub use xxmi_ini::{Condition, DrawCall, Draws};
     pub use xxmi_kinds::Variable;
 }
@@ -57,6 +60,24 @@ pub struct Mod {
     gathered: Gathered,
     worked: Worked,
     wholes: Mutex<BTreeMap<Vec<usize>, Arc<asks::Kept>>>,
+    digest: kept::Digest,
+}
+
+/// What [`Whole`] is answered, by ini where a list is.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Read {
+    /// What each ini draws and wears.
+    pub draws: Vec<answer::Draws>,
+    /// Each position of each `[Key*]`, by lowercased section, where one is not always taken or runs a list.
+    pub keys: Vec<BTreeMap<String, Vec<answer::Taken>>>,
+    /// What each ini states that no run of it says.
+    pub stated: Vec<Stated>,
+    /// Every variable of the mod, a detected one's default at rest.
+    pub variables: Vec<answer::Variable>,
+    /// The menu the mod draws itself, a button at a time.
+    pub menus: Vec<answer::Menu>,
+    /// Each texture an ini, or one read beside it, tags by hash, at each register it tests the tag at.
+    pub tagged: BTreeSet<(u32, u32)>,
 }
 
 /// What an ask was answered.
@@ -115,7 +136,7 @@ impl Mod {
             return Err(Refused::TooLarge);
         }
         let gathered = side_by_side::deep(|| limited(STEPS, || Gathered::of(framework, inis))).ok_or(Refused::TooLarge)?;
-        Ok(Mod { gathered, worked: Worked::keeping(), wholes: Mutex::default() })
+        Ok(Mod { gathered, worked: Worked::keeping(), wholes: Mutex::default(), digest: kept::Digest::new() })
     }
 
     /// Asks the mod `ask`, asking `world` what its inis cannot say.
@@ -154,9 +175,12 @@ impl Mod {
     /// ```
     pub fn ask<A: Ask<Said: Send> + Sync>(&self, ask: &A, world: &dyn World) -> Result<Answer<A::Said>, Refused> {
         let asking = xxmi_world::Asking::new(world);
-        let work = || limited(STEPS, || ask.said(asks::Call { of: self, asking: &asking }));
-        let said = side_by_side::deep(work).ok_or(Refused::TooLarge)??;
+        let said = self.said(ask, &asking)?;
         Ok(Answer { said, asked: asking.asked() })
+    }
+
+    fn said<A: Ask<Said: Send> + Sync>(&self, ask: &A, asking: &xxmi_world::Asking<'_>) -> Result<A::Said, Refused> {
+        side_by_side::deep(|| limited(STEPS, || ask.said(asks::Call { of: self, asking }))).ok_or(Refused::TooLarge)?
     }
 
     /// The namespaces none of its inis declares that the mod names, each with the variables read in it, and those a

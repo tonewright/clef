@@ -1,0 +1,23 @@
+[package]
+name = "xxmi-stated"
+version.workspace = true
+edition.workspace = true
+description = "What an ini states that no run of it says: its keys, its namespace, what it declares and what it tests"
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# What a kept answer writes and reads back.
+serde = { workspace = true }
+# The framework whose tags a test may be of.
+xxmi-framework-table.workspace = true
+xxmi-host.workspace = true
+# The icons a menu draws.
+xxmi-menu.workspace = true
+# The program all of it is read off.
+xxmi-program.workspace = true
+# Whether a pass draws or computes.
+xxmi-syntax.workspace = true
+
+[lints]
+workspace = true

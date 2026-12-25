@@ -3,12 +3,14 @@
 
 //! A `[Resource*]` section's buffer, as it declares it.
 
+use serde::{Deserialize, Serialize};
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::Buffer;
 
 /// The files an ini's own `[Resource*]` sections name, by which a buffer is the ini's own or another's.
-#[derive(Debug, Default, Clone, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Declared(BTreeSet<String>);
 
 impl Declared {
@@ -27,7 +29,7 @@ pub(super) fn file_of<'a>(name: &str, declared: &'a BTreeMap<String, Buffer>, fi
 }
 
 /// An array a `[Resource*]` section declares: how many elements, of the format it states.
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Array {
     /// Its `array`.
     pub elements: u32,

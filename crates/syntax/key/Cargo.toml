@@ -6,5 +6,9 @@ description = "A key as the WWMI / 3DMigoto loader reads it and as a keyboard pr
 license.workspace = true
 publish.workspace = true
 
+[dependencies]
+# A kept answer is named by the keys it was asked with.
+serde = { workspace = true }
+
 [lints]
 workspace = true

@@ -3,13 +3,15 @@
 
 //! What the ways to a draw give, folded into rows over the ways: a render's inputs and parameters and a layer's sheet registers alike.
 
+use serde::{Deserialize, Serialize};
+
 use std::collections::BTreeMap;
 
 use xxmi_logic::Union;
 use xxmi_logic::{Condition, Diagram, Rows};
 
 /// Why a register or a parameter the ini sets is left out of a render's statement.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Left {
     /// The loader model cannot read what it holds at some way to the pass.
     Unread,

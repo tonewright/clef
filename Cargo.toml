@@ -26,9 +26,10 @@ clef = { path = "crates/door/clef" }
 crc32c = { path = "crates/base/crc32c" }
 dxgi-family = { path = "crates/base/dxgi-family" }
 fnv-hash = { path = "crates/base/fnv-hash" }
-fx-hash = { git = "https://github.com/tonewright/tacet", rev = "ed0283e915ca7265910b85a7edeae3678e97051f" }
+fx-hash = { git = "https://github.com/tonewright/tacet", rev = "764c544efc4351ff5cc1d0b185f3debdc78d0bd2" }
+packed = { path = "crates/base/packed" }
 side-by-side = { path = "crates/base/side-by-side" }
-tacet = { git = "https://github.com/tonewright/tacet", rev = "ed0283e915ca7265910b85a7edeae3678e97051f" }
+tacet = { git = "https://github.com/tonewright/tacet", rev = "764c544efc4351ff5cc1d0b185f3debdc78d0bd2" }
 texture-name = { path = "crates/base/texture-name" }
 texture-words = { path = "crates/base/texture-words" }
 xxmi-blend = { path = "crates/answers/blend" }
@@ -59,6 +60,7 @@ xxmi-remaps = { path = "crates/run/remaps" }
 xxmi-rest = { path = "crates/run/rest" }
 xxmi-settle = { path = "crates/run/settle" }
 xxmi-shaded = { path = "crates/run/shaded" }
+xxmi-stated = { path = "crates/run/stated" }
 xxmi-syntax = { path = "crates/syntax/syntax" }
 xxmi-world = { path = "crates/run/world" }
 xxmi-texture = { path = "crates/run/texture" }

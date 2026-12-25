@@ -1,6 +1,6 @@
 # Clef
 
-**Status:** partly built, 2026-12-24. Steps 1 to 3 of [the steps](#steps) are built and 5 is begun. What Clef is, the
+**Status:** partly built, 2026-12-25. Steps 1 to 3 and 6 of [the steps](#steps) are built, 4 and 5 in part. What Clef is, the
 interface it is moving to, how its answers are kept, held right and made fast.
 
 ## Today
@@ -10,8 +10,8 @@ with, behind the one door below, and two things about them are wrong:
 
 - **The same work again.** A mod whose inis test the game's textures is run once for each pipeline of the game and once
   for its outline and its shadow, almost all of each run the same. A persistent menu is tried again a choice at a time.
-- **Types and run in one.** A caller that needs only a condition builds the whole evaluator, and an answer still holds
-  the mod's programs, which a caller reads facts off.
+- **Types and run in one.** An answer is plain data, but its types still lie in the crates that run a mod, so a caller
+  that needs only to read one builds the whole evaluator.
 
 ## What Clef is
 
@@ -38,8 +38,9 @@ with, behind the one door below, and two things about them are wrong:
    variant. What the inis' texts test is asked before they run and the rest as a run comes to it, and an answer's
    questions are written down in their own order, so they are the same at any number of threads. A question has no
    effect: asked for a vertex stream a pass lays, a host says what it would be, and writes it when it likes.
-4. **An answer is plain data.** It names conditions by number in one table of nodes, each distinct node once, and holds
-   what a caller reads off a program today. No program leaves Clef.
+4. **An answer is plain data.** It holds no program: what a caller read off one, a key's section, a namespace, the
+   registers tested, is told beside the draws (`Stated`). Each distinct condition, and each name, is written once in its
+   bytes, whatever holds it.
 5. **What cannot be worked out is unknown, and named.** Work is counted and charged by the size of what it uses, against
    limits fixed before it starts, so neither shared work nor threads move them. A value or an `if` that grows past them
    is unknown, so what it decides may happen in any state, and the answer names it; the rest is answered. Inis that nest
@@ -48,12 +49,21 @@ with, behind the one door below, and two things about them are wrong:
 
 ## Kept answers
 
-6. **An answer is kept under what it was read from.** Its key is `READING`, a digest of the framework's table, the inis
-   by name and bytes, and the ask. Beside it lie its questions, each with a digest of its reply. It holds where every
-   reply is the same today. Today a test of one part's register is asked of every part its inis
-   draw; it is asked of its own part alone first, or an answer is thrown away for a part it never tested.
-7. **`READING` is this library's own number.** It moves with a case's expected answer, and only with it.
-8. **The host keeps the bytes.** Clef spells an answer and reads it back; where the bytes lie is `Store`'s to say.
+6. **An answer is kept under what it was read from.** `Mod::ask_kept` names it by `READING`, the framework's table, every
+   ini by name and bytes, and the ask. Under that name lie the lists of questions its answers rested on; under the name,
+   the questions and today's replies together lies the answer. So a lookup asks the questions, and finds the answer where
+   every reply is the same or finds none: nothing is ever read and then judged stale, and a mod's answers for several
+   pipelines stand side by side. Today a test of one part's register is asked of every part its inis draw; it is asked of
+   its own part alone first, or an answer is thrown away for a part it never tested.
+7. **`READING` is this library's own number.** It moves with a case's expected answer or with how an answer is spelled,
+   and only with them. A test pins the bytes of one answer beside it.
+8. **The host keeps the bytes.** `Store` is two methods, read and write by name. A name says all its bytes rest on, so a
+   host may lose any and never holds a wrong one, and bytes spoiled on a disk are found out by a digest before them. The
+   digests are FNV-1a of 128 bits: enough against chance, and somebody who works out two inis of one name has only
+   their own mod read wrong.
+9. **The bytes are Clef's own spelling** (`packed`): each text and each newtype's value once, a number in as few bytes as
+   it takes. A format off the shelf writes a condition again wherever it stands: 117 real mods took postcard five times
+   the bytes. The types write themselves through serde, so a field added is a field kept.
 
 ## Held right
 
@@ -62,7 +72,8 @@ with, behind the one door below, and two things about them are wrong:
 | Cases: inis, the replies given and the answer, as text | a rule that moved unseen |
 | The plain run at random states, against the answer at that state (`xxmi-settle`'s `agreement`) | a wrong answer in any state |
 | The loader's own log of an ini | the dialect read otherwise than the loader reads it |
-| Kept answers against fresh ones | a rule changed with no bump, a question left out |
+| Kept answers against fresh ones, over real mods (`clef-digest --kept`) | a field not written, a question left out |
+| The bytes of one answer, pinned beside `READING` | a rule or a spelling changed with no bump |
 | Real mods, by hand, against the build before ([COMPARE](COMPARE.md)) | what the cases do not reach |
 
 ## Made fast
@@ -99,9 +110,9 @@ To come:
 | 1 | The evaluator standing alone | its own tests, on nothing of Overtone's |
 | 2 | The heaviest mods timed and their answers digested by one command | the baseline every later step is held to |
 | 3 | The one door, `World`, the questions an answer rests on | the same answers, no slower |
-| 4 | Answers as data, the layers cut by it, no program leaving | the same answers |
+| 4 | Answers as data, no program leaving (built), the layers cut by it | the same answers |
 | 5 | The fast parts, one at a time | the same answers, each timed |
-| 6 | Kept answers | the same bytes back, and nothing run |
+| 6 | Kept answers (built) | the same answer back, and nothing run |
 | 7 | The limits (built), and inis made at random | no real mod reaches them |
 | 8 | Overtone over to Clef, its own evaluator deleted | every description the same |
 

@@ -6,6 +6,8 @@
 //! parts that move it, each drawn or not, or nothing drawn, the pass run in each frame a part it runs on drew, as the
 //! host runs it.
 
+use serde::{Deserialize, Serialize};
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
@@ -15,7 +17,7 @@ use super::concrete::{column, replayed, replaying, warmed, Column, Frame, Ran, S
 use super::flow::{Flow, Inis};
 
 /// A body lane of the loader's, which only a body pass's run tells.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Lane {
     /// 1 at the pass's run where, since its run before, a frame drew nothing of the body; 0 otherwise.
     Fresh,

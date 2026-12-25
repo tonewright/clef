@@ -3,8 +3,10 @@
 
 //! The keywords that read the size of what a draw renders into.
 
+use serde::{Deserialize, Serialize};
+
 /// A side of the picture a draw renders into, as a keyword reads its size in pixels.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Side {
     Width,
     Height,

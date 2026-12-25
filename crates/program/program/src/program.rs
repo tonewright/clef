@@ -59,7 +59,7 @@ pub struct Program {
 
 /// An input-layout override a list makes: the element `semantic` `index` of vertex buffer `slot`, read at another
 /// format or offset for the draws after it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LayoutOverride {
     pub slot: u32,
     /// Lowercase, as the loader matches it.
@@ -72,7 +72,7 @@ pub struct LayoutOverride {
 }
 
 /// What a [`LayoutOverride`] changes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LayoutChange {
     /// The `DXGI_FORMAT` the element is read at.
     Format(u32),
@@ -431,6 +431,11 @@ impl ToggleKind {
     }
 }
 
+/// The number of the first of `starts` called `name`, in any namespace.
+pub fn declared_among<'a>(mut starts: impl Iterator<Item = (&'a str, f64)>, name: &str) -> Option<f64> {
+    starts.find(|(declared, _)| *declared == name || xxmi_syntax::namespace::bare(declared) == name).map(|(_, number)| number)
+}
+
 impl Program {
     /// The position of the section `name`, lowercased, where the ini holds one.
     pub fn section(&self, name: &str) -> Option<usize> {
@@ -439,8 +444,7 @@ impl Program {
 
     /// The number `[Constants]` declares a variable at, by its name in any namespace.
     pub fn declared(&self, name: &str) -> Option<f64> {
-        let named = |declared: &str| declared == name || xxmi_syntax::namespace::bare(declared) == name;
-        self.constants().find(|(slot, _)| named(&self.index.names[*slot])).map(|(_, number)| number)
+        declared_among(self.constants().map(|(slot, number)| (self.index.names[slot].as_str(), number)), name)
     }
 
     /// Each variable `[Constants]` declares at a number, by slot, with the number.

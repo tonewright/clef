@@ -11,13 +11,13 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::{binding, buffer_of, Buffer, DrawCall};
 use xxmi_syntax::{Register, SectionKind};
 
 /// The vertex buffers an object's draws were paired with, which an exporter binds in overrides of their own.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VertexSet {
     /// The override that binds the first of them, lowercased.
     pub section: String,
@@ -32,7 +32,7 @@ pub struct VertexSet {
 }
 
 /// A vertex buffer an override binds apart from the draws, which a draw of its object reads.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BoundApart {
     pub slot: u32,
     /// The `[Resource*]` bound, lowercased.

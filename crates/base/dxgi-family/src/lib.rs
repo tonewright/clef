@@ -3,8 +3,10 @@
 
 //! A DXGI format's family: the typeless member it shares with its siblings, its sRGB and plain members, whether it is a
 //! depth format, what one element of it takes and the value a half-float one holds. Facts about Microsoft's numbering,
-//! so it depends on nothing, for the readers that compare formats without reading pixels, the decoders of a half, and
+//! so it knows nothing of a mod, for the readers that compare formats without reading pixels, the decoders of a half, and
 //! the names files and clients read a format by.
+
+use serde::{Deserialize, Serialize};
 
 mod element;
 mod half;
@@ -17,7 +19,7 @@ pub use names::{dxgi_named, format_name, format_number, format_tabled, NAMES};
 /// How a game makes its textures, which is the format a texture's hash takes: as Unreal makes them, a format with an
 /// sRGB twin as its family's typeless member and any other as it is stored, or each as it is stored, as
 /// Unity makes them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Made {
     Typeless,
     Stored,
@@ -109,7 +111,7 @@ pub fn typed(dxgi: u32) -> u32 {
 }
 
 /// The colour space a sheet is viewed in, as an ini's `color_space` and a description's `[color_space]` name it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum ColourSpace {
     Srgb,
     Linear,

@@ -4,6 +4,8 @@
 //! A pass of the mod's own that draws into textures of the mod's own which stand from one frame to the next, read as
 //! what its last run drew at each state.
 
+use serde::{Deserialize, Serialize};
+
 use dxgi_family::Element;
 use xxmi_eval::{Conditions, Host, Program, Run};
 use xxmi_logic::{Condition, Rows};
@@ -26,7 +28,7 @@ pub struct Composing {
 }
 
 /// A pass of the mod's own that composes textures its draws and its other passes read.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Composed {
     /// Its section, as its ini spells it.
     pub section: String,
@@ -49,7 +51,7 @@ pub struct Composed {
 }
 
 /// A texture a pass composes.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Made {
     /// Its name, its section's as its ini spells it, with `-` where that would read as a file's.
     pub name: String,

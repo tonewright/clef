@@ -3,6 +3,8 @@
 
 //! The scene a program is run in: a mod on screen under a framework, as the [`Host`] the run asks.
 
+use serde::{Deserialize, Serialize};
+
 use xxmi_framework_table::{Framework, Importer, Merger, Writes};
 use xxmi_syntax::namespace::within;
 
@@ -20,7 +22,7 @@ enum Drawn<'s> {
 
 /// The ini params that weigh a pass's keys: key 0's by its lane of `t120`, as `index * 4 + lane`, the next key's `step`
 /// lanes on; `within` where only the section naming the pass's shader states them, so another's are another pass's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Weighs {
     pub first: u32,
     pub step: u32,

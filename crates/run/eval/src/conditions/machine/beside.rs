@@ -8,6 +8,7 @@ use super::super::super::symbolic::Sym;
 use crate::{lines_of, shared_binding, shared_variable, Reach};
 use super::super::HOME;
 use crate::Program;
+use xxmi_untold::Unsure;
 use super::super::super::Host;
 use super::{sets, Machine, Path, Phase};
 
@@ -59,6 +60,7 @@ pub(crate) struct Beside<'a> {
     pub(super) lines: Vec<Vec<usize>>,
     pub(super) extra: Vec<Cell>,
     pub(super) past: FxSet<usize>,
+    pub(super) unsure: Unsure,
     variables: FxMap<String, usize>,
     away: Vec<bool>,
 }
@@ -105,6 +107,12 @@ impl<'a> Beside<'a> {
                 cells[q].push(cell);
             }
         }
+        let place = |q: usize, at: usize| match (cells[q].get(at), at.checked_sub(programs[q].index.names.len())) {
+            (Some(&cell), _) => Some(cell),
+            (None, Some(at)) => bound.get(&shared_binding(programs[q], at)).copied(),
+            (None, None) => variables.get(shared_variable(programs[q], at)?).copied(),
+        };
+        let unsure = Unsure::of(programs, reach, home, &place);
         let atoms = programs.iter().zip(hosts).zip(&away).map(|((program, host), &away)| match away {
             true => crate::filters::entry_sets_pinned(program, *host, own, pins),
             false => Vec::new(),
@@ -126,7 +134,7 @@ impl<'a> Beside<'a> {
             })
             .collect();
         let lines = programs.iter().zip(&away).map(|(program, &away)| if away { lines_of(program) } else { Vec::new() }).collect();
-        Some(Self { programs, home, reach, atoms: atoms.collect(), sets, held, cells, lines, extra, past, variables, away })
+        Some(Self { programs, home, reach, atoms: atoms.collect(), sets, held, cells, lines, extra, past, unsure, variables, away })
     }
 
     pub(super) fn variable(&self, name: &str) -> Option<usize> {
@@ -173,6 +181,9 @@ impl<'a> Machine<'a> {
             self.take_away(id, path, super::shots::Taken::Run);
         }
         let back = self.at;
+        if self.home() && !self.pressing {
+            self.left.went(self.row * self.program.index.statements + self.top, back);
+        }
         self.at = program;
         self.call_away(at, path, depth, part);
         self.after_run(Some(at), id);

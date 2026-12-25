@@ -6,7 +6,9 @@
 use xxmi_syntax::SectionKind;
 
 use crate::decided::{decided, swaps_under, Decided};
-use crate::{Program, Range, Source, Stmt};
+use fx_hash::FxSet;
+
+use crate::{Program, Range, Section, Source, Stmt};
 
 /// The texture-hash sections a check runs, and the hashes they name.
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -20,6 +22,7 @@ pub struct Checks {
     checked: Vec<u32>,
     rebound: Vec<u32>,
     held: Vec<u32>,
+    runnable: Vec<usize>,
 }
 
 impl Checks {
@@ -72,6 +75,11 @@ impl Checks {
         self.rebound.binary_search(&(binding as u32)).is_ok()
     }
 
+    /// Every section a check of another ini may run, whatever that one tests.
+    pub fn runnable(&self) -> &[usize] {
+        &self.runnable
+    }
+
     /// Whether what the sections a check runs write to the variable in `slot` is the draw's, as this ini alone says.
     pub fn decides(&self, slot: usize) -> bool {
         self.own.get(slot).copied().unwrap_or(false) && !self.elsewhere(slot)
@@ -84,16 +92,24 @@ impl Checks {
     }
 }
 
+fn textures<'p>(program: &'p Program, objects: &'p FxSet<&str>) -> impl Iterator<Item = (usize, u32, &'p Section)> {
+    let sections = program.sections.iter().enumerate().filter(|(_, section)| section.kind == SectionKind::TextureOverride);
+    sections.filter_map(|(at, section)| {
+        let hash = section.hash().filter(|hash| hash.len() == 8 && !objects.contains(hash))?;
+        Some((at, u32::from_str_radix(hash, 16).ok()?, section))
+    })
+}
+
 pub(crate) fn checks(program: &Program) -> Checks {
-    if !program.sections.iter().any(|section| checks_here(&section.body)) {
-        return Checks { elsewhere: crate::decided::decided(program, &[]).elsewhere, rebound: rebound(program), ..Checks::default() };
-    }
     let objects = program.geometry_hashes();
+    let runnable = textures(program, &objects).filter(|(.., section)| !section.geometry).map(|(at, ..)| at).collect();
+    if !program.sections.iter().any(|section| checks_here(&section.body)) {
+        return Checks { elsewhere: crate::decided::decided(program, &[]).elsewhere, rebound: rebound(program), runnable, ..Checks::default() };
+    }
     let (swaps, checked) = swapped(program);
     let mut found: Vec<(i64, &str, u32, usize)> = Vec::new();
     let mut gated: Vec<(i64, &str, u32, usize)> = Vec::new();
-    for (at, section) in program.sections.iter().enumerate().filter(|(_, section)| section.kind == SectionKind::TextureOverride) {
-        let Some(hash) = section.hash().filter(|hash| hash.len() == 8 && !objects.contains(hash)).and_then(|hash| u32::from_str_radix(hash, 16).ok()) else { continue };
+    for (at, hash, section) in textures(program, &objects) {
         let one = (section.priority(), section.name.as_str(), hash, at);
         if swaps_under(program, &section.body, &|_| true, (false, 0)) {
             gated.push(one);
@@ -129,7 +145,7 @@ pub(crate) fn checks(program: &Program) -> Checks {
             _ => groups.push((identity, vec![at])),
         }
     }
-    Checks { named, groups, own, elsewhere, drawn: told, swapped, checked, rebound: rebound(program), held: held(program) }
+    Checks { named, groups, own, elsewhere, drawn: told, swapped, checked, rebound: rebound(program), held: held(program), runnable }
 }
 
 fn drawn(program: &Program, found: &[(i64, &str, u32, usize)], gated: &[(i64, &str, u32, usize)]) -> Vec<usize> {

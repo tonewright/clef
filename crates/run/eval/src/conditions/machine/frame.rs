@@ -45,6 +45,7 @@ impl Machine<'_> {
             self.values[slot] = None;
         }
         self.forks.clear();
+        self.left.begin();
         self.picture_entered();
     }
 }

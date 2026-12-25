@@ -39,6 +39,7 @@ mod wrote;
 pub(crate) use wrote::Wrote;
 use serde::{Deserialize, Serialize};
 
+use xxmi_untold::Untold;
 use xxmi_bound::Holding;
 pub(crate) use xxmi_bound::{cell_of, game_slot, is_game, saved, slot_of, standing, unsaved_of, writer, wrote};
 
@@ -62,7 +63,7 @@ const STATE: u32 = u32::MAX - 1;
 const EARLIER: u32 = u32::MAX - 2;
 
 /// What each line of a program ran under at rest.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Conditions {
     index: Arc<Index>,
     /// By entry row and statement.
@@ -80,6 +81,7 @@ pub struct Conditions {
     /// By entry row, the other ini's position and the pass's section: each way a pass in another ini was run.
     away: FxMap<(usize, u32, u32), Vec<Shot>>,
     merged_away: FxMap<(usize, u32, u32), Vec<Shot>>,
+    left: Untold,
     composes: composes::Composes,
     passes: Passes,
     pub(crate) shaders: Vec<Shader>,
@@ -261,35 +263,7 @@ pub enum Binding<'a> {
 impl Conditions {
     /// Every line as always, for a reader asking what an ini holds rather than when it runs.
     pub fn none() -> Self {
-        Self {
-            index: Arc::default(),
-            ran: FxMap::default(),
-            anywhere: FxMap::default(),
-            unconditioned: true,
-            savers: FxMap::default(),
-            passes_wrote: Wrote::default(),
-            given_up: Vec::new(),
-            stood: FxMap::default(),
-            merged: FxMap::default(),
-            met_written: false,
-            binds: Vec::new(),
-            pressed: FxMap::default(),
-            shots: FxMap::default(),
-            away: FxMap::default(),
-            merged_away: FxMap::default(),
-            composes: composes::Composes::default(),
-            passes: Passes::default(),
-            shaders: Vec::new(),
-            inputs: Vec::new(),
-            params: FxMap::default(),
-            rest: FxMap::default(),
-            held: FxMap::default(),
-            holds: FxMap::default(),
-            beyond: Vec::new(),
-            pictures: Vec::new(),
-            swaps: swapped::Swaps::default(),
-            expanded: ways::Expanded::default(),
-        }
+        Self { unconditioned: true, ..Self::default() }
     }
 
     pub(crate) fn renumbered(mut self, programs: &[usize]) -> Self {
@@ -300,6 +274,7 @@ impl Conditions {
         self.shots = self.shots.into_iter().map(|((row, q, line), shots)| ((row, at(q), line), shots)).collect();
         self.away = self.away.into_iter().map(|((row, q, section), shots)| ((row, at(q), section), shots)).collect();
         self.merged_away = self.merged_away.into_iter().map(|((row, q, line), shots)| ((row, at(q), line), shots)).collect();
+        self.left.moved(|program| programs.get(program).copied().unwrap_or(program));
         self.composes.last.iter_mut().for_each(|one| one.program = at(one.program));
         self.composes.guarded.iter_mut().filter_map(|(away, _)| away.as_mut()).for_each(|program| *program = programs[*program]);
         self.passes.copies_away = std::mem::take(&mut self.passes.copies_away).into_iter().map(|((q, line), target)| ((at(q), line), target)).collect();
@@ -335,10 +310,14 @@ impl Conditions {
         self.shots.get(&(row * self.index.statements + id, program, theirs)).map(Vec::as_slice)
     }
 
-    /// What `line` of another program ran under where `line` of this one ran its list, joined over every way it took.
+    /// What `line` of another program ran under where `line` of this one ran its list, joined over every way it took:
+    /// never where that run did not reach it, `None` where this program does not tell.
     pub fn within_beside(&self, entry: Option<usize>, line: usize, beside: (usize, usize)) -> Option<Condition> {
-        let mut ways = self.shots_beside(entry, line, Some(beside))?.iter().map(|(when, _)| when).filter(|when| !when.is_never());
-        let first = ways.next()?.clone();
+        let shots = self.shots_beside(entry, line, Some(beside)).unwrap_or_default();
+        let mut ways = shots.iter().map(|(when, _)| when).filter(|when| !when.is_never());
+        let Some(first) = ways.next().cloned() else {
+            return self.left.passed_by(entry? * self.index.statements + self.id(line)?, beside).then(Condition::never);
+        };
         Some(Condition::of(&ways.fold(first, |all, when| all.or(when))))
     }
 

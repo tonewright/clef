@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use xxmi_eval::{Binding, Conditions, Param, Program};
 
-use crate::conditions::run;
+use crate::conditions::{line_of, run};
 
 const PAGED: &str = r"
 [Constants]
@@ -119,4 +119,14 @@ ps-t3 = ref ResourceStained
     let state = |off: i32| BTreeMap::from([("page", 0), (r"\mod\page", 0), ("off", off), (r"\mod\off", off)].map(|(name, value)| (name.to_string(), value)));
     let drew: Vec<usize> = stain.draws.iter().map(|draw| found.composed(None, &[*draw]).iter().flat_map(|(_, runs)| runs).filter(|run| found.condition(&run.when).holds(&state(0))).count()).collect();
     assert_eq!(drew, [1, 0]);
+}
+
+#[test]
+fn a_draw_composing_in_another_inis_list_is_not_told_as_one_the_run_passed_by() {
+    let mine = "namespace = Mine\n[TextureOverrideComponent0]\nhash = 12345678\nmatch_first_index = 0\nrun = CommandList\\Theirs\\Make\nps-t3 = ref Resource\\Theirs\\Full\ndrawindexed = 100, 0, 0\n";
+    let theirs = "namespace = Theirs\n[CommandListMake]\nps-t106 = ResourceA\nrun = CustomShaderAssemble\nps-t3 = ref ResourceFull\n[CustomShaderAssemble]\nvs = Quad.hlsl\nps = Assemble.hlsl\no0 = set_viewport ResourceFull\no1 = ResourceFullN\ndraw = 4, 0\n[ResourceFull]\n[ResourceFullN]\n[ResourceA]\nfilename = A.dds\n";
+    let (programs, found) = crate::away::walked_among(&[("mine.ini", mine), ("theirs.ini", theirs)]);
+    assert_eq!(programs[1].index.composed.len(), 1);
+    let told = found.within_beside(found.entry("textureoverridecomponent0"), line_of(mine, "run = CommandList\\Theirs\\Make"), (1, line_of(theirs, "draw = 4, 0")));
+    assert!(told.is_none());
 }

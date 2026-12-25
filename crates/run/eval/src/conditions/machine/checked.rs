@@ -43,6 +43,7 @@ impl Machine<'_> {
     }
 
     pub(super) fn check(&mut self, target: u32, phase: Phase, path: &Path, depth: usize) {
+        self.left.checked();
         if self.checks.depth > 0 || !self.home() || depth >= DEPTH {
             return;
         }
@@ -73,6 +74,7 @@ impl Machine<'_> {
         let mark = self.journal.len();
         let within = Path::within(path, condition, Want::Taken);
         self.watching.window.split();
+        self.left.parted();
         for &at in sections {
             let reached = self.reached[at];
             self.checks.this = self.checks.target.filter(|_| self.program.checks.draws_this(at));
@@ -82,9 +84,11 @@ impl Machine<'_> {
         }
         let taken = self.undo(mark);
         self.watching.window.next_arm();
+        self.left.other_way();
         self.checked(rest, phase, &Path::within(path, condition, Want::Passed), depth);
         let passed = self.undo(mark);
         self.watching.window.join();
+        self.left.joined();
         self.rejoin(condition, taken, passed);
     }
 

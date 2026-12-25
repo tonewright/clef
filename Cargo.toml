@@ -65,6 +65,7 @@ xxmi-stated = { path = "crates/run/stated" }
 xxmi-syntax = { path = "crates/syntax/syntax" }
 xxmi-world = { path = "crates/run/world" }
 xxmi-texture = { path = "crates/run/texture" }
+xxmi-untold = { path = "crates/run/untold" }
 
 [profile.dev.package."*"]
 opt-level = 1

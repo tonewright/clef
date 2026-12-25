@@ -1,0 +1,20 @@
+[package]
+name = "xxmi-untold"
+version.workspace = true
+edition.workspace = true
+description = "What the run of one ini cannot say of the lists of others it runs"
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The programs whose lines are followed.
+xxmi-program = { workspace = true }
+# The expressions a line reads its variables in.
+xxmi-logic = { workspace = true }
+# What a binding is by its name.
+xxmi-syntax = { workspace = true }
+# The hash cells and lines are looked up by.
+fx-hash.workspace = true
+
+[lints]
+workspace = true

@@ -225,10 +225,17 @@ impl Machine<'_> {
         out
     }
 
+    fn untold(&mut self, id: usize) {
+        let (run, program, line) = self.shot_at(id);
+        self.left.reached(run, program, line);
+    }
+
     // A draw reads no compute register, which a pass the mod runs binds and leaves bound.
     pub(super) fn drawn(&mut self, id: usize, path: &Path) {
-        if !self.pressing && self.checks.depth == 0 {
-            self.take(id, path, Taken::Draw);
+        match self.checks.depth {
+            _ if self.pressing => {}
+            0 => self.take(id, path, Taken::Draw),
+            _ => self.untold(id),
         }
     }
 
@@ -323,6 +330,7 @@ impl Machine<'_> {
             if !path.when(&self.memo).is_never() {
                 self.compose(id, path.surely(&self.memo), (path.when(&self.memo).clone(), bound));
             }
+            self.untold(id);
             return;
         }
         if matches!(taken, Taken::Draw) && !path.when(&self.memo).is_never() {

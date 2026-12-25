@@ -11,6 +11,7 @@ use crate::{Program, Stmt};
 use super::super::symbolic::{self, input, num, unknown, Joins, Memo, Sym};
 use super::super::{Host, CYCLE, FRAMES};
 use xxmi_menu::{Found, Page};
+use xxmi_untold::Untold;
 use super::{Clicks, Conditions, Given, Inputs, Shot, When, EARLIER, HOME};
 
 mod beside;
@@ -62,7 +63,7 @@ pub(super) fn clicked((program, host): (&Program, &dyn Host), (inputs, given): (
     work(program, host, inputs, given, beside, Under { pins: None, joins }, Some(tables)).1
 }
 
-fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, beside: Option<Beside<'_>>, Under { pins, joins }: Under<'_>, clicks: Option<(&[Clicks], usize, &Page)>) -> (Conditions, Option<Found>) {
+fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut beside: Option<Beside<'_>>, Under { pins, joins }: Under<'_>, clicks: Option<(&[Clicks], usize, &Page)>) -> (Conditions, Option<Found>) {
     let index = &program.index;
     let slots = index.names.len();
     let told = program.looks_tested();
@@ -162,6 +163,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
         rests: live::Rests::default(),
         takes_written: inputs.takes_written,
         met_written: false,
+        left: beside.as_mut().map(|b| Untold::of(std::mem::take(&mut b.unsure))).unwrap_or_default(),
         under: 0,
         domains,
         values: vec![None; total],
@@ -315,6 +317,9 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
     let holds = given.held.iter().map(|(name, holds)| (name.clone(), holds.clone())).chain(held.clone()).collect();
     let given_up = machine.given_up();
     let stood = std::mem::take(&mut machine.stood).into_iter().map(|((cell, pressed), to)| ((machine.memo.names()[cell].clone(), pressed), to)).collect();
+    if let Some(beside) = &machine.beside {
+        machine.left.over(beside.programs, beside.reach, &beside.lines);
+    }
     let (shots, away, merged_away) = shots::apart(machine.shots);
     let conditions = Conditions {
         index: Arc::clone(index),
@@ -327,6 +332,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
         shots,
         away,
         merged_away,
+        left: machine.left,
         composes,
         passes,
         shaders: machine.watching.shaders,
@@ -376,6 +382,7 @@ struct Machine<'a> {
     rests: live::Rests,
     takes_written: bool,
     met_written: bool,
+    left: Untold,
     under: u32,
     domains: Vec<Option<Box<[f64]>>>,
     values: Vec<Option<Sym>>,
@@ -473,6 +480,7 @@ impl<'a> Machine<'a> {
                             self.flags.write(slot as u32, self.journal.len(), value.is_some_and(|v| v.number(&self.here().nodes).is_some()));
                         }
                         self.assign(slot, Some(set));
+                        self.left.wrote(slot, (self.at, *value));
                     }
                 }
                 Stmt::Run { to, id, .. } => {

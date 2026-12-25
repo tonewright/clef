@@ -286,6 +286,7 @@ dependencies = [
  "xxmi-pieces",
  "xxmi-program",
  "xxmi-syntax",
+ "xxmi-untold",
 ]
 
 [[package]]
@@ -579,6 +580,16 @@ dependencies = [
  "serde",
  "texture-name",
  "xxmi-eval",
+ "xxmi-logic",
+ "xxmi-program",
+ "xxmi-syntax",
+]
+
+[[package]]
+name = "xxmi-untold"
+version = "0.1.0"
+dependencies = [
+ "fx-hash",
  "xxmi-logic",
  "xxmi-program",
  "xxmi-syntax",

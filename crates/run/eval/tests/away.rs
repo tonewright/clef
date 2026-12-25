@@ -7,6 +7,8 @@ use xxmi_kinds::{inputs, kinds};
 use xxmi_syntax::link::{File, LoadSet, Registry};
 use xxmi_syntax::{Document, Origin};
 
+use crate::conditions::line_of;
+
 const MINE: &str = r"namespace = Mine
 [Constants]
 global persist $form = 0
@@ -376,4 +378,119 @@ fn what_a_pass_writes_is_read_a_register_at_a_time_however_many_ways_its_registe
     assert_eq!(found.computed_into(entry), ["customshaderpass"]);
     let (_, apart) = walked_among(&[("mine.ini", &ini.replace("vb0 = ResourceOther", "vb0 = ResourceElsewhere"))]);
     assert!(apart.computed_into(apart.entry("TextureOverrideComponent0")).is_empty());
+}
+
+#[test]
+fn a_draw_a_run_passes_by_in_another_inis_list_is_never_drawn_there_and_one_an_identity_decides_is_not_told() {
+    let theirs = "namespace = Theirs\n[Constants]\nglobal $mode = 0\n[CommandListDraw]\nif $mode == 1\nrun = CommandListSubmit\nendif\n[CommandListSubmit]\ndrawindexed = 3, 0, 0\n";
+    let told = |body: &str, run: &str| {
+        let mine = format!("namespace = Mine\n[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\n{body}");
+        let (_, found) = walked_among(&[("mine.ini", &mine), ("theirs.ini", theirs)]);
+        found.within_beside(found.entry("textureoverridecomponent0"), line_of(&mine, run), (1, line_of(theirs, "drawindexed = 3, 0, 0"))).map(|when| (when.is_never(), when.is_always()))
+    };
+    let run = "run = CommandList\\Theirs\\Draw";
+    assert_eq!(told(&format!("$\\Theirs\\mode = 2\n{run}\n"), run), Some((true, false)));
+    assert_eq!(told(&format!("$\\Theirs\\mode = 1\n{run}\n"), run), Some((false, true)));
+    let probed = format!("run = CommandListProbe\n[CommandListProbe]\nchecktextureoverride = ps-t0\n[TextureOverrideMap]\nhash = bbbbbbbb\nResourceKept = ref ps-t1\n$\\Theirs\\mode = 1\n{run}\n[ResourceKept]\n");
+    assert_eq!(told(&probed, "run = CommandListProbe"), None);
+}
+
+#[test]
+fn a_draw_a_run_comes_back_for_in_its_own_ini_is_not_told_beside() {
+    let told = |(mine, run): (&str, &str), theirs: &str, program: usize| {
+        let (_, found) = walked_among(&[("mine.ini", mine), ("theirs.ini", theirs)]);
+        let of = if program == 0 { mine } else { theirs };
+        found.within_beside(found.entry("textureoverridecomponent0"), line_of(mine, run), (program, line_of(of, "drawindexed = 3, 0, 0"))).map(|when| when.is_never())
+    };
+    let part = "namespace = Mine\n[TextureOverrideComponent0]\nhash = aa\nmatch_first_index = 0\n";
+    let own = format!("{part}run = CommandListAll\n[CommandListAll]\nrun = CommandList\\Theirs\\Bind\nrun = CommandList\\Mine\\Submit\n[CommandListSubmit]\ndrawindexed = 3, 0, 0\n");
+    assert_eq!(told((&own, "run = CommandListAll"), "namespace = Theirs\n[CommandListBind]\nps-t3 = ResourceA\n[ResourceA]\nfilename = a.dds\n", 0), None);
+}
+
+#[test]
+fn what_a_section_a_check_may_run_in_another_ini_writes_is_not_known_after_it_nor_what_is_set_by_it() {
+    let part = |ini: &str, of: u32, list: &str| format!("[TextureOverrideComponent{of}]\nhash = aaaaaaaa\nmatch_first_index = {of}00\nmatch_index_count = 300\nrun = CommandList{list}\n{ini}");
+    let never = |inis: &[(&str, &str)], program: usize| {
+        let (_, found) = walked_among(inis);
+        found.within_beside(found.entry("textureoverridecomponent0"), line_of(inis[0].1, "run = CommandList\\Theirs\\Draw"), (program, line_of(inis[program].1, "drawindexed = 3, 0, 0"))).is_some_and(|when| when.is_never())
+    };
+    let mine = |before: &str, after: &str| format!("namespace = Mine\n[TextureOverrideComponent0]\nhash = aaaaaaaa\nmatch_first_index = 0\nmatch_index_count = 300\n{before}run = CommandList\\Theirs\\Draw\n{after}");
+    let skin = |body: &str| format!("[TextureOverrideSkin]\nhash = bbbbbbbb\n{body}");
+
+    let third = format!("namespace = Third\n[Constants]\nglobal $mode = 0\n{}", part("[CommandListMode]\nif $mode == 1\ndrawindexed = 3, 0, 0\nelse\ndrawindexed = 6, 3, 0\nendif\n", 2, "Mode"));
+    let passes = |check: &str| format!("namespace = Theirs\n[Constants]\nglobal $hit = 0\n{}{}", part(&format!("[CommandListDraw]\n$hit = 0\n{check}$\\Third\\mode = 0\nif $hit == 1\n$\\Third\\mode = 1\nendif\nrun = CommandList\\Third\\Mode\n"), 1, "Draw"), skin("$hit = 1\n"));
+    let through = |check: &str| never(&[("mine.ini", &mine("", "")), ("theirs.ini", &passes(check)), ("third.ini", &third)], 2);
+    let one = format!("namespace = Theirs\n[Constants]\nglobal $hit = 0\n{}[ResourceZ]\n{}", part("[CommandListDraw]\n$hit = 0\nchecktextureoverride = ps-t0\nif $hit == 1\ndrawindexed = 3, 0, 0\nelse\ndrawindexed = 6, 3, 0\nendif\n", 1, "Draw"), skin("$hit = 1\n"));
+    assert_eq!([never(&[("mine.ini", &mine("", "")), ("theirs.ini", &one)], 1), through("checktextureoverride = ps-t0\n")], [false; 2]);
+
+    let moded = format!("namespace = Theirs\n[Constants]\nglobal $mode = 0\nglobal $hit = 0\n{}", part("[CommandListHit]\n$hit = 3\n[CommandListDraw]\nif $mode == 1 || $hit == 3\ndrawindexed = 3, 0, 0\nelse\ndrawindexed = 6, 3, 0\nendif\n", 1, "Draw"));
+    let checked = |set: &str, body: &str, present: &str| mine(&format!("$hit = 0\n$\\Theirs\\hit = 0\n$\\Theirs\\mode = 0\nchecktextureoverride = ps-t0\n{set}"), &format!("[Constants]\nglobal $hit = 0\nglobal $seen = 0\n{present}{}", skin(body)));
+    let kept = checked("if $hit > 2\n$\\Theirs\\mode = 1\nendif\n", "if $k == 1\n$hit = 3\nendif\n", "global persist $k = 0\n[KeyK]\nkey = 1\ntype = cycle\n$k = 0,1\n[Present]\nif $hit == 3\n$seen = 1\nendif\n");
+    let listed = checked("", "run = CommandList\\Theirs\\Hit\n", "");
+    assert_eq!([&kept, &listed].map(|mine| never(&[("mine.ini", mine), ("theirs.ini", &moded)], 1)), [false; 2]);
+
+    let flagged = format!("namespace = Theirs\n{}{}[ResourceFlag]\n[ResourceOn]\nfilename = on.dds\n", part("[CommandListDraw]\nResourceFlag = null\nchecktextureoverride = ps-t0\nif ResourceFlag !== null\ndrawindexed = 3, 0, 0\nelse\ndrawindexed = 6, 3, 0\nendif\n", 1, "Draw"), skin("ResourceFlag = ref ResourceOn\n"));
+    assert!(!never(&[("mine.ini", &mine("", "")), ("theirs.ini", &flagged)], 1));
+}
+
+#[test]
+fn a_draw_passed_by_on_a_variable_a_section_of_its_own_ini_sets_is_told_only_where_the_run_set_it_whole_first() {
+    let list = "[CommandListDraw]\nif $mode > 2\ndrawindexed = 3, 0, 0\nelse\ndrawindexed = 6, 3, 0\nendif\n";
+    let key = "global $mode = 0\nglobal $other = 0\nglobal $worn = 0\nglobal persist $k = 0\n[KeyK]\nkey = VK_F3\ntype = cycle\n$k = 0,1\n";
+    let tested = |test: &str, before: &str, sets: &str, beside: &str| {
+        let list = list.replace("$mode > 2", test);
+        let mine = format!("namespace = Mine\n[TextureOverrideComponent0]\nhash = aaaaaaaa\nmatch_first_index = 0\n{before}run = CommandList\\Theirs\\Draw\n[Constants]\nglobal persist $j = 0\n[KeyJ]\nkey = VK_F4\ntype = cycle\n$j = 0,1\n[CommandListSet]\n$\\Theirs\\mode = 3\n[TextureOverrideWorn]\nhash = cccccccc\n$\\Theirs\\worn = 0\n");
+        let theirs = format!("namespace = Theirs\n[Constants]\n{key}[TextureOverrideComponent1]\nhash = aaaaaaaa\nmatch_first_index = 300\n{sets}run = CommandListDraw\n{list}[ResourceFlag]\n[ResourceOther]\n");
+        let (_, found) = walked_among(&[("mine.ini", &mine), ("theirs.ini", &theirs), ("other.ini", beside)]);
+        found.within_beside(found.entry("textureoverridecomponent0"), line_of(&mine, "run = CommandList\\Theirs\\Draw"), (1, line_of(&theirs, "drawindexed = 3, 0, 0"))).map(|when| when.is_never())
+    };
+    let told = |before: &str, sets: &str, beside: &str| tested("$mode > 2", before, sets, beside);
+    let (mode, passed, open) = ("$\\Theirs\\mode", Some(true), None);
+    assert_eq!([told("", "$mode = $k * 3\n", ""), told("", "$other = 3\n", "")], [open, passed]);
+    assert_eq!(told(&format!("{mode} = 0\n"), "$mode = 3\n", ""), passed, "set by the run");
+    assert_eq!(told(&format!("{mode} = $\\Theirs\\other\n"), "$mode = 3\n$other = 3\n", ""), open, "set from what it does not know");
+    assert_eq!(told(&format!("if $j == 1\n{mode} = 0\nendif\n"), "$mode = 3\n", ""), open, "set on one way");
+    assert_eq!(told(&format!("{mode} = 0\nif $\\Theirs\\other == 3\n{mode} = 3\nendif\n"), "$mode = 3\n$other = 3\n", ""), open, "set again under what it does not know");
+    assert_eq!(told(&format!("{mode} = 0\n{mode} = $\\Theirs\\other\n"), "$mode = 3\n$other = 3\n", ""), open, "set again from what it does not know");
+    assert_eq!(told(&format!("{mode} = 0\nif $\\Theirs\\other == 3\nrun = CommandListSet\nendif\n"), "$mode = 3\n$other = 3\n", ""), open, "set again in a list it may run");
+    assert_ne!(tested("$worn > 2", "checktextureoverride = ps-t0\n", "$worn = 3\n", ""), passed, "set under an identity");
+    let binds = "ResourceFlag = ref ps-t0\nResourceOther = ref ps-t1\n";
+    let flag = |before: &str| tested("ResourceFlag !== null", before, binds, "");
+    assert_eq!(flag("Resource\\Theirs\\Flag = null\n"), passed, "bound by the run");
+    assert_ne!(flag("Resource\\Theirs\\Flag = ref Resource\\Theirs\\Other\n"), passed, "bound from what it does not know");
+    assert_eq!(told(&format!("{mode} = 0\nchecktextureoverride = ps-t0\n"), "$mode = $k * 3\n", "[TextureOverrideSkin]\nhash = bbbbbbbb\n$\\Theirs\\mode = 3\nResourceA = ref ps-t1\n[ResourceA]\n"), open, "set by a check in an ini none runs");
+}
+
+#[test]
+fn a_draw_passed_by_is_not_told_after_a_write_on_another_way_or_under_a_test_of_what_the_run_does_not_know() {
+    let told = |mine: &str, sets: &str, list: &str| {
+        let mine = format!("namespace = Mine\n[TextureOverrideComponent0]\nhash = aaaaaaaa\nmatch_first_index = 0\n$\\Theirs\\go = 1\n{mine}");
+        let theirs = format!("namespace = Theirs\n[Constants]\nglobal $go = 0\nglobal $mode = 0\nglobal $m2 = 0\nglobal persist $k = 0\nglobal persist $s = 0\n[KeyK]\nkey = VK_F3\ntype = cycle\n$k = 0,1\n[KeyS]\nkey = VK_F4\ntype = cycle\n$s = 0,1\n[TextureOverrideComponent1]\nhash = aaaaaaaa\nmatch_first_index = 300\n$go = 1\n{sets}run = CommandListDraw\n[CommandListDraw]\nif $go == 1\n{list}endif\n$go = 0\n");
+        let (_, found) = walked_among(&[("mine.ini", &mine), ("theirs.ini", &theirs)]);
+        found.within_beside(found.entry("textureoverridecomponent0"), line_of(&mine, mine.lines().find(|line| line.contains("run = ")).unwrap()), (1, line_of(&theirs, "drawindexed = 3, 0, 0"))).map(|when| when.is_never())
+    };
+    let run = "run = CommandList\\Theirs\\Draw\n";
+    let tested = |test: &str| format!("if {test}\ndrawindexed = 3, 0, 0\nelse\ndrawindexed = 6, 3, 0\nendif\n");
+    let under = format!("$m2 = 1\nif $mode == 0\n$m2 = 0\nendif\n{}", tested("$m2 == 1"));
+    assert_eq!([told(run, "$mode = $k * 3\n", &under), told(run, "", &under)], [None, Some(true)], "written under it");
+    let ways = "if $\\Theirs\\s == 1\n$\\Theirs\\mode = 0\nelse\npre run = CommandList\\Theirs\\Draw\nendif\n";
+    assert_eq!(told(ways, "$mode = $k * 3\n", &tested("$mode > 2")), None, "written on the other way");
+    let past = format!("if $\\Theirs\\mode == 9\nx1 = 1\nendif\n$\\Theirs\\mode = 0\n{run}");
+    assert_eq!(told(&past, "$mode = $k * 3\n", &tested("$mode > 2")), Some(true), "written past it");
+    assert_eq!(told(run, "x87 = $k * 3\n", &tested("x87 > 2")), None, "an ini parameter");
+}
+
+#[test]
+fn a_draw_passed_by_is_not_told_after_a_check_the_run_may_have_made_nor_a_bind_it_may_not_have_skipped() {
+    let told = |theirs: &str| {
+        let mine = "namespace = Mine\n[TextureOverrideComponent0]\nhash = aaaaaaaa\nmatch_first_index = 0\nrun = CommandList\\Theirs\\Draw\n";
+        let theirs = format!("namespace = Theirs\n[Constants]\nglobal $hit = 0\nglobal $mode = 0\nglobal persist $k = 0\n[KeyK]\nkey = VK_F3\ntype = cycle\n$k = 0,1\n{theirs}drawindexed = 3, 0, 0\nelse\ndrawindexed = 6, 3, 0\nendif\n[ResourceOn]\nfilename = on.dds\n[ResourceOther]\n[ResourceFlag]\n");
+        let (_, found) = walked_among(&[("mine.ini", mine), ("theirs.ini", &theirs)]);
+        found.within_beside(found.entry("textureoverridecomponent0"), line_of(mine, "run = CommandList\\Theirs\\Draw"), (1, line_of(&theirs, "drawindexed = 3, 0, 0"))).map(|when| when.is_never())
+    };
+    let part = "[TextureOverrideComponent1]\nhash = aaaaaaaa\nmatch_first_index = 300\n";
+    let checks = |test: &str| told(&format!("[TextureOverrideSkin]\nhash = bbbbbbbb\n$hit = 1\n{part}$mode = $k * 3\nrun = CommandListDraw\n[CommandListDraw]\n$hit = 0\n{test}\nchecktextureoverride = ps-t0\nendif\nif $hit == 1\n"));
+    assert_eq!([checks("if $mode > 2"), checks("if 0 == 1")], [None, Some(true)]);
+    let binds = |other: &str| told(&format!("[Present]\nResourceOther = null\n{part}{other}run = CommandListDraw\n[CommandListDraw]\nResourceFlag = null\nResourceFlag = ref ResourceOther unless_null\nif ResourceFlag !== null\n"));
+    assert_eq!([binds("ResourceOther = ref ResourceOn\n"), binds("")], [None, Some(true)]);
 }

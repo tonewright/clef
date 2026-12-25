@@ -12,8 +12,15 @@ use super::{Arms, Machine, Path, Phase};
 
 impl<'a> Machine<'a> {
     pub(super) fn branch(&mut self, arms: &'a Arms, phase: Phase, path: &Path, depth: usize) {
+        let under = self.left.under();
+        self.branched(arms, phase, path, depth);
+        self.left.out_to(under);
+    }
+
+    fn branched(&mut self, arms: &'a Arms, phase: Phase, path: &Path, depth: usize) {
         for (at, (condition, body)) in arms.iter().enumerate() {
             let Some(condition) = condition else { return self.exec(body, phase, path, depth) };
+            self.left.tested((self.at, *condition), self.row * self.program.index.statements + self.top);
             let value = self.tested(*condition);
             if self.click.is_some() {
                 self.met(*condition, &value);
@@ -117,16 +124,19 @@ impl<'a> Machine<'a> {
         let again = key.as_ref().map(|key| self.forks.again(key)).unwrap_or_default();
         let mark = self.journal.len();
         self.watching.window.split();
+        self.left.parted();
         again.iter().for_each(|(slot, taken, _)| self.assign(*slot, taken.clone()));
         self.arm(marked, &arms[0].1, phase, &Path::within(path, condition, Want::Taken), depth);
         let taken = self.undo(mark);
         self.watching.window.next_arm();
+        self.left.other_way();
         again.iter().for_each(|(slot, _, passed)| self.assign(*slot, passed.clone()));
         self.work.down();
         self.branch(&arms[1..], phase, &Path::within(path, condition, Want::Passed), depth);
         self.work.up();
         let passed = self.undo(mark);
         self.watching.window.join();
+        self.left.joined();
         let mut forks = key.as_ref().map(|_| Vec::new());
         self.rejoin_keeping(condition, taken, passed, forks.as_mut());
         if let (Some(key), Some(forks)) = (key, forks) {

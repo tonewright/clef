@@ -11,6 +11,7 @@ impl Machine<'_> {
         let offset = self.here().index.names.len();
         let binding = to;
         let Some(to) = self.target_of(to) else { return };
+        let source = if let Source::Binding(at) = from { Some(self.cell(offset + *at as usize)) } else { None };
         let value = match from {
             Source::Null => num(NULL),
             Source::Binding(at) => {
@@ -28,7 +29,9 @@ impl Machine<'_> {
                 false => return,
             },
         };
-        if !(unless_null && value == num(NULL)) {
+        let bound = !(unless_null && value == num(NULL));
+        self.left.bound(to, source, bound);
+        if bound {
             for role in self.held_at.get(&to).cloned().unwrap_or_default() {
                 self.assign(role, Some(value.clone()));
             }

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! A pass of the mod's own that draws its files into a texture its draws wear, read as a render where the ini alone
-//! says it can be one, stating whole what the ini binds when it draws (decision 2).
+//! says it can be one, stating whole what the ini binds when it draws.
 
 use serde::{Deserialize, Serialize};
 

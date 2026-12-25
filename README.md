@@ -22,8 +22,9 @@ somewhere to keep bytes asks with `ask_kept`, and what was answered before is re
 
 ## Build and try it
 
-rustup installs the pinned toolchain. Cargo fetches [Tacet](https://github.com/tonewright/tacet), so Git needs read access
-to it: `git ls-remote https://github.com/tonewright/tacet HEAD` says whether it has.
+rustup installs the pinned toolchain. Cargo fetches [Tacet](https://github.com/tonewright/tacet),
+[Tessitura](https://github.com/tonewright/tessitura) and [Metronome](https://github.com/tonewright/metronome), so Git needs
+read access to them: `git ls-remote https://github.com/tonewright/tacet HEAD` says whether it has one.
 
 ```
 cargo test --locked --workspace

@@ -62,8 +62,9 @@ New code goes to the layer whose question it answers. A rule belongs to the high
 - **Never run `cargo fmt`.** The code is hand-formatted.
 - **Dependencies are few and named once**, in the root manifest. A new one says in its commit what it saves.
 
-`cargo test -p checks` holds the layers, the sizes, the licence header, names that say nothing, and the docs' status,
-length, links and index. What is over a ceiling today is listed in `tools/checks/over.txt`, and that list only shrinks.
+`cargo test -p checks` holds the rules every repository of ours shares, as [Metronome](https://github.com/tonewright/metronome)
+does them: the layers, the sizes, the licence header, names that say nothing, a key or a machine's path, and the docs'
+status, length, links and index. What is over a ceiling today is listed in `tools/checks/over.txt`, and that list only shrinks.
 
 ## Working
 

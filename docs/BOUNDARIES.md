@@ -55,7 +55,7 @@ Overtone, Cadenza and Clef share their rules: code, comments, tests, commits, do
 | Clef | Because |
 | :--- | :--- |
 | A workspace of small crates in layers; Cadenza is one crate | a user of one rule, as how a key is named, should not build the evaluator |
-| `tools/checks` holds the sizes, layers and docs | Overtone's `layers` does the same there; Cadenza is small enough to read |
+| `tools/checks` holds the sizes, layers and docs, by [Metronome](https://github.com/tonewright/metronome)'s test | Overtone's `layers` does the same there; Cadenza is small enough to read |
 | `cargo test --workspace` before a commit | it is one library and takes seconds; Overtone picks packages because its passes take minutes |
 | Stable Rust, as Cadenza | a host brings its own toolchain, Overtone's nightly included, and anyone can build it |
 | An answer is the same bytes on every machine | a host keeps answers and compares them |

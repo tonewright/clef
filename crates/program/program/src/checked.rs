@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The sections a `checktextureoverride` runs in the draw that checks, in the loader's order, and the identity a check gives the game's texture at a slot (decision 2).
+//! The sections a `checktextureoverride` runs in the draw that checks, in the loader's order, and the identity a check gives the game's texture at a slot.
 
 use xxmi_syntax::SectionKind;
 
@@ -78,7 +78,7 @@ impl Checks {
     }
 
     /// Whether anything outside a draw that checks reads or writes the variable in `slot`, or an override that is no
-    /// checked section detects it: what a check writes to it is then detection's (decision 3).
+    /// checked section detects it: what a check writes to it is then detection's.
     pub fn elsewhere(&self, slot: usize) -> bool {
         self.elsewhere.get(slot).copied().unwrap_or(false)
     }

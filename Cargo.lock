@@ -36,7 +36,6 @@ dependencies = [
  "xxmi-ini",
  "xxmi-key",
  "xxmi-kinds",
- "xxmi-logic",
  "xxmi-press",
  "xxmi-program",
  "xxmi-rest",
@@ -343,10 +342,12 @@ dependencies = [
 name = "xxmi-gathered"
 version = "0.1.0"
 dependencies = [
+ "side-by-side",
  "xxmi-eval",
  "xxmi-framework-table",
  "xxmi-frameworks",
  "xxmi-ini",
+ "xxmi-logic",
  "xxmi-press",
  "xxmi-syntax",
 ]

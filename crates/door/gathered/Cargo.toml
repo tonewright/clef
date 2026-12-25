@@ -17,6 +17,9 @@ xxmi-press = { workspace = true }
 xxmi-eval = { workspace = true }
 # What an ini draws and claims, which one dressing another's draws is found by.
 xxmi-ini = { workspace = true }
+# The limit a mod is worked out under, and the room its recursions have.
+xxmi-logic = { workspace = true }
+side-by-side.workspace = true
 
 [dev-dependencies]
 # The framework a test's inis are written for: upwards, and only here.

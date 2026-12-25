@@ -549,7 +549,7 @@ mod whole;
 #[cfg(test)]
 mod render_tests;
 
-pub use composed::{composing, Composed, Composing, Made};
+pub use composed::{composing, drawn_in, Composed, Composing, Made};
 pub use composes::Composes;
 pub use placed::{placed, Placed};
 pub use render::{render, Drawn, Refused, Render, Wearing};

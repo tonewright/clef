@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;
-use xxmi_logic::{limited, STEPS};
+use xxmi_gathered::bounded;
 use xxmi_world::Asking;
 
 use crate::{asks, Answer, Ask, Mod, Question, Refused, World};
@@ -68,7 +68,7 @@ impl Mod {
     {
         let name = self.name_of(ask);
         let asking = Asking::new(world);
-        let looked = side_by_side::deep(|| limited(STEPS, || looked_up(&name, &asking, store)));
+        let looked = bounded(|| looked_up(&name, &asking, store));
         let mut lists = match looked {
             Some(Ok(answer)) => return Ok(answer),
             Some(Err(lists)) => lists,

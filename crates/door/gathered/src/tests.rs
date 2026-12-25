@@ -68,7 +68,7 @@ fn a_mod_sharing_a_namespace_with_its_pack_reads_the_ini_declaring_what_it_names
     let inis = || vec![Ini::own(r"Mods\p\a\m.ini", mine), Ini::lent(r"Mods\p\b\h.ini", holds), Ini::lent(r"Mods\p\b\o.ini", other)];
     assert_eq!(beside(inis(), r"Mods\p\a\m.ini"), [r"Mods\p\b\h.ini"]);
     let wants = |inis: Vec<Ini>| Gathered::of(&WWMI, inis).wants();
-    assert_eq!([wants(inis()[..1].to_vec()), wants(inis())], [BTreeMap::from([(String::from("main"), BTreeSet::new())]), BTreeMap::new()]);
+    assert_eq!([wants(inis()[..1].to_vec()), wants(inis())], [BTreeMap::from([(String::from("main"), Wanted { used: true, ..Wanted::default() })]), BTreeMap::new()]);
     let through = "namespace = Main\n[ResourceIndex]\nfilename = I.buf\n[CommandListOn]\nps-t0 = Resource\\Sheets\\Skin\n";
     let chained = wants(vec![Ini::own(r"Mods\p\a\m.ini", mine), Ini::lent(r"Mods\p\b\h.ini", through)]);
     assert_eq!(chained.into_keys().collect::<Vec<_>>(), ["sheets"]);
@@ -79,7 +79,9 @@ fn a_mod_wants_the_namespaces_it_names_that_nothing_declares_and_what_a_host_sta
     let mine = "namespace = mine\n[Constants]\nglobal $x = 0\n[Present]\nif $\\iuno\\Master\\swapvar == 1 && $\\mine\\x == 0 && $\\WWMIv1\\vg_count == 0\nendif\n; $\\commented\\out = 1\n$x = $\\iuno\\master\\other\nrun = CommandList\\Head\\Bind\n";
     let own = || Ini::own(r"Mods\A\mod.ini", mine);
     let names = |of: &[&str]| of.iter().map(|name| name.to_string()).collect::<BTreeSet<_>>();
-    assert_eq!(Gathered::of(&WWMI, vec![own()]).wants(), BTreeMap::from([(String::from("head"), BTreeSet::new()), (String::from(r"iuno\master"), names(&["other", "swapvar"]))]));
+    let want = |variables: &[&str], used: bool| Wanted { variables: names(variables), used };
+    let alone = BTreeMap::from([(String::from("head"), want(&[], true)), (String::from(r"iuno\master"), want(&["other", "swapvar"], false))]);
+    assert_eq!([Gathered::of(&WWMI, vec![own()]).wants(), wanted(&WWMI, &[own()]).unwrap()], [alone.clone(), alone]);
     let stated = Gathered::of(&WWMI, vec![own(), Ini::stating(r"iuno\master", ["other", "swapvar"])]);
     assert_eq!(stated.wants().into_keys().collect::<Vec<_>>(), ["head"]);
 }

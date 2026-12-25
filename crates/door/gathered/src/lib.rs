@@ -7,6 +7,7 @@
 //! compute, declare or dress decides what this one's draw, so those are read beside it, and the rest are not.
 
 mod told;
+mod wanted;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -15,6 +16,10 @@ use xxmi_syntax::link::{walked, Beside, File, LoadSet, Registry};
 use xxmi_syntax::{Document, Origin};
 
 use told::Told;
+use wanted::Spoken;
+
+pub use told::ran_in;
+pub use wanted::{wanted, Wanted};
 
 /// An ini, as the loader names and reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,9 +66,7 @@ impl Ini {
 pub struct Gathered {
     framework: &'static Framework,
     inis: Vec<Ini>,
-    told: Vec<Told>,
-    // The resources of its own namespace each ini declares, of those any ini names.
-    holds: Vec<BTreeSet<String>>,
+    spoken: Spoken,
     reaches: Vec<Reaches>,
     names: Registry,
     drawn: BTreeSet<String>,
@@ -77,19 +80,34 @@ struct Reaches {
     globals: BTreeSet<usize>,
 }
 
+// A real mod's longest is a sixth of it, and an expression's parse takes the square of its length.
+const LINE: usize = 1 << 16;
+
+/// What `work` over a mod's inis gives, on a thread with room for its recursion; none where it asks for more work than any
+/// real mod comes near. The count is the same on every machine.
+pub fn bounded<T: Send>(work: impl FnOnce() -> T + Send) -> Option<T> {
+    side_by_side::deep(|| xxmi_logic::limited(xxmi_logic::STEPS, work))
+}
+
+fn within(inis: &[Ini]) -> bool {
+    inis.iter().all(|ini| ini.text.lines().all(|line| line.len() <= LINE))
+}
+
 impl Gathered {
-    /// `inis`, of a mod made for `framework`, each path named once.
-    pub fn of(framework: &'static Framework, mut inis: Vec<Ini>) -> Gathered {
+    /// `inis`, of a mod made for `framework`, each path named once; none where telling how they stand to each other is
+    /// past what [`bounded`] works out.
+    pub fn open(framework: &'static Framework, inis: Vec<Ini>) -> Option<Gathered> {
+        within(&inis).then(|| bounded(|| Gathered::of(framework, inis))).flatten()
+    }
+
+    fn of(framework: &'static Framework, mut inis: Vec<Ini>) -> Gathered {
         inis.sort_by_cached_key(|ini| (ini.whose == Whose::Lent, walked(&ini.path)));
         let parsed = inis.iter().map(|ini| File { path: ini.path.clone(), document: Document::parse(ini.text.as_bytes(), Origin::Included), origin: Origin::Included });
         let set = LoadSet::new(parsed.collect());
-        let told: Vec<Told> = inis.iter().zip(set.files()).map(|(ini, file)| Told::of(framework, ini, &file.document)).collect();
-        let named: BTreeSet<&(String, String)> = told.iter().flat_map(|one| &one.resources).collect();
-        let declares = |at: usize, name: &str| set.files()[at].document.section_named(format!("resource{name}").as_bytes()).is_some();
-        let held = |at: usize| named.iter().filter(|(ns, name)| told[at].namespace.as_ref() == Some(ns) && declares(at, name)).map(|(_, name)| name.clone()).collect();
-        let holds = (0..inis.len()).map(held).collect();
+        let spoken = Spoken::of(framework, &inis, set.files().iter().map(|file| &file.document));
+        let told = &spoken.told;
         let mine = |at: &u32| inis[*at as usize].whose != Whose::Lent;
-        let spaced = inis.iter().zip(&told).any(|(ini, one)| ini.whose != Whose::Lent && one.namespace.is_some());
+        let spaced = inis.iter().zip(told).any(|(ini, one)| ini.whose != Whose::Lent && one.namespace.is_some());
         let reaches = |at: usize| match spaced && inis[at].whose != Whose::Lent {
             true => {
                 let reached = set.reaches(at as u32);
@@ -99,12 +117,12 @@ impl Gathered {
             false => Reaches::default(),
         };
         let reaches = (0..inis.len()).map(reaches).collect();
-        let drawn = inis.iter().zip(&told).filter(|(ini, _)| ini.whose == Whose::Own).flat_map(|(_, one)| one.draws.iter().cloned()).collect();
+        let drawn = inis.iter().zip(told).filter(|(ini, _)| ini.whose == Whose::Own).flat_map(|(_, one)| one.draws.iter().cloned()).collect();
         let names = Registry::of(&set);
         let folder = common(inis.iter().filter(|ini| ini.whose == Whose::Own).map(|ini| ini.path.as_str()));
         let classes = classes(framework, (&names, &set), &inis, &folder);
         drop(set);
-        Gathered { framework, inis, told, holds, reaches, names, drawn, classes, folder }
+        Gathered { framework, inis, spoken, reaches, names, drawn, classes, folder }
     }
 
     /// The framework the mod is made for.
@@ -132,11 +150,19 @@ impl Gathered {
         &self.drawn
     }
 
+    /// The namespaces the mod's own inis declare, as the loader keys them.
+    pub fn mine(&self) -> BTreeSet<&String> {
+        self.declared_by(Whose::Own).collect()
+    }
+
     /// The namespaces only another mod's inis declare: a variable of one is that mod's, whatever this one does with it.
     pub fn theirs(&self) -> BTreeSet<String> {
-        let of = |whose: Whose| self.inis.iter().zip(&self.told).filter(move |(ini, _)| ini.whose == whose).filter_map(|(_, one)| one.namespace.as_ref());
-        let mine: BTreeSet<&String> = of(Whose::Own).collect();
-        of(Whose::Lent).filter(|ns| !mine.contains(ns)).cloned().collect()
+        let mine = self.mine();
+        self.declared_by(Whose::Lent).filter(|ns| !mine.contains(ns)).cloned().collect()
+    }
+
+    fn declared_by(&self, whose: Whose) -> impl Iterator<Item = &String> {
+        self.inis.iter().zip(&self.spoken.told).filter(move |(ini, _)| ini.whose == whose).filter_map(|(_, one)| one.namespace.as_ref())
     }
 
     /// What the mod calls the variable `variable` the ini at `path` says: the class of its inis' variables it is one of,
@@ -179,17 +205,13 @@ impl Gathered {
         }
     }
 
-    fn mine(&self) -> impl Iterator<Item = (usize, &Told)> {
-        self.told.iter().enumerate().filter(|(at, _)| self.inis[*at].whose != Whose::Lent)
-    }
-
-    fn declared_by(&self, read: &[usize]) -> BTreeSet<&String> {
-        read.iter().filter_map(|&at| self.told[at].namespace.as_ref()).collect()
+    fn not_lent(&self) -> impl Iterator<Item = (usize, &Told)> {
+        self.spoken.told.iter().enumerate().filter(|(at, _)| self.inis[*at].whose != Whose::Lent)
     }
 
     fn next_to(&self, read: &[usize]) -> BTreeSet<usize> {
-        let mine = self.declared_by(read);
-        let of = || read.iter().map(|&at| &self.told[at]);
+        let mine = self.spoken.declared_by(read);
+        let of = || read.iter().map(|&at| &self.spoken.told[at]);
         let mut reads: BTreeMap<&String, BTreeSet<&String>> = BTreeMap::new();
         of().flat_map(|one| &one.reads).filter(|(ns, _)| !mine.contains(ns)).for_each(|(ns, name)| _ = reads.entry(ns).or_default().insert(name));
         let runs: BTreeSet<&String> = of().flat_map(|one| &one.runs).filter(|ns| !mine.contains(ns)).collect();
@@ -198,7 +220,7 @@ impl Gathered {
         let answers = |ns: &String, one: &Told| runs.contains(ns) || reads.get(ns).is_some_and(|names| names.iter().any(|name| one.computes.contains(*name)));
         let computes = |at: usize, one: &Told| self.inis[at].whose == Whose::Own && one.namespace.as_ref().is_some_and(|ns| answers(ns, one));
         let dresses = |one: &Told| one.meshless && one.claims.iter().any(|claim| claimed.contains(claim));
-        let beside = self.mine().filter(|(at, one)| !read.contains(at) && (writes(one) || computes(*at, one) || dresses(one)));
+        let beside = self.not_lent().filter(|(at, one)| !read.contains(at) && (writes(one) || computes(*at, one) || dresses(one)));
         beside.map(|(at, _)| at).collect()
     }
 
@@ -206,16 +228,16 @@ impl Gathered {
     // flags its own draws set read as never set and its keys as never pressed, and what it computes from them as constants;
     // an ini holding only `[Constants]` loses none of that, and gives the defaults.
     fn used_by(&self, all: &[usize], own: usize) -> Vec<usize> {
-        let mine = self.declared_by(all);
-        let used: BTreeSet<&String> = all.iter().flat_map(|&at| self.told[at].uses()).filter(|ns| !self.framework.owns_namespace(ns)).collect();
-        let filling: BTreeSet<&String> = all.iter().filter(|&&at| self.inis[at].whose != Whose::Lent).map(|&at| &self.told[at]).filter(|one| !one.fills.is_empty()).filter_map(|one| one.namespace.as_ref()).collect();
-        let lacking = self.lacking(all);
+        let mine = self.spoken.declared_by(all);
+        let used: BTreeSet<&String> = all.iter().flat_map(|&at| self.spoken.told[at].uses()).filter(|ns| !self.framework.owns_namespace(ns)).collect();
+        let filling: BTreeSet<&String> = all.iter().filter(|&&at| self.inis[at].whose != Whose::Lent).map(|&at| &self.spoken.told[at]).filter(|one| !one.fills.is_empty()).filter_map(|one| one.namespace.as_ref()).collect();
+        let lacking = self.spoken.lacking(all);
         let reached = self.reached(all, own);
         let wanted = |at: usize| {
-            let one = &self.told[at];
+            let one = &self.spoken.told[at];
             let space = one.namespace.as_ref();
             let declares = space.is_some_and(|ns| used.contains(ns) && !mine.contains(ns));
-            let answers = || space.is_some_and(|ns| used.contains(ns) && self.holds[at].iter().any(|name| lacking.contains(&(ns, name))));
+            let answers = || space.is_some_and(|ns| used.contains(ns) && self.spoken.holds[at].iter().any(|name| lacking.contains(&(ns, name))));
             let fills = || one.fills.iter().any(|ns| mine.contains(ns) || used.contains(ns)) || one.runs.iter().any(|ns| filling.contains(ns));
             let reaches = || reached.contains(&at) && one.namespace.as_ref().is_some_and(|ns| mine.contains(ns));
             match self.inis[at].whose {
@@ -227,30 +249,14 @@ impl Gathered {
         (0..self.inis.len()).filter(|at| !all.contains(at) && wanted(*at)).collect()
     }
 
-    fn lacking(&self, all: &[usize]) -> BTreeSet<(&String, &String)> {
-        let spaces: BTreeSet<&String> = all.iter().filter_map(|&at| self.told[at].namespace.as_ref()).collect();
-        let named = all.iter().flat_map(|&at| &self.told[at].resources).filter(|(ns, _)| spaces.contains(ns));
-        named.filter(|(ns, name)| !all.iter().any(|&at| self.told[at].namespace.as_ref() == Some(ns) && self.holds[at].contains(name))).map(|(ns, name)| (ns, name)).collect()
-    }
-
     fn reached(&self, all: &[usize], own: usize) -> BTreeSet<usize> {
-        let globals = |k: usize, at: usize| self.reaches[at].globals.iter().filter(move |&&to| k < own || self.told[to].constants);
+        let globals = |k: usize, at: usize| self.reaches[at].globals.iter().filter(move |&&to| k < own || self.spoken.told[to].constants);
         all.iter().enumerate().flat_map(|(k, &at)| self.reaches[at].sections.iter().chain(globals(k, at))).copied().collect()
     }
 
-    /// The namespaces nothing here declares that the mod's inis name, each with the variables read in it, and those a
-    /// resource or a list is named in, a lent ini's among them: what a host may lend or state, asked again once it did.
-    pub fn wants(&self) -> BTreeMap<String, BTreeSet<String>> {
-        let all: Vec<usize> = (0..self.inis.len()).collect();
-        let declared = self.declared_by(&all);
-        let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        for (_, one) in self.mine() {
-            one.reads.iter().filter(|(ns, _)| !declared.contains(ns)).for_each(|(ns, name)| _ = out.entry(ns.clone()).or_default().insert(name.clone()));
-        }
-        let used = self.told.iter().flat_map(Told::uses).filter(|ns| !declared.contains(ns) && !self.framework.owns_namespace(ns));
-        used.for_each(|ns| _ = out.entry(ns.clone()).or_default());
-        self.lacking(&all).into_iter().filter(|(ns, _)| !self.framework.owns_namespace(ns)).for_each(|(ns, _)| _ = out.entry(ns.clone()).or_default());
-        out
+    /// What nothing here declares that the mod's inis name: what a host may lend or state, asked again once it did.
+    pub fn wants(&self) -> BTreeMap<String, Wanted> {
+        self.spoken.wants(self.framework, &self.inis)
     }
 }
 

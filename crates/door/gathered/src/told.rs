@@ -52,7 +52,8 @@ impl Told {
     }
 }
 
-fn ran_in(document: &Document) -> BTreeSet<String> {
+/// Every namespace `document` runs a command list or a custom shader in, lowercased.
+pub fn ran_in(document: &Document) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for (_, key, value) in document.entries() {
         if xxmi_syntax::statement::run_phase(key.as_bytes()).is_none() {

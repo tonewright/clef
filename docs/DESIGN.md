@@ -32,6 +32,10 @@ with, behind the one door below, and two things about them are wrong:
    Each ask is a type of its own that names what it is answered, so a caller matches on nothing. The mod's inis are
    given at once and named by their paths; which of the others each is read beside is Clef's to work out.
 
+   A mod may name what only another mod holds. `Mod::wants` says so of one opened, and `xxmi_gathered::wanted` of inis
+   not yet gathered, so a host lends or states it in one go. A host that still reads the programs itself sits on
+   `xxmi-gathered`, whose `open` and `bounded` hold the same limits as the door.
+
 3. **What an answer rests on is the inis and questions with recorded replies.** `World` is one method over one closed
    enum: a texture's format, size, target or picture at a register, what a shader's pass writes at rest, which ini
    parameter weighs it, which file refines another. A question is as narrow as the test that asks it. A new kind is a

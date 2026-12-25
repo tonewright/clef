@@ -120,7 +120,8 @@ impl Composing {
     }
 }
 
-fn drawn_in(format: u32) -> bool {
+/// Whether a sheet the mod draws may be of this DXGI format.
+pub fn drawn_in(format: u32) -> bool {
     matches!(format, 10 | 11 | 28 | 29 | 35 | 49 | 61 | 87 | 91)
 }
 

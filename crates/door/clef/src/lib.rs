@@ -29,13 +29,12 @@ use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 use xxmi_eval::load_set::Worked;
-use xxmi_gathered::Gathered;
-use xxmi_logic::{limited, STEPS};
+use xxmi_gathered::{bounded, Gathered};
 
 pub use asks::{Clicked, Draws, Held, Pressed, Presses, Shape, State, Whole};
 pub use xxmi_facts::{Bound, Range, Seen, Texture};
 pub use xxmi_framework_table::Framework;
-pub use xxmi_gathered::{Ini, Whose};
+pub use xxmi_gathered::{Ini, Wanted, Whose};
 pub use xxmi_host::Weighs;
 pub use kept::{Store, READING};
 pub use xxmi_key::Key;
@@ -43,9 +42,6 @@ pub use xxmi_rest::{Holds, Layer, Places, Stream};
 pub use xxmi_settle::{Click, Named};
 pub use xxmi_stated::{KeySection, Stated};
 pub use xxmi_world::{Asked, Buffer, Laying, Question, Reply, Replying, Silent, World};
-
-// A real mod's longest is a sixth of it, and an expression's parse takes the square of its length.
-const LINE: usize = 1 << 16;
 
 /// What an answer is made of.
 pub mod answer {
@@ -132,10 +128,7 @@ impl Mod {
     /// [`Refused::TooLarge`] where reading how the inis stand to each other already asks for more work than is done for
     /// one mod.
     pub fn open(framework: &'static Framework, inis: Vec<Ini>) -> Result<Mod, Refused> {
-        if inis.iter().any(|ini| ini.text.lines().any(|line| line.len() > LINE)) {
-            return Err(Refused::TooLarge);
-        }
-        let gathered = side_by_side::deep(|| limited(STEPS, || Gathered::of(framework, inis))).ok_or(Refused::TooLarge)?;
+        let gathered = Gathered::open(framework, inis).ok_or(Refused::TooLarge)?;
         Ok(Mod { gathered, worked: Worked::keeping(), wholes: Mutex::default(), digest: kept::Digest::new() })
     }
 
@@ -180,13 +173,12 @@ impl Mod {
     }
 
     fn said<A: Ask<Said: Send> + Sync>(&self, ask: &A, asking: &xxmi_world::Asking<'_>) -> Result<A::Said, Refused> {
-        side_by_side::deep(|| limited(STEPS, || ask.said(asks::Call { of: self, asking }))).ok_or(Refused::TooLarge)?
+        bounded(|| ask.said(asks::Call { of: self, asking })).ok_or(Refused::TooLarge)?
     }
 
-    /// The namespaces none of its inis declares that the mod names, each with the variables read in it, and those a
-    /// resource or a list is named in, a lent ini's among them: what may be lent or stated for it. One lent may want
-    /// more, so a mod is opened again with it until nothing is wanted that can be found.
-    pub fn wants(&self) -> BTreeMap<String, BTreeSet<String>> {
+    /// The namespaces none of its inis declares that the mod names, and how: what may be lent or stated for it. One lent
+    /// may want more, so a mod is opened again with it until nothing is wanted that can be found.
+    pub fn wants(&self) -> BTreeMap<String, Wanted> {
         self.gathered.wants()
     }
 

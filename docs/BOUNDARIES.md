@@ -22,12 +22,6 @@ Clef takes text and replies and gives an answer. What needs a file's bytes, a ga
 
 Nothing here builds against a host, a sibling folder or a game, a test included.
 
-## Held in two places
-
-Until Overtone uses Clef, its evaluator lives in both, and a rule is changed in one. `SOURCE` names the Overtone commit
-this one was taken from. Changes are made here; one Overtone's own must have is brought over, and `SOURCE` moved, in one
-commit. At the switch Overtone's copy is deleted.
-
 ## The crates Overtone needs too
 
 `crc32c`, `fnv-hash`, `side-by-side`, `texture-name` and `texture-words` are Clef's, and Overtone takes them from here.
@@ -39,8 +33,8 @@ A repository of their own was turned down: Overtone depends on Clef anyway, and 
 
 Conditions, their diagrams and `fx-hash` are Tacet's, as Stave needs them and does not use Clef for them. What enters it
 is its own guide's to say; what only Clef runs, the values an expression comes to, stays here. A type of one commit of
-Tacet is another type than the next commit's, so what meets in one build pins the same one: Clef today, with
-Stave and Overtone as each takes it up.
+Tacet is another type than the next commit's, so what meets in one build pins the same one: Clef,
+Stave and Overtone alike.
 
 ## What Tessitura holds
 

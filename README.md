@@ -1,6 +1,6 @@
 # Clef
 
-**Status:** partly built, 2026-12-24. Early and private: the evaluator is Overtone's, moved here to stand alone, and its interface will change.
+**Status:** partly built, 2026-12-25. Early and private: Overtone reads its mods' inis through it, and its interface will change.
 
 Clef reads the inis of an XXMI mod and says what they do: what is drawn, what each draw wears and what each key does, in
 every state of the mod's switches at once. A clef is the sign that says how the notes after it are read.

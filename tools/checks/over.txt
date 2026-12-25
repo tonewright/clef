@@ -5,5 +5,5 @@
 624 crates/run/ini/src/draw/sourced.rs
 1742 crates/run/ini/src/draw/tests.rs
 1050 crates/run/ini/src/draw/texture/tests.rs
-31711 docs/LOADER.md
+31664 docs/LOADER.md
 243 docs/LOADER.md lines

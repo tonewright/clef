@@ -240,4 +240,4 @@ the latest on 2026-10-13; nothing pins them.
 
 ## Code
 
-`crates/xxmi/syntax` follows these rules, one named test each in `crates/xxmi/syntax/tests/`. What `reset_per_frame_limits` accepts is in `crates/xxmi/syntax/src/statement/general.rs`. A reader that walks an ini's lines rather than its command lists takes a `hash` and a copy's source from `crates/xxmi/syntax/src/value.rs`, the slot a key names from `slot` (`src/slot.rs`), and what a section is by its name, an override or what a `run` names, from `SectionKind` (`src/section.rs`).
+`crates/syntax/syntax` follows these rules, one named test each in its `tests/`. What `reset_per_frame_limits` accepts is in its `src/statement/general.rs`. A reader that walks an ini's lines rather than its command lists takes a `hash` and a copy's source from `src/value.rs`, the slot a key names from `slot` (`src/slot.rs`), and what a section is by its name, an override or what a `run` names, from `SectionKind` (`src/section.rs`).

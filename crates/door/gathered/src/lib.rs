@@ -6,13 +6,16 @@
 //! The loader loads every ini of a mod at once, and one folder of it is read at a time. What another folder's inis write,
 //! compute, declare or dress decides what this one's draw, so those are read beside it, and the rest are not.
 
+mod reading;
 mod told;
 mod wanted;
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_framework_table::Framework;
 use xxmi_syntax::link::{walked, Beside, File, LoadSet, Registry};
+use xxmi_syntax::statement::declarations;
 use xxmi_syntax::{Document, Origin};
 
 use told::Told;
@@ -72,6 +75,7 @@ pub struct Gathered {
     drawn: BTreeSet<String>,
     classes: Option<(Vec<String>, xxmi_press::Classes)>,
     folder: String,
+    cut: Vec<String>,
 }
 
 #[derive(Debug, Default)]
@@ -89,15 +93,54 @@ pub fn bounded<T: Send>(work: impl FnOnce() -> T + Send) -> Option<T> {
     side_by_side::deep(|| xxmi_logic::limited(xxmi_logic::STEPS, work))
 }
 
-fn within(inis: &[Ini]) -> bool {
-    inis.iter().all(|ini| ini.text.lines().all(|line| line.len() <= LINE))
+fn within(ini: &Ini) -> bool {
+    ini.text.lines().all(|line| line.len() <= LINE || line.trim_start().starts_with(';'))
+}
+
+// Another mod's ini past the limit never refuses this one: it is read for its namespace and the variables it declares.
+fn declaring(ini: &Ini) -> Ini {
+    let short = |line: &str| if line.len() <= LINE { line.len() } else { line.find('=').unwrap_or(LINE).min(LINE) };
+    let text: String = ini.text.split_inclusive('\n').flat_map(|line| [line.get(..short(line)).unwrap_or(""), "\n"]).collect();
+    let document = Document::parse(text.as_bytes(), Origin::Included);
+    let spelled = |span| String::from_utf8_lossy(document.text(span)).into_owned();
+    let mut kept: String = document.namespace().map(|space| format!("namespace = {space}\n")).unwrap_or_default();
+    kept.push_str("[Constants]\n");
+    for (name, value, persist) in declarations(&document) {
+        let value = value.map(|value| format!(" = {}", spelled(value))).unwrap_or_default();
+        kept.push_str(&format!("global{} {}{value}\n", if persist { " persist" } else { "" }, spelled(name)));
+    }
+    Ini { text: kept, ..ini.clone() }
+}
+
+fn admitted(inis: Cow<'_, [Ini]>) -> Option<Cow<'_, [Ini]>> {
+    let lent = |ini: &Ini| ini.whose == Whose::Lent;
+    if inis.iter().all(within) {
+        return Some(inis);
+    }
+    inis.iter().all(|ini| lent(ini) || within(ini)).then(|| inis.iter().map(|ini| if within(ini) { ini.clone() } else { declaring(ini) }).collect())
+}
+
+fn light(inis: Vec<Ini>) -> Vec<Ini> {
+    let reads = |ini: &Ini| drop(xxmi_eval::Program::read(&ini.text));
+    if bounded(|| inis.iter().filter(|ini| ini.whose == Whose::Lent).for_each(reads)).is_some() {
+        return inis;
+    }
+    inis.into_iter().map(|ini| if ini.whose != Whose::Lent || bounded(|| reads(&ini)).is_some() { ini } else { declaring(&ini) }).collect()
+}
+
+fn placed<'a>(mut paths: impl Iterator<Item = &'a str> + Clone, path: &str) -> Option<usize> {
+    paths.clone().position(|one| one == path).or_else(|| paths.position(|one| one.eq_ignore_ascii_case(path)))
 }
 
 impl Gathered {
     /// `inis`, of a mod made for `framework`, each path named once; none where telling how they stand to each other is
-    /// past what [`bounded`] works out.
+    /// past what [`bounded`] works out. A lent ini that alone is past it is read for the variables it declares and nothing
+    /// else, and named by [`Self::cut`].
     pub fn open(framework: &'static Framework, inis: Vec<Ini>) -> Option<Gathered> {
-        within(&inis).then(|| bounded(|| Gathered::of(framework, inis))).flatten()
+        let given: Vec<(String, usize)> = inis.iter().map(|ini| (ini.path.clone(), ini.text.len())).collect();
+        let inis = light(admitted(Cow::Owned(inis))?.into_owned());
+        let cut = given.into_iter().zip(&inis).filter(|((_, length), ini)| ini.text.len() != *length).map(|((path, _), _)| path).collect();
+        Some(Gathered { cut, ..bounded(|| Gathered::of(framework, inis))? })
     }
 
     fn of(framework: &'static Framework, mut inis: Vec<Ini>) -> Gathered {
@@ -122,7 +165,12 @@ impl Gathered {
         let folder = common(inis.iter().filter(|ini| ini.whose == Whose::Own).map(|ini| ini.path.as_str()));
         let classes = classes(framework, (&names, &set), &inis, &folder);
         drop(set);
-        Gathered { framework, inis, spoken, reaches, names, drawn, classes, folder }
+        Gathered { framework, inis, spoken, reaches, names, drawn, classes, folder, cut: Vec::new() }
+    }
+
+    /// The lent inis read for the variables they declare alone, by their paths: what else they say is not read.
+    pub fn cut(&self) -> &[String] {
+        &self.cut
     }
 
     /// The framework the mod is made for.
@@ -135,9 +183,9 @@ impl Gathered {
         &self.inis
     }
 
-    /// The place among [`Self::inis`] of the ini at `path`.
+    /// The place among [`Self::inis`] of the ini at `path`, spelled so or else in another case.
     pub fn place(&self, path: &str) -> Option<usize> {
-        self.inis.iter().position(|ini| ini.path.eq_ignore_ascii_case(path))
+        placed(self.inis.iter().map(|ini| ini.path.as_str()), path)
     }
 
     /// What an ini of the mod is read beside: the framework's names, then the mod's.
@@ -169,7 +217,7 @@ impl Gathered {
     /// where that is not its name in the ini.
     pub fn named(&self, path: &str, variable: &str) -> Option<String> {
         let (paths, classes) = self.classes.as_ref()?;
-        let ini = paths.iter().position(|one| one.eq_ignore_ascii_case(path))?;
+        let ini = placed(paths.iter().map(String::as_str), path)?;
         classes.name(ini, variable).filter(|class| *class != variable).map(str::to_string)
     }
 

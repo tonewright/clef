@@ -8,6 +8,7 @@ use xxmi_eval::{conditions, Binding, Conditions, Program, Scene};
 
 use xxmi_syntax::Stage;
 
+use super::composed::drawn_in;
 use super::{beside, lands_elsewhere, shaded, Blend, Input, Own, Param, Place, Shaded};
 
 const SHADED: &str = r"
@@ -336,4 +337,12 @@ fn a_draw_lands_apart_where_a_picture_and_a_depth_of_the_mod_s_own_take_it_and_e
     for (was, now) in [("o0 = null", "o0 = ResourcePicture"), ("o0 = null\n", ""), ("o5 = null\n", ""), ("o3 = ResourcePicture\n", ""), ("od = ResourceDepth\n", "")] {
         assert!(!told(was, now), "{now}");
     }
+}
+
+#[test]
+fn a_composed_texture_is_drawn_in_an_uncompressed_format_it_is_read_in_whose_channels_are_whole_bytes_and_unsigned() {
+    let [rgba8, srgb, half, red8] = [28, 29, 10, 61];
+    assert!([rgba8, srgb, half, red8].into_iter().all(drawn_in));
+    let [typeless, block, packed, red16f, integer, signed, index, none] = [27, 98, 26, 54, 30, 37, 42, 9999];
+    assert!(![typeless, block, packed, red16f, integer, signed, index, none].into_iter().any(drawn_in));
 }

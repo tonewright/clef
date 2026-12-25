@@ -49,7 +49,8 @@ with, behind the one door below, and two things about them are wrong:
    limits fixed before it starts, so neither shared work nor threads move them. A value or an `if` that grows past them
    is unknown, so what it decides may happen in any state, and the answer names it; the rest is answered. Inis that nest
    too deep, run too much or join too much in one draw are refused whole, `Refused::TooLarge`: what is left of them
-   would be a guess. An ask works on a thread of its own, with room to recurse as deep as the limits let it.
+   would be a guess. A lent ini that alone is past them is read for the variables it declares, and `Mod::cut` names it.
+   An ask works on a thread of its own, with room to recurse as deep as the limits let it.
 
 ## Kept answers
 

@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_framework_table::Framework;
 use xxmi_syntax::{Document, Origin};
 
 use crate::told::Told;
-use crate::{bounded, within, Ini, Whose};
+use crate::{admitted, bounded, Ini, Whose};
 
 /// How a mod's inis name a namespace none of them declares.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -19,9 +20,10 @@ pub struct Wanted {
 }
 
 /// What `inis` name that none of them declares, without gathering them, nor a namespace of the framework's; none where
-/// [`crate::Gathered::open`] gives none.
+/// telling it is past what [`bounded`] works out, which [`crate::Gathered::open`] may meet where this does not.
 pub fn wanted(framework: &Framework, inis: &[Ini]) -> Option<BTreeMap<String, Wanted>> {
-    within(inis).then(|| bounded(|| of(framework, inis))).flatten()
+    let inis = admitted(Cow::Borrowed(inis))?;
+    bounded(|| of(framework, &inis))
 }
 
 fn of(framework: &Framework, inis: &[Ini]) -> BTreeMap<String, Wanted> {

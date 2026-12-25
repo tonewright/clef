@@ -91,3 +91,30 @@ fn a_namespace_a_lent_ini_and_the_mod_both_declare_is_the_mod_s() {
     let theirs = |mine: &str| Gathered::of(&WWMI, vec![Ini::own(r"Mods\a\m.ini", mine), Ini::lent(r"Mods\b\h.ini", "namespace = Pack\n[Constants]\nglobal $colour = 0\n")]).theirs();
     assert_eq!([theirs("[Constants]\n"), theirs("namespace = Pack\n[Constants]\n")], [BTreeSet::from([String::from("pack")]), BTreeSet::new()]);
 }
+
+#[test]
+fn inis_whose_names_differ_only_by_case_are_each_found_by_their_own_and_one_by_any_other() {
+    let gathered = Gathered::open(&WWMI, vec![Ini::own(r"Mods\a\Mod.ini", "[ResourceA]\n"), Ini::own(r"Mods\a\mod.ini", "[ResourceB]\n")]).unwrap();
+    let text = |path: &str| gathered.place(path).map(|at| gathered.inis()[at].text.as_str());
+    assert_eq!([text(r"Mods\a\Mod.ini"), text(r"Mods\a\mod.ini"), text(r"Mods\b\mod.ini")], [Some("[ResourceA]\n"), Some("[ResourceB]\n"), None]);
+    assert!(text(r"Mods\a\MOD.ini").is_some());
+}
+
+#[test]
+fn a_lent_ini_that_asks_for_too_much_is_read_for_the_variables_it_declares_and_said_and_one_of_the_mods_own_leaves_nothing_to_read() {
+    let long = |start: &str| format!("namespace = Pack\n{start}{}\n", "1 + ".repeat(LINE / 4) + "1");
+    let itself = format!("namespace = Pack\n[CommandListX]\n{}", "run = CommandListX\n".repeat(4));
+    let left = |ini: Ini| Gathered::open(&WWMI, vec![Ini::own(r"Mods\p\a.ini", "[ResourceA]\nfilename = \\pack\\x\n"), ini]).map(|gathered| (gathered.cut().len(), gathered.wants().len()));
+    let lent = |text: &str| left(Ini::lent(r"Mods\q\b.ini", text));
+    let declares = |text: &str| text.replacen("Pack\n", "Pack\n[Constants]\nglobal $x = 0\nglobal $y = 2\n", 1);
+    assert_eq!([&itself, &long("$x = "), &long("; "), "namespace = Pack\n"].map(lent), [Some((1, 0)), Some((1, 0)), Some((0, 0)), Some((0, 0))]);
+    let read = Gathered::open(&WWMI, vec![Ini::lent(r"Mods\q\b.ini", &declares(&itself))]).unwrap();
+    assert_eq!(read.inis()[0].text, "namespace = Pack\n[Constants]\nglobal $x = 0\nglobal $y = 2\n");
+    let spelled = format!("persist global $x = 0\n[ Constants ]\nlocked global $y = 2\ng $z\nglobal persist $w = {}1\n[CommandListX]\n{}", "1 + ".repeat(LINE / 4), "run = CommandListX\n".repeat(4));
+    let read = Gathered::open(&WWMI, vec![Ini::lent(r"Mods\q\b.ini", &spelled)]).unwrap();
+    assert_eq!(read.inis()[0].text, "[Constants]\nglobal $y = 2\nglobal $z\nglobal persist $w\n");
+    let own = |text: &str| left(Ini::own(r"Mods\p\b.ini", text));
+    assert_eq!([own(&itself), own(&long("$x = ")), own(&long("; "))], [None, None, Some((0, 0))]);
+    let wants = |ini: Ini| wanted(&WWMI, &[Ini::own(r"Mods\p\a.ini", "[Present]\nrun = CommandList\\Pack\\X\n"), ini]).map(|wants| wants.len());
+    assert_eq!([wants(Ini::lent(r"Mods\q\b.ini", &long("$x = "))), wants(Ini::own(r"Mods\p\b.ini", &long("$x = ")))], [Some(0), None]);
+}

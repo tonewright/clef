@@ -10,7 +10,6 @@ use xxmi_eval::{Host, Program, Scene, Taken};
 use xxmi_key::Key;
 use xxmi_press::Loaded;
 use xxmi_settle::{Click, Named};
-use xxmi_syntax::link::walked;
 use xxmi_world::{Asked, Asking};
 
 use serde::{Deserialize, Serialize};
@@ -110,40 +109,17 @@ pub(crate) struct Kept {
     asked: Asked,
 }
 
-type Inis<'a> = &'a [(&'a str, &'a str)];
-
 impl Mod {
     fn places(&self, inis: &[&str]) -> Result<Vec<usize>, Refused> {
         let own = |path: &&str| self.gathered.place(path).filter(|&at| self.gathered.inis()[at].whose == Whose::Own);
         inis.iter().map(|path| own(path).ok_or_else(|| Refused::NotHere(path.to_string()))).collect()
     }
 
-    fn texts(&self, places: &[usize]) -> Vec<(&str, &str)> {
-        places.iter().map(|&at| &self.gathered.inis()[at]).map(|ini| (ini.path.as_str(), ini.text.as_str())).collect()
-    }
-
-    // The loader's order decides which of two inis' names wins, and the answers go back in the order they were asked in.
-    fn loaded<T>(&self, inis: &[&str], read: impl FnOnce(&[usize], Inis, Inis) -> T) -> Result<T, Refused> {
-        let places = self.places(inis)?;
-        let mut own = places.clone();
-        own.sort_by_cached_key(|&at| (walked(&self.gathered.inis()[at].path), at));
-        own.dedup();
-        let order: Vec<usize> = places.iter().filter_map(|at| own.iter().position(|one| one == at)).collect();
-        Ok(read(&order, &self.texts(&own), &self.texts(&self.gathered.around(&own))))
-    }
-}
-
-impl Mod {
     fn whole(&self, inis: &[&str], asking: &Asking<'_>) -> Result<(Read, Vec<Program>), Refused> {
-        let Mod { gathered, worked, .. } = self;
-        self.loaded(inis, |order, own, beside| {
-            let named = |path: &str, variable: &str| gathered.named(path, variable);
-            let read = xxmi_ini::read_together_named(gathered.framework(), &gathered.beside(), (own, beside), (asking, gathered.drawn()), &named, worked, &gathered.theirs());
-            let xxmi_ini::Together { draws, keys, programs, variables, menus, tagged } = read;
-            let stated = programs.iter().zip(&menus).map(|(program, menu)| Stated::of(gathered.framework(), program, menu)).collect();
-            let read = Read { draws: as_asked(order, draws), keys: as_asked(order, keys), stated: as_asked(order, stated), menus: as_asked(order, menus), variables, tagged };
-            (read, as_asked(order, programs))
-        })
+        let read = self.gathered.together(&self.places(inis)?, asking, &self.worked);
+        let xxmi_ini::Together { draws, keys, programs, variables, menus, tagged } = read;
+        let stated = programs.iter().zip(&menus).map(|(program, menu)| Stated::of(self.gathered.framework(), program, menu)).collect();
+        Ok((Read { draws, keys, stated, menus, variables, tagged }, programs))
     }
 
     // What was kept answers another world too, where that one replies to each of its questions the same.
@@ -167,16 +143,6 @@ impl Mod {
         self.wholes.lock().unwrap_or_else(PoisonError::into_inner).insert(places, Arc::clone(&kept));
         kept
     }
-}
-
-fn as_asked<T: Clone>(order: &[usize], read: Vec<T>) -> Vec<T> {
-    let mut read: Vec<Option<T>> = read.into_iter().map(Some).collect();
-    let mut out: Vec<T> = Vec::with_capacity(order.len());
-    for at in order {
-        let one = read[*at].take().or_else(|| Some(out[order.iter().position(|earlier| earlier == at)?].clone()));
-        out.extend(one);
-    }
-    out
 }
 
 impl Sealed for Whole<'_> {
@@ -208,11 +174,7 @@ impl Ask for Draws<'_> {
     type Said = Vec<answer::Draws>;
 
     fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, Refused> {
-        let Mod { gathered, worked, .. } = of;
-        of.loaded(self.inis, |order, own, beside| {
-            let named = |path: &str, variable: &str| gathered.named(path, variable);
-            as_asked(order, xxmi_ini::draws_together_named(gathered.framework(), &gathered.beside(), (own, beside), (asking, gathered.drawn()), &named, worked, &gathered.theirs()))
-        })
+        Ok(of.gathered.draws(&of.places(self.inis)?, asking, &of.worked))
     }
 }
 
@@ -242,13 +204,13 @@ impl Ask for Held<'_> {
 
     fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, Refused> {
         let at = of.places(&[self.ini])?[0];
-        let (gathered, inis) = (&of.gathered, of.texts(&[at]));
-        let programs = vec![Program::read_beside(&gathered.beside(), &inis).remove(0).renamed(&|variable| gathered.named(inis[0].0, variable))];
+        let gathered = &of.gathered;
+        let (text, programs) = (&gathered.inis()[at].text, gathered.programs(&[at]));
         let facts = asking.facts(xxmi_program::foreseen(&programs, xxmi_eval::filters(Some(gathered.framework()))));
         let program = programs.into_iter().next().unwrap_or_default().seeing(facts);
         let scene = Scene::drawing(gathered.framework(), &program);
-        let lines = xxmi_ini::draw_line_numbers(inis[0].1);
-        let shape = xxmi_ini::shape(gathered.framework(), inis[0].1);
+        let lines = xxmi_ini::draw_line_numbers(text);
+        let shape = xxmi_ini::shape(gathered.framework(), text);
         let drawn = |state: &BTreeMap<String, f64>| {
             let settled = xxmi_settle::settle(&program, &scene, state);
             let ran = |call: &answer::DrawCall| {

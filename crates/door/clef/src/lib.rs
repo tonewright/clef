@@ -176,6 +176,12 @@ impl Mod {
         bounded(|| ask.said(asks::Call { of: self, asking })).ok_or(Refused::TooLarge)?
     }
 
+    /// The inis lent to the mod that ask for more work than is done for one, by their paths: each is read for the
+    /// variables it declares and nothing else.
+    pub fn cut(&self) -> &[String] {
+        self.gathered.cut()
+    }
+
     /// The namespaces none of its inis declares that the mod names, and how: what may be lent or stated for it. One lent
     /// may want more, so a mod is opened again with it until nothing is wanted that can be found.
     pub fn wants(&self) -> BTreeMap<String, Wanted> {

@@ -67,8 +67,6 @@ pub struct Conditions {
     ran: FxMap<usize, When>,
     /// By statement, from any row.
     anywhere: FxMap<usize, When>,
-    /// Whether it came to rest.
-    pub steady: bool,
     /// Worked out for no line: every one reads as always.
     unconditioned: bool,
     pub(crate) met_written: bool,
@@ -264,7 +262,6 @@ impl Conditions {
             index: Arc::default(),
             ran: FxMap::default(),
             anywhere: FxMap::default(),
-            steady: true,
             unconditioned: true,
             savers: FxMap::default(),
             passes_wrote: Wrote::default(),
@@ -467,8 +464,8 @@ impl Conditions {
         self.pressed(section).iter().map(|p| Taken { guard: Condition::of(&p.guard), groups: p.groups.iter().map(|g| g.iter().map(piece).collect()).collect(), unsaid: p.unsaid.clone(), on_screen: p.on_screen, runs: p.runs }).collect()
     }
 
-    /// The variables and slots whose value grew past what the run follows, so what they decide reads as unknown, as
-    /// the ini spells them (`$name`, `ps-t100`).
+    /// The variables and slots whose value grew past what the run follows or never came to rest, so what they decide
+    /// reads as unknown, as the ini spells them (`$name`, `ps-t100`).
     pub fn given_up(&self) -> &[String] {
         &self.given_up
     }

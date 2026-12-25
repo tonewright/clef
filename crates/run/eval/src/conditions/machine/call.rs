@@ -27,7 +27,7 @@ impl Machine<'_> {
             self.exec(&section.body, Phase::Pre, path, depth);
             self.ahead.truncate(ahead);
         }
-        if depth == 0 && section.name == "present" {
+        if self.home() && depth == 0 && section.name == "present" {
             self.rested.push(self.values.clone());
             if self.rested.len() > CYCLE {
                 self.rested.remove(0);

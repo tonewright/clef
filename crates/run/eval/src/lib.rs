@@ -38,8 +38,7 @@ pub use xxmi_program::{declared_role, declared_role_of, Declared, Role};
 pub use xxmi_program::{derived, read_document};
 pub use xxmi_program::{wearing, Composed, Rendered};
 
-/// Frames run before a program that is still changing is called unsettled, and run once more where only parameters
-/// still change, those read as unknown.
+/// Frames run before what still changes in a program is given up, and run again with that unknown.
 ///
 /// A countdown the exporters write — `$active1 = 8`, less one a frame — needs nine.
 pub const FRAMES: usize = 32;

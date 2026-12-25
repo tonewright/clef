@@ -39,9 +39,8 @@ pub fn given(fallback: &mut [Sym], slots: usize, (program, theirs): (&Program, &
 }
 
 /// What each resource of the load set holds over the `frames` a program rests in, where it is one thing in all of them.
-pub fn rest(places: &[String], outside: &[String], slots: usize, frames: Option<&[Vec<Option<Sym>>]>) -> FxMap<String, Holds> {
+pub fn rest(places: &[String], outside: &[String], slots: usize, frames: &[Vec<Option<Sym>>]) -> FxMap<String, Holds> {
     let mut out = FxMap::default();
-    let Some(frames) = frames else { return out };
     let named = |leaf: &Leaf| match *leaf {
         Leaf::Num(n) => {
             let at = xxmi_bound::standing(n)?;

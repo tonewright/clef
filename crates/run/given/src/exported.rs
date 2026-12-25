@@ -13,9 +13,8 @@ use super::Inputs;
 pub const ITSELF: Leaf = Leaf::Input(u32::MAX);
 
 /// What each variable of `program` the others may read holds over the `frames` it rests in, over the inputs' names.
-pub fn exported(program: &Program, frames: Option<&[Vec<Option<Sym>>]>, (held, cells): (&[bool], &[String]), inputs: &Inputs) -> FxMap<String, Sym> {
+pub fn exported(program: &Program, frames: &[Vec<Option<Sym>>], (held, cells): (&[bool], &[String]), inputs: &Inputs) -> FxMap<String, Sym> {
     let mut out = FxMap::default();
-    let Some(frames) = frames else { return out };
     let names = &program.index.names;
     for (slot, name) in names.iter().enumerate().filter(|(_, name)| !inputs.theirs.contains(*name)) {
         if !name.starts_with('\\') || held[slot] || !program.written_past_constants[slot] || inputs.hosted.contains(name) {

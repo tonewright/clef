@@ -71,9 +71,9 @@ Each is measured on the heaviest mods known before and after, and kept only wher
 
 Built:
 
-- **Frames that only count are passed over.** Where two frames in a row do nothing but move counters by the same steps,
-  each past every number a line tests it against, those after them would do it again: the counters are moved on instead,
-  and the last few frames run.
+- **A program that only counts is at rest.** Where the frames go round and do nothing more than move counters by the
+  same steps, each past every number a line or a key's condition tests it against, those after them would do it again,
+  so no more are run. What else still moves after its frames is unknown from then on, and named.
 - **A menu is kept beside its run**, as the conditions are, for the next folder that loads the same ini, and what one
   run joined the next one finds.
 - **A question is answered without making its answer's diagram**: whether a condition is ever reached, whether two

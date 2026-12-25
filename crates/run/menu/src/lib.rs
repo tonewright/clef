@@ -88,7 +88,7 @@ pub struct Menu {
     pub over: bool,
     /// The variables its hit tests read, as the ini spells them, such as where it is open and the page it is on.
     pub waits: Vec<String>,
-    /// The values its reading gave up past the budget, as the ini spells them.
+    /// The values its reading gave up, past the budget or never at rest, as the ini spells them.
     pub given_up: Vec<String>,
 }
 

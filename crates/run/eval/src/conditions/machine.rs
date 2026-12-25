@@ -156,6 +156,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
         ahead: Vec::new(),
         work: work::Work::default(),
         counted: None,
+        loose: Vec::new(),
         rests: live::Rests::default(),
         takes_written: inputs.takes_written,
         met_written: false,
@@ -207,15 +208,19 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
     // What each of the last frames marked, so the frames that come to rest are
     // the ones kept rather than frames run again to record them.
     let mut recent: Vec<(FxMap<usize, When>, Vec<bool>)> = Vec::new();
-    let mut length = None;
-    let mut round = 0;
-    while round < 2 * FRAMES {
-        if round == FRAMES && !machine.widen(&history[history.len().saturating_sub(2)]) {
-            break;
+    // What moves may keep a counter below its tests, or a round from closing, until it is given up: one try to pass them
+    // and one more for what those tests then move.
+    let (mut round, mut patient) = (0, 2);
+    let (length, counted) = loop {
+        if round == FRAMES {
+            machine.loosen(&history, patient > 0);
+            history = vec![machine.values.clone()];
+            (round, patient) = (0, usize::saturating_sub(patient, 1));
         }
         machine.frames += 1;
         machine.holdings.sweep();
         machine.frame(&sections);
+        machine.loose.iter().for_each(|&cell| machine.values[cell] = Some(symbolic::lost()));
         // Sized as the last frame was: a frame marks what the one before it did, and a map grown from nothing each frame
         // was a run's largest allocation.
         let marked = FxMap::with_capacity_and_hasher(machine.ran.len(), Default::default());
@@ -223,25 +228,20 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
         if recent.len() > CYCLE {
             recent.remove(0);
         }
-        match history.iter().rev().position(|h| *h == machine.values) {
-            Some(back) => {
-                length = Some(back + 1);
-                break;
-            }
-            None => {
-                history.push(machine.values.clone());
-                round += 1;
-                if round < FRAMES {
-                    round += machine.pass_over(&history, FRAMES - round);
-                }
-                if history.len() > CYCLE {
-                    history.remove(0);
-                }
-            }
+        if let Some(back) = history.iter().rev().take(CYCLE).position(|had| *had == machine.values) {
+            break (back + 1, Vec::new());
         }
-    }
+        history.push(machine.values.clone());
+        round += 1;
+        if let Some(rest) = machine.counts(&history) {
+            break rest;
+        }
+        if history.len() > 2 * CYCLE {
+            history.remove(0);
+        }
+    };
     let mut reached = vec![false; program.sections.len()];
-    for (marks, seen) in recent.iter().rev().take(length.unwrap_or(1)) {
+    for (marks, seen) in recent.iter().rev().take(length) {
         for (&at, when) in marks {
             let joined = ran.get(&at).map_or_else(|| when.clone(), |had| had.or(when));
             ran.insert(at, joined);
@@ -250,7 +250,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
     }
     machine.ran = ran;
     // The frames that came to rest, and nothing older: a draw one of them no longer reaches is not drawn.
-    let resting = machine.frames.saturating_sub(length.unwrap_or(1) as u32);
+    let resting = machine.frames.saturating_sub(length as u32);
     machine.shots.retain(|&(_, q, kind), taken| {
         taken.retain(|(frame, _)| (q, kind) == (HOME, EARLIER) || *frame > resting);
         !taken.is_empty()
@@ -295,6 +295,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
         let slot = index.slots.get(name).map_or(slot, |&from| from);
         claimed.get(slot).copied().unwrap_or(false) && (inputs.watching.contains(name) || !inputs.values.contains_key(name))
     };
+    machine.turning(&history[history.len() - length..], &counted);
     let pressed = machine.pressed(&|slot| fallen(slot) || detects(slot), &detects);
 
     let mut anywhere: FxMap<usize, When> = FxMap::default();
@@ -304,9 +305,11 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
         anywhere.insert(id, joined);
     }
     let rested = if machine.rested.is_empty() { &history } else { &machine.rested };
-    let frames = length.map(|n| &rested[rested.len() - n..]);
-    let rest = xxmi_given::exported(program, frames, (&machine.held, machine.memo.names()), inputs);
-    let held = xxmi_given::rest(&places, &outside, slots, frames);
+    let mut frames = rested[rested.len() - length..].to_vec();
+    // Others read a counter as itself: it holds no one number, and what it is tested against is this ini's to say.
+    frames.iter_mut().for_each(|values| counted.iter().for_each(|&cell| values[cell] = None));
+    let rest = xxmi_given::exported(program, &frames, (&machine.held, machine.memo.names()), inputs);
+    let held = xxmi_given::rest(&places, &outside, slots, &frames);
     let holds = given.held.iter().map(|(name, holds)| (name.clone(), holds.clone())).chain(held.clone()).collect();
     let given_up = machine.given_up();
     let (shots, away, merged_away) = shots::apart(machine.shots);
@@ -314,7 +317,6 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
         index: Arc::clone(index),
         ran: machine.ran,
         anywhere,
-        steady: length.is_some(),
         unconditioned: false,
         met_written: machine.met_written,
         binds: Vec::new(),
@@ -365,6 +367,7 @@ struct Machine<'a> {
     work: work::Work,
     given_up: Vec<bool>,
     counted: Option<xxmi_fate::Counted>,
+    loose: Vec<usize>,
     rests: live::Rests,
     takes_written: bool,
     met_written: bool,

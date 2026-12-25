@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use fx_hash::FxMap;
-use xxmi_logic::symbolic::{unknown, Sym};
+use xxmi_logic::symbolic::{lost, unknown, Sym};
 
 use super::{Cell, Machine};
+use crate::CYCLE;
 
 impl Machine<'_> {
     pub(super) fn lay_rest(&mut self, given: &FxMap<String, Sym>) {
@@ -26,12 +27,25 @@ impl Machine<'_> {
         }
     }
 
-    pub(super) fn widen(&mut self, before: &[Option<Sym>]) -> bool {
-        let moving: Vec<usize> = (0..before.len()).filter(|&cell| self.values[cell] != before[cell]).collect();
-        if moving.is_empty() || moving.iter().any(|&cell| !self.watching.params.iter().any(|one| one.cell == cell)) {
-            return false;
+    /// A key is pressed in any frame of the round it rests in, so what differs between its `frames` is unknown to one, but
+    /// for the `counted`, past every test in each.
+    pub(super) fn turning(&mut self, frames: &[Vec<Option<Sym>>], counted: &[usize]) {
+        for cell in (0..self.values.len()).filter(|cell| !counted.contains(cell)) {
+            if frames.iter().any(|values| values[cell] != frames[0][cell]) {
+                self.values[cell] = Some(unknown());
+            }
         }
-        moving.iter().for_each(|&cell| self.values[cell] = Some(unknown()));
-        true
+    }
+
+    /// Gives up what still moves after the frames of `history`, but, while `patient`, what goes round in a few of them
+    /// and a counter past its tests. It is unknown in every frame after, so less moves each time and the program comes
+    /// to rest.
+    pub(super) fn loosen(&mut self, history: &[Vec<Option<Sym>>], patient: bool) {
+        let of = |back: usize, cell: usize| &history[history.len() - 1 - back][cell];
+        let round = |cell: usize| (1..=(history.len() / 2).min(CYCLE)).any(|by| (0..by).all(|at| of(at, cell) == of(at + by, cell)));
+        let moving = (0..self.values.len()).filter(|&cell| (1..history.len()).any(|back| of(back, cell) != of(0, cell)));
+        let given_up: Vec<usize> = moving.filter(|&cell| !patient || !round(cell) && !self.passed(cell, [2, 1, 0].map(|back| of(back, cell)), 2)).collect();
+        given_up.iter().for_each(|&cell| (self.given_up[cell], self.values[cell]) = (true, Some(lost())));
+        self.loose.extend(given_up);
     }
 }

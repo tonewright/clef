@@ -23,8 +23,9 @@ impl Counted {
         Self(vec![Some(Tests { least: f64::INFINITY, most: f64::NEG_INFINITY, up: false, down: false }); count])
     }
 
-    /// Reads the lines of `program`, whose slots `id` names.
+    /// Reads the lines and the keys' conditions of `program`, whose slots `id` names.
     pub fn program(&mut self, program: &Program, id: &dyn Fn(usize) -> Option<usize>) {
+        program.keys().iter().flat_map(|key| key.conditions.iter().flatten()).for_each(|&condition| self.tested(program, condition, id));
         program.sections.iter().for_each(|section| self.read(program, &section.body, id));
     }
 

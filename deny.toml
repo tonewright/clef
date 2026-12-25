@@ -10,11 +10,7 @@ unmaintained = "workspace"
 yanked = "deny"
 
 [bans]
-# The list only shrinks: each row is a version on its way out and what holds it.
 multiple-versions = "deny"
-skip = [
-    { crate = "syn@2.0.119", reason = "ts-rs-macros, while serde_derive is on syn 3" },
-]
 
 [sources]
 unknown-registry = "deny"

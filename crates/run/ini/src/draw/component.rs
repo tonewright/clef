@@ -12,15 +12,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 use xxmi_syntax::Document;
 
 /// What a `[TextureOverrideComponentN]` claims about its component.
 ///
 /// None of it is about drawing, which is why it sits apart from `DrawCall`:
 /// it is what the *game* matches on, and what a re-export has to reproduce.
-#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ComponentInfo {
     pub id: u32,
     /// The name of the game's own part this section dresses, where it is no part of the mod's: it draws nothing, and
@@ -32,7 +30,6 @@ pub struct ComponentInfo {
     /// Whether its section states `match_first_index` or `match_index_count`: one that states neither matches every
     /// draw of its hash.
     #[serde(default)]
-    #[ts(skip)]
     pub ranged: bool,
     /// Its `match_priority`: the loader runs the sections claiming one draw in rising priority.
     #[serde(default)]
@@ -50,40 +47,32 @@ pub struct ComponentInfo {
     pub vg_count: Option<u32>,
     /// Why the ini's own bone tables (`[ResourceDrawBoneMapComponentN]`) give this component no range, where it ships them.
     #[serde(default)]
-    #[ts(skip)]
     pub unread_bones: Option<String>,
     /// Why what the loader draws from this component's section is not all read: a draw it reaches that no call came from.
     #[serde(default)]
-    #[ts(skip)]
     pub lost: Option<String>,
     /// The passes of the mod's own, by what they run, that change what this component's draws bind and that the host
     /// does not run: drawn as its files hold it.
     #[serde(default)]
-    #[ts(skip)]
     pub computed: Vec<String>,
     /// Every pass of the mod's own its section runs, in the order its section runs them; not serialized, so a reading
     /// that has been through a file holds none.
     #[serde(skip)]
-    #[ts(skip)]
     pub computes: Vec<Computes>,
     /// Every pass of the mod's own a list in another ini ran for its section; not serialized, read only by the rig reader.
     #[serde(skip)]
-    #[ts(skip)]
     pub reached: Vec<Reached>,
     /// Each run of the framework's merger its section makes, in order; the one into the mesh's skeleton
     /// ([`Draws::skeleton`](super::Draws::skeleton)) is [`Self::vg_offset`] and [`Self::vg_count`].
     #[serde(default)]
-    #[ts(skip)]
     pub merges: Vec<Merge>,
     /// The skeletons its section runs the merger into at a range it does not set: whatever range the last section
     /// left, which the loader's order decides.
     #[serde(default)]
-    #[ts(skip)]
     pub unranged: Vec<String>,
     /// The part whose posed vertices its draws are drawn from, where that part's section saved them and this one's
     /// bound the copy: set by `xxmi_meshes::by_set`, which gives such draws a mesh of their own.
     #[serde(default)]
-    #[ts(skip)]
     pub copied: Option<Copied>,
     /// Whether *any* draw of this component is drawn with alpha blending.
     ///
@@ -119,17 +108,14 @@ pub struct ComponentInfo {
     /// Each number the section sets a variable to under no condition, as `(name, value)`, the name lowercased and
     /// without its `$`: what the loader writes whenever the game draws this component, whatever the mod's state.
     #[serde(default)]
-    #[ts(skip)]
     pub sets: Vec<(String, f64)>,
     /// Each resource the ini swaps by hash that its section, or a list it runs, binds at a pixel register only under a
     /// test of the shader: where its file draws, not its role; not serialized.
     #[serde(skip)]
-    #[ts(skip)]
     pub armed: BTreeSet<String>,
     /// Each resource the ini swaps by hash that its section, or a list it runs, binds at a pixel register outside any
     /// shader arm; not serialized.
     #[serde(skip)]
-    #[ts(skip)]
     pub plain: BTreeSet<String>,
 }
 

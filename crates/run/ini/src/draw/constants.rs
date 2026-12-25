@@ -4,11 +4,9 @@
 //! The globals an ini declares in `[Constants]`.
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 /// One `[Constants]` global.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Constant {
     /// Without the `$`.
     pub name: String,

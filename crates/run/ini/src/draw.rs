@@ -62,7 +62,6 @@ use xxmi_eval::Framework;
 pub use xxmi_blend::Fade;
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use xxmi_syntax::ascii::strip_prefix_ci;
 use xxmi_syntax::kept;
@@ -73,8 +72,7 @@ use xxmi_syntax::{Register, SectionKind, Stage};
 ///
 /// What a slot holds is the game's vertex format's to say, and nothing here opens any of them — a section name and a
 /// filename is all an ini has to give, and reading them is the caller's half of the job.
-#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BufferSet {
     pub index: Option<Buffer>,
     /// `vb0`, `vb1` and so on: each slot a draw binds a file to.
@@ -122,8 +120,7 @@ pub const STREAMS: usize = 5;
 /// The buffers one draw reads, as the command lists that ran before it bound them.
 ///
 /// `None` in a slot is a buffer no line bound to a file there: the game's own, or one a compute pass fills.
-#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DrawSource {
     /// `ib`.
     pub index: Option<Buffer>,

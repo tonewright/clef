@@ -43,7 +43,6 @@
 use std::collections::BTreeMap;
 
 use serde::Serialize;
-use ts_rs::TS;
 
 use xxmi_logic::Condition;
 
@@ -54,8 +53,7 @@ pub use xxmi_eval::Role;
 use xxmi_eval::Framework;
 
 /// One file the mod supplies, and what it stands in for.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct TextureBinding {
     /// As written, relative to the ini's own folder.
     pub file: String,
@@ -85,7 +83,6 @@ pub struct TextureBinding {
     /// The `[TextureOverride*]` section that swaps it in, as its ini spells it; empty for a file no section swaps in.
     /// The loader runs two sections of one priority on one texture in the order of their names.
     #[serde(skip)]
-    #[ts(skip)]
     pub section: String,
     /// The role its author declared, where one did.
     ///
@@ -135,8 +132,7 @@ impl TextureBinding {
 }
 
 /// Every file that fills one shader slot: the slot, and its variants.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct TextureSlot {
     /// What identifies it. See [`TextureBinding::key`].
     pub key: String,
@@ -221,8 +217,7 @@ pub fn slots(bindings: &[TextureBinding]) -> Vec<TextureSlot> {
 /// to the file that happened to carry it, so a mod that names its diffuse once
 /// and then switches the file by hash has still named every variant's role —
 /// which is how most of a real library switches skins.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Statement {
     /// The `[Resource*]` it names, lowercased. Joined to a slot through the
     /// bindings that share it.
@@ -252,8 +247,7 @@ pub struct Statement {
 /// mod says the slot is, filled with the file it currently selects. Neither
 /// half alone is an answer — a statement with no live file is a slot the mod
 /// switched off, and a live file no statement reaches is one nothing can place.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Placement {
     /// As written, relative to the ini's own folder.
     pub file: String,
@@ -460,8 +454,7 @@ fn unstated(slot: &TextureSlot, statement: &Statement, statements: &[Statement],
 /// separate answers: [`TextureSlot::live`] takes the **first** variant whose
 /// condition holds, so a reader laying these down in an order where the last
 /// wins must lay one slot's out backwards.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Guarded {
     pub when: Condition,
     /// The slot these are variants of. See [`TextureSlot::key`].

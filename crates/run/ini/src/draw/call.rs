@@ -4,15 +4,13 @@
 //! One draw an ini makes, and what each way to it binds.
 
 use serde::Serialize;
-use ts_rs::TS;
 
 use xxmi_eval::{Framework, PictureFilter};
 
 use super::{Condition, DrawSource, Role, Shaded, Fade};
 
 /// The sheets one way to a draw binds.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Bound {
     /// When the draw is reached this way.
     pub condition: Condition,
@@ -25,17 +23,14 @@ pub struct Bound {
     /// By picture filter, the `[Resource*]` its first bind since the snapshot holds for this draw, lowercased; `None`
     /// where the reader cannot tell which.
     #[serde(skip)]
-    #[ts(skip)]
     pub pictures: Vec<(PictureFilter, Option<String>)>,
     /// By register, the `[Resource*]` it holds for each game texture hash the mod's checked sections name, lowercased,
     /// where that differs from `registers`.
     #[serde(skip)]
-    #[ts(skip)]
     pub swaps: Vec<(u32, Vec<(u32, String)>)>,
     /// By pixel constant buffer register (`ps-cb4`), the section of the pass of the mod's own whose output, or a copy
     /// of it, it holds, and the resource the pass wrote it into where a copy names one.
     #[serde(skip)]
-    #[ts(skip)]
     pub stood: Vec<(String, String, Option<String>)>,
 }
 
@@ -54,8 +49,7 @@ impl Bound {
 }
 
 /// One `drawindexed`, and what has to be true for it to run.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct DrawCall {
     /// From `[TextureOverrideComponentN]`.
     pub component: u32,
@@ -63,12 +57,10 @@ pub struct DrawCall {
     pub count: u32,
     /// The base vertex its line states, where a number.
     #[serde(skip)]
-    #[ts(skip)]
     pub base_vertex: Option<i32>,
     /// Whether it draws the whole index buffer bound where it runs (`drawindexed = auto`): `count` is 0 until a reader
     /// of that buffer sets it.
     #[serde(skip)]
-    #[ts(skip)]
     pub whole: bool,
     /// From the `; Draw Component 1.002` comment above it — the closest thing
     /// to a part name anybody wrote down.
@@ -102,7 +94,6 @@ pub struct DrawCall {
     /// The framework's lists run before it in its section, those that clear what lists set left out, as its `run` lines
     /// name them.
     #[serde(skip)]
-    #[ts(skip)]
     pub listed: Vec<String>,
     /// The buffers it draws from. A line whose runs bind different buffers is one call per buffers, each under
     /// the condition it draws them under.
@@ -111,13 +102,10 @@ pub struct DrawCall {
     /// What each way to it holds at its index and position slots, each way once; empty where the reader did not
     /// follow one.
     #[serde(skip)]
-    #[ts(skip)]
     pub slots: Vec<Slots>,
     #[serde(skip)]
-    #[ts(skip)]
     pub(super) beside: Option<Vec<(DrawSource, Condition)>>,
     #[serde(skip)]
-    #[ts(skip)]
     pub(super) lent: Option<Vec<(DrawSource, Condition)>>,
     /// What each way to it binds at its `ps-tN` registers; empty where no way binds one, `None` where the reader did
     /// not follow its ways.
@@ -125,57 +113,44 @@ pub struct DrawCall {
     pub bound: Option<Vec<Bound>>,
     /// The bones it reads where the framework's merger has a draw read them.
     #[serde(skip)]
-    #[ts(skip)]
     pub skeleton: Skeleton,
     /// The mod's palette it reads at each other register the framework names the game's palettes at; ways to one line
     /// reading different ones there are calls of their own.
     #[serde(skip)]
-    #[ts(skip)]
     pub palettes: Vec<(String, Skeleton)>,
     /// The pass of the mod's own that last wrote, before it, the palette it reads in [`Self::skeleton`], by its section;
     /// ways to one line reading another writer's are calls of their own.
     #[serde(skip)]
-    #[ts(skip)]
     pub written_by: Option<String>,
     /// Whether that palette is one a forward remap built for the slots a blend pass rewrote its bone ids to; `None` where
     /// its section binds no palette, so it keeps what an earlier section of the same draw bound.
     #[serde(skip)]
-    #[ts(skip)]
     pub remapped: Option<bool>,
     /// What the custom shaders it is reached under draw it with, where one of them sets anything.
     #[serde(skip)]
-    #[ts(skip)]
     pub shaded: Option<Shaded>,
     /// What of its part it draws again over, under another custom shader.
     #[serde(skip)]
-    #[ts(skip)]
     pub layer: Option<Over>,
 
     /// Which `drawindexed` line this was read from, as an index into [`super::draw_line_numbers`]; two calls that one line
     /// draws share it. `None` where no line declares the draw.
     #[serde(default)]
-    #[ts(type = "number | null")]
     pub ordinal: Option<usize>,
     /// The other draw lines this call stands for, as [`Self::ordinal`] numbers them: another branch's alike call joined into it, or a shader's draw of the range the part draws already.
     #[serde(default)]
-    #[ts(type = "number[]")]
     pub ordinals: Vec<usize>,
     /// The target of the mod's own a pass draws it into in place of the game's.
     #[serde(skip)]
-    #[ts(skip)]
     pub into: Option<xxmi_program::Target>,
     /// The pixel registers its ways hold what they leave to its part at, so nothing there is untold.
     #[serde(skip)]
-    #[ts(skip)]
     pub left: Vec<u32>,
     #[serde(skip)]
-    #[ts(skip)]
     pub(crate) reached: usize,
     #[serde(skip)]
-    #[ts(skip)]
     pub(crate) composited: bool,
     #[serde(skip)]
-    #[ts(skip)]
     pub(crate) handed: Option<usize>,
 }
 

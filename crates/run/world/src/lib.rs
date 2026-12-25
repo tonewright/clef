@@ -8,7 +8,6 @@ mod asking;
 mod told;
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 use xxmi_facts::{Bound, Range, Texture};
 use xxmi_host::Weighs;
 use xxmi_rest::{Holds, Stream};
@@ -90,8 +89,7 @@ pub struct Laying {
 }
 
 /// One `[Resource*Buffer]` section.
-#[derive(Debug, Default, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Buffer {
     /// As written, relative to the ini's own folder. Forward slashes, usually.
     pub file: String,

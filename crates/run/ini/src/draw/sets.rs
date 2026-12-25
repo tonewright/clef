@@ -12,14 +12,12 @@
 use std::collections::BTreeMap;
 
 use serde::Serialize;
-use ts_rs::TS;
 
 use super::{binding, buffer_of, Buffer, DrawCall};
 use xxmi_syntax::{Register, SectionKind};
 
 /// The vertex buffers an object's draws were paired with, which an exporter binds in overrides of their own.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct VertexSet {
     /// The override that binds the first of them, lowercased.
     pub section: String,

@@ -14,7 +14,6 @@ use std::sync::Arc;
 
 use fx_hash::{FxMap, FxSet};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::expr::{Expr, Names, Node};
 use super::filters::Tags;
@@ -407,8 +406,7 @@ impl Key {
     }
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ToggleKind {
     /// Writes its values on a press: the loader's default.
     #[default]

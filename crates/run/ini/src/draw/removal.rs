@@ -6,7 +6,6 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::blending::UNCOUNTED;
 use super::overrides::Settings;
@@ -18,8 +17,7 @@ use xxmi_syntax::ascii::starts_with_ci;
 ///
 /// The same keyword beside a draw is a component somebody replaces, and in a
 /// `[ShaderOverride*]` it removes draws by shader rather than an object.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Removal {
     /// The section's name as the file spells it, without its brackets.
     pub section: String,

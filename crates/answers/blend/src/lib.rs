@@ -5,7 +5,6 @@
 //! without reading inis.
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 /// The render targets a draw writes at most, D3D's eight, each with its own blend and channels.
 pub const TARGETS: usize = 8;
@@ -46,8 +45,7 @@ impl Target {
 /// Measured over a real library, on the 257 draws a component's `run` actually
 /// reaches: 237 constant, 3 source alpha, 17 [`Self::Other`] — all seventeen in
 /// one mod's variants.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum Fade {
     /// `ADD BLEND_FACTOR INV_BLEND_FACTOR`, at the mean of `blend_factor[0..2]`.
     /// 1.0 where the section states the equation and no constant.

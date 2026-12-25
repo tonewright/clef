@@ -4,13 +4,11 @@
 //! What a mod says one of its textures is for, and the line that says it.
 
 use serde::{Serialize, Serializer};
-use ts_rs::TS;
 
 /// The word a game calls one of its texture roles, as a library's table spells it.
 ///
 /// Only a word: what it means, and whether the game has it, is the game's (`xxmi-game`). Ordered by the word.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, TS)]
-#[ts(export, type = "string")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Role(&'static str);
 
 impl Serialize for Role {

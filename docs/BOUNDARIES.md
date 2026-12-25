@@ -30,10 +30,8 @@ commit. At the switch Overtone's copy is deleted.
 
 ## The crates Overtone needs too
 
-`crc32c`, `dxgi-family`, `fnv-hash` and `side-by-side` are Clef's, and Overtone takes them from here at the
-switch. They are moved, never copied: two of `side-by-side` would be two pools of threads. Of `dxgi-family` Clef keeps
-what a format is; what only drawing asks of one goes to a crate of Overtone's built on it. Whether `texture-name` and
-`texture-words` stay too is open, and decided before the switch.
+`crc32c`, `fnv-hash`, `side-by-side`, `texture-name` and `texture-words` are Clef's, and Overtone takes them from here.
+They are moved, never copied: two of `side-by-side` would be two pools of threads.
 
 A repository of their own was turned down: Overtone depends on Clef anyway, and each fix would be three commits.
 
@@ -43,6 +41,12 @@ Conditions, their diagrams and `fx-hash` are Tacet's, as Stave needs them and do
 is its own guide's to say; what only Clef runs, the values an expression comes to, stays here. A type of one commit of
 Tacet is another type than the next commit's, so what meets in one build pins the same one: Clef today, with
 Stave and Overtone as each takes it up.
+
+## What Tessitura holds
+
+What a DXGI format is, its names, family, bytes and colour space, is
+[Tessitura](https://github.com/tonewright/tessitura)'s `dxgi-family`, as every program that reads a texture asks it. Which
+formats a pass may draw a sheet in is `xxmi-shaded`'s.
 
 ## Beside its sister projects
 

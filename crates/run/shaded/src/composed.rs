@@ -6,7 +6,6 @@
 
 use serde::{Deserialize, Serialize};
 
-use dxgi_family::Element;
 use xxmi_eval::{Conditions, Host, Program, Run};
 use xxmi_logic::{Condition, Rows};
 use xxmi_program::Resource;
@@ -105,7 +104,7 @@ impl Composing {
         }
         let into = self.composed.targets.iter().zip(&self.targets).map(|((number, _), (name, resource))| {
             let (size, format) = declared(resource.as_ref().ok_or_else(|| Refused::Undeclared(name.clone()))?)?;
-            if !Element::parse(&dxgi_family::format_name(format)).is_some_and(Element::drawn_in) {
+            if !drawn_in(format) {
                 return Err(Refused::Format(dxgi_family::format_name(format)));
             }
             Ok((*number, Made { name: name.clone(), size, format }))
@@ -119,6 +118,10 @@ impl Composing {
         let Whole { section, vertex, pixel, when, inputs, params, left } = whole(&runs, at, beside, (&numbers, input_left))?;
         Ok(Composed { section, vertex, pixel, into, drawn, when, inputs, params, left })
     }
+}
+
+fn drawn_in(format: u32) -> bool {
+    matches!(format, 10 | 11 | 28 | 29 | 35 | 49 | 61 | 87 | 91)
 }
 
 fn input_left(input: &Input) -> Option<Left> {

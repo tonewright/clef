@@ -33,7 +33,7 @@ pinned here for both of its crates. A project that meets Clef in one build pins 
 
 CI reads it through the Tonewright Dependencies GitHub App: the app needs read access to Tacet, and this repository the
 Actions variable `DEPENDENCIES_APP_CLIENT_ID` and the secret `DEPENDENCIES_APP_PRIVATE_KEY`.
-[The step](.github/actions/tacet/action.yml) asks for a token that reads Tacet alone and gives it to Git
+[The step](.github/actions/sisters/action.yml) asks for a token that reads Tacet and Tessitura alone and gives it to Git
 for that step only.
 
 ## Commits

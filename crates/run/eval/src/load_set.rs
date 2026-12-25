@@ -30,6 +30,13 @@ pub struct Read<'a> {
 #[derive(Clone)]
 pub struct Settled(Vec<Given>);
 
+impl Settled {
+    /// Whether a value one of the programs was given depends on the variable `name`.
+    pub fn follows(&self, name: &str) -> bool {
+        self.0.iter().any(|given| given.variables.values().any(|value| value.support().contains(&name)) || given.held.values().any(|held| held.support().contains(&name)))
+    }
+}
+
 #[derive(Default)]
 struct Kept {
     met: bool,

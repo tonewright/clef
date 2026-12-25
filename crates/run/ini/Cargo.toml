@@ -36,6 +36,8 @@ xxmi-texture = { workspace = true }
 # `Condition` and its terms are re-exported, so a caller names them here.
 xxmi-logic = { workspace = true }
 xxmi-order = { workspace = true }
+# What a press writes, which a menu choice at rest leaves as it was.
+xxmi-press = { workspace = true }
 xxmi-captured = { workspace = true }
 # A `[Key*]` section's key, in the dialect's spelling: re-exported, so a caller names it here.
 xxmi-key = { workspace = true }

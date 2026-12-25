@@ -386,6 +386,7 @@ dependencies = [
  "xxmi-kinds",
  "xxmi-logic",
  "xxmi-order",
+ "xxmi-press",
  "xxmi-program",
  "xxmi-remaps",
  "xxmi-rest",

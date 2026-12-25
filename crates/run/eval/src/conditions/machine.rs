@@ -40,6 +40,7 @@ mod same;
 pub(super) mod saved;
 mod sets;
 mod shots;
+mod stood;
 mod weigh;
 mod work;
 
@@ -144,6 +145,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
         pools,
         atom_sets,
         atom_set: 0,
+        stood: FxMap::default(),
         given_up: fallback.iter().map(weigh::holds_lost).collect(),
         fallback,
         held,
@@ -312,6 +314,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
     let held = xxmi_given::rest(&places, &outside, slots, &frames);
     let holds = given.held.iter().map(|(name, holds)| (name.clone(), holds.clone())).chain(held.clone()).collect();
     let given_up = machine.given_up();
+    let stood = std::mem::take(&mut machine.stood).into_iter().map(|((cell, pressed), to)| ((machine.memo.names()[cell].clone(), pressed), to)).collect();
     let (shots, away, merged_away) = shots::apart(machine.shots);
     let conditions = Conditions {
         index: Arc::clone(index),
@@ -337,6 +340,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, besi
         swaps,
         expanded: Default::default(),
         given_up,
+        stood,
         savers: machine.savers,
         passes_wrote: machine.passes_wrote,
         merged: FxMap::default(),
@@ -366,6 +370,7 @@ struct Machine<'a> {
     ahead: Vec<live::Ahead<'a>>,
     work: work::Work,
     given_up: Vec<bool>,
+    stood: FxMap<(usize, bool), Vec<f64>>,
     counted: Option<xxmi_fate::Counted>,
     loose: Vec<usize>,
     rests: live::Rests,
@@ -453,6 +458,9 @@ impl<'a> Machine<'a> {
                         None => (self.pressing, step),
                     };
                     let copied = self.copies[slot] && value.is_some_and(|v| v.variable(&self.here().nodes).is_some());
+                    if self.held[slot] && self.click.is_none() {
+                        self.stand(slot, *value);
+                    }
                     if (!self.held[slot] || sets || copied) && !step {
                         let (set, past) = self.memo.weighed(|| value.map_or_else(unknown, |v| began.unwrap_or_else(|| self.tested(v))));
                         self.given_up[slot] |= past;

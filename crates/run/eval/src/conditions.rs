@@ -95,6 +95,7 @@ pub struct Conditions {
     savers: FxMap<usize, Saver>,
     passes_wrote: Wrote,
     given_up: Vec<String>,
+    stood: FxMap<(String, bool), Vec<f64>>,
     merged: FxMap<usize, Option<(usize, bool)>>,
 }
 
@@ -268,6 +269,7 @@ impl Conditions {
             savers: FxMap::default(),
             passes_wrote: Wrote::default(),
             given_up: Vec::new(),
+            stood: FxMap::default(),
             merged: FxMap::default(),
             met_written: false,
             binds: Vec::new(),
@@ -470,6 +472,12 @@ impl Conditions {
     /// reads as unknown, as the ini spells them (`$name`, `ps-t100`).
     pub fn given_up(&self) -> &[String] {
         &self.given_up
+    }
+
+    /// Every number the input `name` was set to by a line the run reached, in a press where `pressed` and outside one
+    /// otherwise. NaN stands for any value that is not a plain number.
+    pub fn stood(&self, name: &str, pressed: bool) -> &[f64] {
+        self.stood.get(&(name.to_string(), pressed)).map_or(&[], Vec::as_slice)
     }
 
     /// Each position of the key `section`, in the order a press steps them; none for a section it does not know.

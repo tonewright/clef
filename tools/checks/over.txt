@@ -1,5 +1,5 @@
 # What is over a ceiling of CLAUDE.md today: a crate or a source by its lines of code, a doc by its characters of text. This list only shrinks.
-5957 crates/run/ini
+5953 crates/run/ini
 652 crates/run/ini/src/draw.rs
 649 crates/run/ini/src/draw/lists.rs
 624 crates/run/ini/src/draw/sourced.rs

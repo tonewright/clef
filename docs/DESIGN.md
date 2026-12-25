@@ -100,8 +100,9 @@ To come:
   remembered in it. Equality is a number compared, and what one draw worked out the next one finds. This is how decision
   diagram libraries are built. Today each diagram owns its nodes and an operation is forgotten as it ends. The table is
   [Tacet](https://github.com/tonewright/tacet)'s to grow, where a cover is worked out in one already.
-- **A trial runs what its choice reaches.** One starts from what the first run settled on, and runs every line again.
-  Refusing one from the first run's answer alone was tried and dropped: each rule that kept it right kept a trial.
+- **A trial runs what its choice reaches.** A trial of a menu choice at rest is skipped where the first run says it
+  writes less: a key writes a value only while the choice is not where every line sets it, or only steps the choice.
+  Any other starts from what the first run settled on, and runs every line again.
 
 ## Steps
 

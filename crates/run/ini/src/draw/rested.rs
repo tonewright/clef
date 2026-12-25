@@ -9,13 +9,13 @@ use std::collections::BTreeSet;
 use xxmi_eval::load_set::Settled;
 use xxmi_eval::{Clicks, Conditions, Framework, Inputs, Menu, Program, Scene};
 use xxmi_kinds::{Kind, Variable};
+use xxmi_press::{written, Written};
 use xxmi_world::Asking;
 
 use super::{preceding, waiting, Condition, DrawCall, Draws, Loaded};
 
 type Read<'a> = (&'a [Program], &'a [&'a str]);
 type Run = (Vec<Conditions>, Vec<Draws>);
-type Written = Vec<BTreeSet<(usize, usize, String, u64)>>;
 
 pub(super) fn chosen(framework: &Framework, sources: &[&str], loaded: Loaded, read: Read, (own, drawn_by, keyed): (usize, &BTreeSet<String>, bool), (variables, clicks): (&[Variable], &[Clicks]), (inputs, worked, asking): (Inputs, &xxmi_eval::load_set::Worked, &Asking<'_>)) -> (Run, Vec<Menu>) {
     let guarded = waiting::guarded(read.0);
@@ -45,13 +45,16 @@ pub(super) fn chosen(framework: &Framework, sources: &[&str], loaded: Loaded, re
     let writes: Vec<Written> = programs.iter().zip(&first.0).map(|(program, found)| written(program, found)).collect();
     let writing = |at: usize, found: &Conditions| written(&programs[at], found) == writes[at];
     let same = |again: &Run| (0..own).all(|at| writing(at, &again.0[at])) && again.1 == first.1;
+    let refused: BTreeSet<&String> = told.iter().filter(|name| variables.iter().any(|v| v.name.eq_ignore_ascii_case(name) && refused(v, &inputs, (own, read.0, &first.0), &settled))).collect();
     let told: Vec<&String> = told.iter().collect();
     let (mut names, mut kept, mut next) = (BTreeSet::new(), None, 0);
-    while next < told.len() {
-        let wave = &told[next..told.len().min(next + side_by_side::width())];
-        let tried = side_by_side::side_by_side(wave, |&name| {
+    loop {
+        let left = (next..told.len()).filter(|&at| !names.is_empty() || !refused.contains(told[at]));
+        let wave: Vec<usize> = left.take(side_by_side::width()).collect();
+        let Some(&last) = wave.last() else { break };
+        let tried = side_by_side::side_by_side(&wave, |&at| {
             let mut with = names.clone();
-            with.insert(name.clone());
+            with.insert(told[at].clone());
             let trial = asking.trial();
             let again = rested(running, &with, None, &writing, Some((&settled, mixed)), &trial).map(dressed).filter(same);
             (again, trial.asked())
@@ -64,11 +67,11 @@ pub(super) fn chosen(framework: &Framework, sources: &[&str], loaded: Loaded, re
         });
         match same {
             Some((at, again)) => {
-                names.insert(wave[at].clone());
+                names.insert(told[wave[at]].clone());
                 kept = Some(again);
-                next += at + 1;
+                next = wave[at] + 1;
             }
-            None => next += wave.len(),
+            None => next = last + 1,
         }
     }
     (kept.unwrap_or(first), buttons)
@@ -80,6 +83,21 @@ fn dress(framework: &Framework, sources: &[&str], documents: &[&xxmi_syntax::Doc
         draws.iter_mut().enumerate().for_each(|(at, one)| preceding::dress(one, at, paths, &dressings));
     }
     (found, draws)
+}
+
+// Right only of a trial with no other choice at rest, whose steps the first run took and that trial does not. A trial
+// starts from what the first run settled on, so a value there that follows the choice may never come to what it rests at.
+fn refused(one: &Variable, inputs: &Inputs, (own, programs, found): (usize, &[Program], &[Conditions]), settled: &Settled) -> bool {
+    let (at, values) = (one.default, inputs.values.get(&one.name).map_or(&[][..], Vec::as_slice));
+    if !values.contains(&at) || inputs.copies.iter().any(|(copy, of)| *copy == one.name || *of == one.name) {
+        return false;
+    }
+    let stood = |pressed: bool| found.iter().flat_map(move |found| found.stood(&one.name, pressed));
+    let stands = stood(true).all(|to| to.is_finite()) && stood(false).next().is_some() && stood(false).all(|&to| to == at);
+    let whole = values.iter().all(|v| v.fract() == 0.0 && v.abs() < f64::from(i32::MAX));
+    let less = || programs[..own].iter().zip(found).any(|(program, found)| xxmi_press::writes_less(program, found, (&one.name, at as i32)));
+    let known = stood(false).all(|to| to.is_nan() || values.contains(to));
+    stands && whole && !settled.follows(&one.name) && less() || known && xxmi_press::only_steps(programs, &found[..own], (&one.name, values))
 }
 
 // A resting choice is no input of the run, so no draw of a trial can depend on it: a trial of a choice a draw of the
@@ -103,24 +121,4 @@ fn told_apart(menus: &BTreeSet<String>, programs: &[Program], (found, draws): (&
 
 fn ways(call: &DrawCall) -> impl Iterator<Item = &Condition> {
     std::iter::once(&call.condition).chain(&call.cut).chain(call.bound.iter().flatten().map(|way| &way.condition))
-}
-
-fn written(program: &Program, found: &Conditions) -> Written {
-    let pair = |(name, value): &(String, f64)| (name.to_ascii_lowercase(), value.to_bits());
-    let named = |(name, _): &(String, _)| (name.to_ascii_lowercase(), u64::MAX);
-    let mut out = Vec::new();
-    for key in program.keys() {
-        let mut one = BTreeSet::new();
-        for (at, p) in found.pressed(&key.section).iter().enumerate() {
-            let written = p.sets.iter().map(pair).chain(p.before.iter().chain(&p.after).map(named));
-            let taken = std::iter::once((String::new(), u64::from(p.guard.is_never())));
-            one.extend(taken.chain(written).map(|(name, value)| (at, usize::MAX, name, value)));
-            for (piece, piece_of) in p.groups.iter().flatten().enumerate() {
-                let taken = std::iter::once((String::new(), u64::from(piece_of.when.is_never())));
-                one.extend(taken.chain(piece_of.sets.iter().map(pair)).map(|(name, value)| (at, piece, name, value)));
-            }
-        }
-        out.push(one);
-    }
-    out
 }

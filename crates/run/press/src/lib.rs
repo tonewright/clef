@@ -5,12 +5,14 @@
 //! press runs its sections in, how a cycle steps, and what each writes.
 
 mod classes;
+pub mod key;
 mod loaded;
 mod order;
 mod shape;
 mod written;
 
 pub use classes::{apart, class_path, rerooted, Classes};
+pub use key::{fired, fires, Fit};
 pub use loaded::{clicked, pressed, Loaded};
 pub use order::order;
 pub use written::{only_steps, read, writes_less, written, Written};

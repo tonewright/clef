@@ -39,8 +39,6 @@ xxmi-order = { workspace = true }
 # What a press writes, which a menu choice at rest leaves as it was.
 xxmi-press = { workspace = true }
 xxmi-captured = { workspace = true }
-# A `[Key*]` section's key, in the dialect's spelling: re-exported, so a caller names it here.
-xxmi-key = { workspace = true }
 # The colour space a resource's `color_space` names.
 dxgi-family.workspace = true
 # What reading a mod asks of the game and of its other files.

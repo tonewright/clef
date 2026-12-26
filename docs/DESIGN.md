@@ -1,7 +1,16 @@
 # Clef
 
-**Status:** partly built, 2026-12-25. Steps 1 to 3 and 6 of [the steps](#steps) are built, 4 and 5 in part. What Clef is, the
+**Status:** partly built, 2026-12-26. Steps 1 to 3 and 6 of [the steps](#steps) are built, 4 and 5 in part. What Clef is, the
 interface it is moving to, how its answers are kept, held right and made fast.
+
+## Key bindings and texture names
+
+Clef and Stave both need the same texture names and keyboard chords. Keeping them in Clef
+forced description editors to fetch the evaluator repository. Copies could diverge.
+[Lexicon](BOUNDARIES.md#where-a-change-belongs) now owns the names and their spellings.
+
+`xxmi-press` owns `Fit`, `fires` and `fired` because held keys and forward priority are
+loader behavior. A host can keep using `xxmi_ini::key` for both spellings and activation.
 
 ## Today
 

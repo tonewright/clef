@@ -234,6 +234,7 @@ version = "0.1.0"
 [[package]]
 name = "texture-words"
 version = "0.1.0"
+source = "git+https://github.com/tonewright/lexicon?rev=5fe835c9ac71d21a651d2a6e120b7f3e4ed4870e#5fe835c9ac71d21a651d2a6e120b7f3e4ed4870e"
 
 [[package]]
 name = "unicode-ident"
@@ -394,7 +395,6 @@ dependencies = [
  "xxmi-eval",
  "xxmi-frameworks",
  "xxmi-identity",
- "xxmi-key",
  "xxmi-kinds",
  "xxmi-logic",
  "xxmi-order",
@@ -412,6 +412,7 @@ dependencies = [
 [[package]]
 name = "xxmi-key"
 version = "0.1.0"
+source = "git+https://github.com/tonewright/lexicon?rev=5fe835c9ac71d21a651d2a6e120b7f3e4ed4870e#5fe835c9ac71d21a651d2a6e120b7f3e4ed4870e"
 dependencies = [
  "serde",
 ]

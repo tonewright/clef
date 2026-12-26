@@ -32,7 +32,7 @@ packed = { path = "crates/base/packed" }
 side-by-side = { path = "crates/base/side-by-side" }
 tacet = { git = "https://github.com/tonewright/tacet", rev = "4843acbe1b3225cca2bb4a8ad490ec5c792dd27d" }
 texture-name = { path = "crates/base/texture-name" }
-texture-words = { path = "crates/base/texture-words" }
+texture-words = { git = "https://github.com/tonewright/lexicon", rev = "5fe835c9ac71d21a651d2a6e120b7f3e4ed4870e" }
 xxmi-blend = { path = "crates/answers/blend" }
 xxmi-bound = { path = "crates/run/bound" }
 xxmi-captured = { path = "crates/run/captured" }
@@ -48,7 +48,7 @@ xxmi-gathered = { path = "crates/door/gathered" }
 xxmi-host = { path = "crates/run/host" }
 xxmi-identity = { path = "crates/syntax/identity" }
 xxmi-ini = { path = "crates/run/ini" }
-xxmi-key = { path = "crates/syntax/key" }
+xxmi-key = { git = "https://github.com/tonewright/lexicon", rev = "5fe835c9ac71d21a651d2a6e120b7f3e4ed4870e", features = ["capture", "ini", "serde"] }
 xxmi-kinds = { path = "crates/run/kinds" }
 xxmi-logic = { path = "crates/conditions/logic" }
 xxmi-menu = { path = "crates/run/menu" }

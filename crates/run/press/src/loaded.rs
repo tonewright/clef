@@ -4,9 +4,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_eval::{step, Stepping, Taken, ToggleKind};
-use xxmi_key::{fired, fires, named, Fit, Key};
+use xxmi_key::{named, Key};
 
-use super::{order, Ini};
+use super::{fired, fires, order, Fit, Ini};
 
 /// The state the loader holds between presses: each ini's own copy of the mod's variables by lowercased name, spelt as
 /// their classes, one namespaced variable the same in every copy, where each key section stands, and what a toggle puts back on its next press, both by ini and

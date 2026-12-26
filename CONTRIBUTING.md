@@ -1,6 +1,6 @@
 # Contributing to Clef
 
-**Status:** built, 2026-12-24. The checks a change passes and how its commit is written.
+**Status:** built, 2026-12-26. The checks a change passes and how its commit is written.
 
 Read [the rules](CLAUDE.md) and [what is whose](docs/BOUNDARIES.md), then search [the index](DECISIONS.md) for the
 subject. Keep one change on a branch. For two at once use a worktree, each with its own `target`:
@@ -25,7 +25,11 @@ cargo doc --locked --workspace --no-deps
 
 [The workflow](.github/workflows/check.yml) runs them all on Windows and Linux.
 
-## Tacet
+## Lexicon and Tacet
+
+[Lexicon](https://github.com/tonewright/lexicon) supplies `texture-words` and `xxmi-key`.
+Keep their revisions aligned with Stave. Use `xxmi_ini::key` for the combined API or
+`xxmi_press` for `Fit`, `fires` and `fired`.
 
 Conditions and diagrams are [Tacet](https://github.com/tonewright/tacet)'s, pinned by commit in the root manifest. A
 change there is tried here first through a `[patch]`, as its CONTRIBUTING says, then committed there and its commit
@@ -33,8 +37,8 @@ pinned here for both of its crates. A project that meets Clef in one build pins 
 
 CI reads them through the Tonewright Dependencies GitHub App: the app needs read access to each, and this repository the
 Actions variable `DEPENDENCIES_APP_CLIENT_ID` and the secret `DEPENDENCIES_APP_PRIVATE_KEY`.
-[The step](.github/actions/sisters/action.yml) asks for a token that reads Metronome, Tacet and
-Tessitura alone, and gives it to Git for that step only.
+[The step](.github/actions/sisters/action.yml) asks for a token that reads Lexicon, Metronome,
+Tacet and Tessitura, and gives it to Git for that step only.
 
 ## Commits
 

@@ -1,6 +1,6 @@
 # What is Clef's
 
-**Status:** built, 2026-12-24. What belongs in Clef and what in its host, the crates Overtone needs too, and where its rules differ from its sister projects'.
+**Status:** built, 2026-12-26. What belongs in Clef and what in its host, the crates Overtone needs too, and where its rules differ from its sister projects'.
 
 ## Where a change belongs
 
@@ -9,9 +9,11 @@ Clef takes text and replies and gives an answer. What needs a file's bytes, a ga
 | Change | Home |
 | :--- | :--- |
 | How the loader parses, orders and runs an ini | Clef, `syntax` to `run` |
-| A condition over named numbers, its clauses and its algebra | [Tacet](https://github.com/tonewright/tacet), which Stave is to use too |
+| A condition over named numbers, its clauses and its algebra | [Tacet](https://github.com/tonewright/tacet), also used by Stave |
 | What an ini's expressions come to in those conditions | Clef, `conditions` |
 | The language a description writes its conditions in | Stave |
+| Key spellings and texture names shared with Stave | [Lexicon](https://github.com/tonewright/lexicon) |
+| Whether a binding fires on a press | Clef, `xxmi-press` |
 | What a framework mods are written for calls things (WWMI, ZZMI) | Clef, a row of its table in `frameworks` |
 | What one mod's inis do wrong in the loader too | nowhere: Clef says what they do |
 | Finding a mod's files, hashing a texture, decoding a picture, reading a vertex buffer | the host, which answers Clef's questions |
@@ -24,10 +26,12 @@ Nothing here builds against a host, a sibling folder or a game, a test included.
 
 ## The crates Overtone needs too
 
-`crc32c`, `fnv-hash`, `side-by-side`, `texture-name` and `texture-words` are Clef's, and Overtone takes them from here.
+`crc32c`, `fnv-hash`, `side-by-side` and `texture-name` are Clef's, and Overtone takes them from here.
 They are moved, never copied: two of `side-by-side` would be two pools of threads.
 
-A repository of their own was turned down: Overtone depends on Clef anyway, and each fix would be three commits.
+These crates stay here because Overtone already depends on Clef. Stave can read descriptions
+without Clef. It shares `xxmi-key` and `texture-words` with Clef through Lexicon instead.
+Use the same Lexicon revision when exchanging `Key` or `TextureWord` between projects.
 
 ## What Tacet holds
 

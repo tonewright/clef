@@ -1,4 +1,4 @@
-# Tacet is private: Git holds the access to it, and Cargo's own client would not ask it.
+# Use Git credentials for the private workspace dependencies.
 [net]
 git-fetch-with-cli = true
 

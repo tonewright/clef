@@ -98,7 +98,10 @@ Built:
 To come:
 
 - **One run for every pipeline.** Which pipeline draws becomes a variable of the run like any switch, so the texture
-  tests of all of them are answered in one pass, and each pipeline's draws are read off the one answer.
+  tests of all of them are answered in one pass, and each pipeline's draws are read off the one answer. It is for the few:
+  8 of 116 real mods are run again for each shader they tag, a twentieth of what all of them cost to read, but the
+  heaviest is run 12 times for each of its inis, five sixths of a read that takes half a minute on one hand. Two in three
+  mods are asked about no pipeline but the colour pass.
 - **What opening read is kept.** Each ask parses and links its inis again and builds their programs, though from one
   pipeline to the next only the replies differ. The open mod keeps them, and such an ask starts at the replies.
 - **One table of nodes a mod.** Every diagram of an open mod shares one table, a node made once, its operations

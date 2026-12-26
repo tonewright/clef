@@ -37,7 +37,7 @@ pub use xxmi_framework_table::Framework;
 pub use xxmi_gathered::{Ini, Wanted, Whose};
 pub use xxmi_host::Weighs;
 pub use kept::{Store, READING};
-pub use xxmi_key::Key;
+pub use key_chord::Key;
 pub use xxmi_rest::{Holds, Layer, Places, Stream};
 pub use xxmi_settle::{Click, Named};
 pub use xxmi_stated::{KeySection, Stated};

@@ -19,7 +19,7 @@ xxmi-ini = { workspace = true }
 xxmi-settle = { workspace = true }
 # What a key's press writes.
 xxmi-press = { workspace = true }
-xxmi-key = { workspace = true }
+key-chord = { workspace = true }
 # What a shader's output holds at rest and weighs, which a host replies with.
 xxmi-rest = { workspace = true }
 xxmi-host = { workspace = true }

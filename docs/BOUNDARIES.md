@@ -30,7 +30,7 @@ Nothing here builds against a host, a sibling folder or a game, a test included.
 They are moved, never copied: two of `side-by-side` would be two pools of threads.
 
 These crates stay here because Overtone already depends on Clef. Stave can read descriptions
-without Clef. It shares `xxmi-key` and `texture-words` with Clef through Lexicon instead.
+without Clef. It shares `key-chord` and `texture-words` with Clef through Lexicon instead.
 Use the same Lexicon revision when exchanging `Key` or `TextureWord` between projects.
 
 ## What Tacet holds

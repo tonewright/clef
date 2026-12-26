@@ -67,7 +67,7 @@ fn every_ask_is_answered_from_what_was_kept_the_same() {
 }
 
 fn of_vk(letter: char) -> clef::Key {
-    xxmi_key::of_ini(&letter.to_string()).unwrap()
+    key_chord::xxmi::of_ini(&letter.to_string()).unwrap()
 }
 
 #[test]

@@ -3,8 +3,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use key_chord::{named, Key};
 use xxmi_eval::{step, Stepping, Taken, ToggleKind};
-use xxmi_key::{named, Key};
 
 use super::{fired, fires, order, Fit, Ini};
 

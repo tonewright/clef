@@ -6,8 +6,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, PoisonError};
 
+use key_chord::Key;
 use xxmi_eval::{Host, Program, Scene, Taken};
-use xxmi_key::Key;
 use xxmi_press::Loaded;
 use xxmi_settle::{Click, Named};
 use xxmi_world::{Asked, Asking};

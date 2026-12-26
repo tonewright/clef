@@ -9,8 +9,10 @@ Clef and Stave both need the same texture names and keyboard chords. Keeping the
 forced description editors to fetch the evaluator repository. Copies could diverge.
 [Lexicon](BOUNDARIES.md#where-a-change-belongs) now owns the names and their spellings.
 
-`xxmi-press` owns `Fit`, `fires` and `fired` because held keys and forward priority are
-loader behavior. A host can keep using `xxmi_ini::key` for both spellings and activation.
+Clef enables the `xxmi` feature of `key-chord` for INI bindings. `xxmi-press` owns `Fit`,
+`fires` and `fired` because held keys and forward priority are loader behavior.
+Re-exporting `key_chord::xxmi::{of_ini, in_ini}` through `xxmi_ini::key` preserves the
+host API without requiring every host to follow Lexicon's module layout.
 
 ## Today
 

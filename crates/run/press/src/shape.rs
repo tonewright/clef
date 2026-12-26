@@ -112,8 +112,8 @@ fn writes_in((program, spent): (&Program, &Spent), body: &[Stmt], slot: usize, d
 fn words(chord: &str) -> String {
     let mut words: Vec<String> = chord.split_whitespace().map(|w| w.to_ascii_lowercase()).filter(|w| w.starts_with("no_")).collect();
     words.sort();
-    match xxmi_key::of_ini(chord) {
-        Some(key) => format!("{} {}", xxmi_key::printed(&key), words.join(" ")),
+    match key_chord::xxmi::of_ini(chord) {
+        Some(key) => format!("{} {}", key_chord::printed(&key), words.join(" ")),
         None => chord.split_whitespace().map(|w| w.to_ascii_lowercase()).collect::<Vec<_>>().join(" "),
     }
 }

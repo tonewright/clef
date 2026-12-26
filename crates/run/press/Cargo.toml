@@ -8,7 +8,7 @@ publish.workspace = true
 
 [dependencies]
 xxmi-eval = { workspace = true }
-xxmi-key = { workspace = true }
+key-chord = { workspace = true }
 xxmi-logic = { workspace = true }
 # The namespace a file's keys are registered in, and the name each is registered under.
 xxmi-syntax = { workspace = true }

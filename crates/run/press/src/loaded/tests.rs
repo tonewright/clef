@@ -3,8 +3,8 @@
 
 use std::collections::BTreeMap;
 
+use key_chord::Key;
 use xxmi_eval::{Program, Taken};
-use xxmi_key::Key;
 use xxmi_logic::{Compare, Condition, Diagram};
 
 use super::{clicked, pressed, Loaded};

@@ -3,7 +3,8 @@
 
 //! Key spellings and the loader's response to a press.
 
-pub use xxmi_key::*;
+pub use key_chord::{bindable, binds, captured, named, printed, read, Bindable, Key};
+pub use key_chord::xxmi::{in_ini, of_ini};
 
 /// Whether the binding `spec` fires on `press`: its key with exactly its modifiers held.
 pub fn fires(spec: &str, press: Key) -> bool {

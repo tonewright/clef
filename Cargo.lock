@@ -24,6 +24,7 @@ name = "clef"
 version = "0.1.0"
 dependencies = [
  "fnv-hash",
+ "key-chord",
  "packed",
  "serde",
  "side-by-side",
@@ -34,7 +35,6 @@ dependencies = [
  "xxmi-gathered",
  "xxmi-host",
  "xxmi-ini",
- "xxmi-key",
  "xxmi-kinds",
  "xxmi-press",
  "xxmi-program",
@@ -89,6 +89,14 @@ name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+
+[[package]]
+name = "key-chord"
+version = "0.1.0"
+source = "git+https://github.com/tonewright/lexicon?rev=e68bb672b3be987ebc1716f772505715d948c92c#e68bb672b3be987ebc1716f772505715d948c92c"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "libmimalloc-sys"
@@ -234,7 +242,7 @@ version = "0.1.0"
 [[package]]
 name = "texture-words"
 version = "0.1.0"
-source = "git+https://github.com/tonewright/lexicon?rev=cc7ec27b02359fa1a99c3f3e3fd999e6a34a3f5b#cc7ec27b02359fa1a99c3f3e3fd999e6a34a3f5b"
+source = "git+https://github.com/tonewright/lexicon?rev=e68bb672b3be987ebc1716f772505715d948c92c#e68bb672b3be987ebc1716f772505715d948c92c"
 
 [[package]]
 name = "unicode-ident"
@@ -412,14 +420,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "xxmi-key"
-version = "0.1.0"
-source = "git+https://github.com/tonewright/lexicon?rev=cc7ec27b02359fa1a99c3f3e3fd999e6a34a3f5b#cc7ec27b02359fa1a99c3f3e3fd999e6a34a3f5b"
-dependencies = [
- "serde",
-]
-
-[[package]]
 name = "xxmi-kinds"
 version = "0.1.0"
 dependencies = [
@@ -486,8 +486,8 @@ dependencies = [
 name = "xxmi-press"
 version = "0.1.0"
 dependencies = [
+ "key-chord",
  "xxmi-eval",
- "xxmi-key",
  "xxmi-logic",
  "xxmi-syntax",
 ]

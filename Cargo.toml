@@ -27,12 +27,13 @@ crc32c = { path = "crates/base/crc32c" }
 dxgi-family = { git = "https://github.com/tonewright/tessitura", rev = "303e2c717aa9558aaf7907f91226f0f434de7aca", features = ["serde"] }
 fnv-hash = { path = "crates/base/fnv-hash" }
 fx-hash = { git = "https://github.com/tonewright/tacet", rev = "4843acbe1b3225cca2bb4a8ad490ec5c792dd27d" }
+key-chord = { git = "https://github.com/tonewright/lexicon", rev = "e68bb672b3be987ebc1716f772505715d948c92c", features = ["capture", "serde", "xxmi"] }
 metronome = { git = "https://github.com/tonewright/metronome", rev = "1ccb1468608e3b721d56a9774759d2e5586076bf" }
 packed = { path = "crates/base/packed" }
 side-by-side = { path = "crates/base/side-by-side" }
 tacet = { git = "https://github.com/tonewright/tacet", rev = "4843acbe1b3225cca2bb4a8ad490ec5c792dd27d" }
 texture-name = { path = "crates/base/texture-name" }
-texture-words = { git = "https://github.com/tonewright/lexicon", rev = "cc7ec27b02359fa1a99c3f3e3fd999e6a34a3f5b" }
+texture-words = { git = "https://github.com/tonewright/lexicon", rev = "e68bb672b3be987ebc1716f772505715d948c92c" }
 xxmi-blend = { path = "crates/answers/blend" }
 xxmi-bound = { path = "crates/run/bound" }
 xxmi-captured = { path = "crates/run/captured" }
@@ -48,7 +49,6 @@ xxmi-gathered = { path = "crates/door/gathered" }
 xxmi-host = { path = "crates/run/host" }
 xxmi-identity = { path = "crates/syntax/identity" }
 xxmi-ini = { path = "crates/run/ini" }
-xxmi-key = { git = "https://github.com/tonewright/lexicon", rev = "cc7ec27b02359fa1a99c3f3e3fd999e6a34a3f5b", features = ["capture", "ini", "serde"] }
 xxmi-kinds = { path = "crates/run/kinds" }
 xxmi-logic = { path = "crates/conditions/logic" }
 xxmi-menu = { path = "crates/run/menu" }

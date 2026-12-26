@@ -17,9 +17,9 @@
 //! Key names and binding behavior for a host that handles a press.
 //!
 //! ```
-//! use xxmi_ini::key::{fired, fires, of_ini, read, Fit, Key};
+//! use xxmi_ini::key::{fired, fires, in_ini, of_ini, read, Fit, Key};
 //! let press: Key = read("Ctrl+F6").unwrap();
-//! assert_eq!(of_ini("CTRL VK_F6"), Some(press));
+//! assert_eq!(of_ini(&in_ini(&press)), Some(press));
 //! let hit = Fit { forward: fires("CTRL VK_F6", press), ..Fit::default() };
 //! assert_eq!(fired(hit), Some(false));
 //! ```

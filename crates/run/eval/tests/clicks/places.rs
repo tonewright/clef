@@ -349,3 +349,27 @@ endif
     assert!(found.iter().all(|button| button.held.is_empty() && button.unsaid.is_empty() && button.press.at.0 > 0.15 && button.press.at.0 < 0.25));
     assert_eq!(after(&found[1], &[("menu", 1)]), set("top", 1.0));
 }
+
+#[test]
+fn a_button_no_input_places_is_read_beside_a_test_one_does() {
+    let buttons = one("
+[Constants]
+global persist $at = 0
+global persist $top = 0
+global $near = 0
+[KeyAt]
+key = M
+type = cycle
+$at = 0,1
+[Present]
+if cursor_x > 0.3 && cursor_x < 0.5
+    $top = 1
+endif
+[TextureOverrideNear]
+hash = 11111111
+if cursor_y > $at && cursor_y < $at + 0.2
+    $near = 1
+endif
+");
+    assert_eq!(buttons.iter().map(|button| after(button, &[])).collect::<Vec<_>>(), [set("top", 1.0)]);
+}

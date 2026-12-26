@@ -439,3 +439,48 @@ fn a_pass_that_binds_its_slots_to_nothing_binds_none_of_the_part_s_sheets() {
     let ini = "[ShaderOverrideFace]\nhash = 28102185eb4bab31\nfilter_index = 1000\n\n[TextureOverrideComponent0]\nhash = 12345678\nmatch_first_index = 0\nmatch_index_count = 30\nif ps == 1000\n    ps-t0 = null\n    ps-t1 = null\nelse\n    ps-t2 = ResourceBase\nendif\ndrawindexed = 30, 0, 0\n\n[ResourceBase]\n";
     assert_eq!(sheets(ini, "TextureOverrideComponent0", "drawindexed = 30, 0, 0"), bound(&[("ps-t2", "resourcebase")]));
 }
+
+#[test]
+fn a_pass_two_parts_run_wrote_over_what_the_last_of_them_held_though_the_first_alone_changes_in_the_frame_after() {
+    let source = r"
+[Constants]
+global $n = 0
+[TextureOverrideA]
+hash = 12345678
+match_first_index = 0
+match_index_count = 6
+ResourceScratch = copy ResourceSource
+run = CommandListBake
+$n = 1
+drawindexed = 6, 0, 0
+[TextureOverrideB]
+hash = 12345678
+match_first_index = 6
+match_index_count = 6
+ResourceScratch = copy ResourceSource
+cs-u5 = ResourceScratch
+run = CustomShaderFirst
+run = CommandListBake
+vs-cb4 = ResourceKept
+drawindexed = 6, 6, 0
+[CommandListBake]
+cs-u5 = ResourceScratch
+run = CustomShaderBake
+ResourceKept = copy ResourceScratch
+[CustomShaderFirst]
+cs = F.hlsl
+dispatch = 1, 1, 1
+[CustomShaderBake]
+cs = B.hlsl
+dispatch = 1, 1, 1
+[ResourceSource]
+[ResourceScratch]
+[ResourceKept]
+";
+    let found = run(&[source]).remove(0);
+    let slot = found.slot("vs-cb4").expect("the palette's register");
+    let draws = found.runs(found.entry("TextureOverrideB"), line_of(source, "drawindexed = 6, 6, 0"));
+    let by = draws[0].wrote.iter().find(|(at, _)| *at == slot).expect("what wrote it").1;
+    let over: Vec<_> = found.wrote_over(by).into_iter().map(|(resource, by, _)| (resource, found.pass_run_by(by))).collect();
+    assert_eq!(over, [("resourcescratch", Some("customshaderfirst"))]);
+}

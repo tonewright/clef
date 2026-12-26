@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use super::super::super::symbolic::Sym;
 use super::super::super::{CYCLE, DEPTH};
 use super::{live, Machine, Path, Phase};
 
@@ -11,7 +12,7 @@ impl Machine<'_> {
 
     pub(super) fn call_part(&mut self, at: usize, path: &Path, depth: usize, part: Option<Phase>) {
         if self.home() {
-            self.reached[at] = true;
+            self.took.reached.insert(at);
         }
         // A list of another ini is told of by the section here that runs it.
         let from = self.home().then(|| self.stands_in(Some(at)));
@@ -27,11 +28,9 @@ impl Machine<'_> {
             self.exec(&section.body, Phase::Pre, path, depth);
             self.ahead.truncate(ahead);
         }
-        if self.home() && depth == 0 && section.name == "present" {
-            self.rested.push(self.values.clone());
-            if self.rested.len() > CYCLE {
-                self.rested.remove(0);
-            }
+        if self.home() && depth == 0 && self.click.is_none() && section.name == "present" {
+            self.took.present = Some(self.values.so_far());
+            self.presented(self.values.clone());
         }
         if part != Some(Phase::Pre) {
             self.exec(&section.body, Phase::Post, path, depth);
@@ -41,6 +40,13 @@ impl Machine<'_> {
         }
         self.targets_back(targets);
         self.unshade(shades);
+    }
+
+    pub(super) fn presented(&mut self, values: Vec<Option<Sym>>) {
+        self.rested.push(values);
+        if self.rested.len() > CYCLE {
+            self.rested.remove(0);
+        }
     }
 
     pub(super) fn run_list(&mut self, to: Option<usize>, id: usize, (path, depth): (&Path, usize), part: Option<Phase>) {

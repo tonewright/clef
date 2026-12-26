@@ -270,8 +270,7 @@ impl Conditions {
         self.away = self.away.into_iter().map(|((row, q, section), shots)| ((row, at(q), section), shots)).collect();
         self.merged_away = self.merged_away.into_iter().map(|((row, q, line), shots)| ((row, at(q), line), shots)).collect();
         self.left.moved(|program| programs.get(program).copied().unwrap_or(program));
-        self.composes.last.iter_mut().for_each(|one| one.program = at(one.program));
-        self.composes.guarded.iter_mut().filter_map(|(away, _)| away.as_mut()).for_each(|program| *program = programs[*program]);
+        self.composes.last.iter_mut().map(|one| &mut one.program).chain(self.composes.guarded.iter_mut().map(|(away, _)| away)).flatten().for_each(|program| *program = programs[*program]);
         self.passes.copies_away = std::mem::take(&mut self.passes.copies_away).into_iter().map(|((q, line), target)| ((at(q), line), target)).collect();
         self.passes.merged_copies = std::mem::take(&mut self.passes.merged_copies).into_iter().map(|(q, line)| (at(q), line)).collect();
         self.passes.slots.renumbered(&at);
@@ -535,7 +534,8 @@ pub(crate) fn conditions_given(programs: &[&Program], hosts: &[&dyn Host], reach
 }
 
 pub(crate) fn clicks_given((programs, hosts, reach): (&[&Program], &[&dyn Host], &[crate::Reach]), at: usize, (inputs, given): (&Inputs, &Given), tables: &[Clicks], joins: Option<&Joins>) -> Menu {
-    let mut menu = xxmi_menu::paged(&|page| machine::clicked((programs[at], hosts[at]), (inputs, given), machine::Beside::of(programs, hosts, reach, at, None), joins, (tables, at, page)));
+    let rest = std::sync::OnceLock::new();
+    let mut menu = xxmi_menu::paged(&|page| machine::clicked((programs[at], hosts[at]), (inputs, given), machine::Beside::of(programs, hosts, reach, at, None), joins, (tables, at, page), &rest));
     if !menu.over {
         menu.waits = tables.get(at).into_iter().flat_map(|table| &table.waits).map(|&slot| programs[at].index.names[slot].clone()).collect();
     }

@@ -369,3 +369,38 @@ $hat = 0,1
     assert_eq!([open("keycounted", 0), open("keycounted", 1)], [false, false], "a counter is read as it rests");
 }
 
+#[test]
+fn a_key_s_list_writes_nothing_a_part_wrote_under_the_test_it_makes() {
+    let read = run(&["
+[Constants]
+global $n = 0
+global $f = 0
+global $u = 0
+global $g = 0
+[KeyKept]
+key = 1
+run = CommandListKept
+[CommandListKept]
+if $u == 1
+    $g = $f
+endif
+[TextureOverrideFirst]
+hash = 11111111
+match_first_index = 0
+match_index_count = 3
+$u = time
+if $u == 1
+    $f = 1
+else
+    $f = 2
+endif
+$n = 1
+[TextureOverrideLast]
+hash = 11111111
+match_first_index = 3
+match_index_count = 3
+$f = 0
+"]);
+    let wrote: Vec<&str> = read[0].pressed("keykept")[0].before.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(wrote, ["g"]);
+}

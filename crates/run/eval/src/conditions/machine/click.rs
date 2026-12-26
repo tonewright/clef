@@ -7,14 +7,17 @@
 //! computes there and two buttons are never under it at once.
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use fx_hash::FxMap;
 
 use super::super::super::expr::Value;
 use super::super::super::symbolic::{input, num, Leaf, Sym, Want};
-use xxmi_menu::{Form, Found, Page};
+use xxmi_menu::{Found, Page};
 use super::super::{Button, Clicks, Press, When};
+use super::laps::{Aside, Laps};
+use super::saved::Saver;
 use super::{Machine, Phase};
 use xxmi_logic::Diagram;
 
@@ -46,12 +49,12 @@ type Turn = (Held, Press);
 pub(super) struct Click<'a> {
     tables: &'a [Clicks],
     pub(super) home: usize,
-    hover: bool,
+    pub(super) hover: bool,
     press: bool,
     over: bool,
     axes: Vec<Axes>,
-    cuts: [Vec<f64>; 2],
-    forms: FxMap<usize, (Form, Vec<usize>)>,
+    pub(super) cuts: [Vec<f64>; 2],
+    pub(super) laps: Option<Box<Laps<'a>>>,
     placed: Vec<usize>,
     pins: FxMap<usize, f64>,
     places: [Vec<f64>; 2],
@@ -78,12 +81,42 @@ impl Click<'_> {
     }
 }
 
+pub(super) type ClickedAt<'a> = (&'a [Clicks], usize, &'a Page);
+
+pub(in super::super) struct AtRest {
+    values: Vec<Option<Sym>>,
+    savers: Vec<Option<Saver>>,
+    aside: Aside,
+    given_up: Vec<bool>,
+    wide: BTreeSet<String>,
+    away: Vec<(usize, usize)>,
+}
+
 fn unknown(value: &Sym) -> bool {
     value.leaves().any(|leaf| leaf.is_unknown() || matches!(leaf, Leaf::Sighted(_)))
 }
 
 impl<'a> Machine<'a> {
-    pub(super) fn shown(&mut self, host: &dyn crate::Host) {
+    pub(super) fn at_rest(&self) -> AtRest {
+        AtRest { values: self.values.clone(), savers: self.savers.clone(), aside: self.aside.clone(), given_up: self.given_up.clone(), wide: self.work.wide.clone(), away: self.passes_wrote.away.clone() }
+    }
+
+    pub(super) fn rests_at(&mut self, rest: &AtRest) {
+        self.values.clone_from(&rest.values);
+        self.savers.clone_from(&rest.savers);
+        self.aside.clone_from(&rest.aside);
+        self.given_up.clone_from(&rest.given_up);
+        self.work.wide.clone_from(&rest.wide);
+        self.passes_wrote.away.clone_from(&rest.away);
+    }
+
+    pub(super) fn clicked(mut self, host: &dyn crate::Host, (tables, home, page): ClickedAt<'a>, sections: &[(usize, bool)]) -> Option<Found> {
+        self.between();
+        self.shown(host);
+        self.clicks(tables, (home, page), sections, ["window_width", "window_height"].map(|name| host.atom(name)))
+    }
+
+    fn shown(&mut self, host: &dyn crate::Host) {
         for (cell, name) in self.memo.names().iter().enumerate() {
             if xxmi_program::presence(name) {
                 self.fallback[cell] = input(cell as u32);
@@ -98,10 +131,10 @@ impl<'a> Machine<'a> {
         }
     }
 
-    pub(super) fn clicks(mut self, tables: &'a [Clicks], (home, page): (usize, &Page), sections: &[(usize, bool)], window: [Option<f64>; 2]) -> Option<Found> {
+    fn clicks(mut self, tables: &'a [Clicks], (home, page): (usize, &Page), sections: &[(usize, bool)], window: [Option<f64>; 2]) -> Option<Found> {
         let (within, program) = (self.at, self.program);
         let axes = (0..tables.len()).map(|q| self.axes(q, home, window)).collect();
-        self.click = Some(Box::new(Click { tables, home, hover: true, press: false, over: false, axes, cuts: Default::default(), forms: FxMap::default(), placed: Vec::new(), pins: FxMap::default(), places: Default::default(), ready: false, first: self.values.len(), points: RefCell::default(), spreads: RefCell::default(), turned: Vec::new(), placing: Vec::new(), dragged: Vec::new() }));
+        self.click = Some(Box::new(Click { tables, home, hover: true, press: false, over: false, axes, cuts: Default::default(), laps: None, placed: Vec::new(), pins: FxMap::default(), places: Default::default(), ready: false, first: self.values.len(), points: RefCell::default(), spreads: RefCell::default(), turned: Vec::new(), placing: Vec::new(), dragged: Vec::new() }));
         self.hovering(tables, home);
         let (first, waits) = (self.initial(), self.among(tables, |table| &table.waits));
         self.state().dragged = self.among(tables, |table| &table.drags);
@@ -205,7 +238,7 @@ impl<'a> Machine<'a> {
         own
     }
 
-    fn state(&mut self) -> &mut Click<'a> {
+    pub(super) fn state(&mut self) -> &mut Click<'a> {
         self.click.as_mut().expect("a click being read")
     }
 

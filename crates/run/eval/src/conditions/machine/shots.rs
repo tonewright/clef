@@ -7,16 +7,15 @@ use fx_hash::{FxMap, FxSet};
 
 use crate::{Program, Stmt};
 use super::super::super::symbolic::{num, unknown, Sym};
-use super::super::super::{Host, CYCLE};
-use super::super::{Holding, Passes, Shader, Shot, EARLIER, HOME, PARAMS, SHADED, STATE, TESTED, WATCHED};
+use super::super::super::Host;
+use super::super::{Holding, Passes, Shader, Shot, HOME, PARAMS, SHADED, STATE, TESTED, WATCHED};
 use super::beside::Parameter;
 use super::{Beside, Machine, Path, Phase};
 
 const AWAY: u32 = 1 << 31;
 const MERGED: u32 = 1 << 30;
 
-pub(super) type Shots = FxMap<(usize, u32, u32), Vec<(u32, Shot)>>;
-type Ways = FxMap<(usize, u32, u32), Vec<Shot>>;
+pub(super) type Shots = FxMap<(usize, u32, u32), Vec<Shot>>;
 
 #[derive(Clone, Copy)]
 pub(super) enum Taken {
@@ -102,10 +101,16 @@ fn compute_runs(program: &Program) -> Vec<(usize, &str, bool)> {
     runs
 }
 
-pub(super) fn apart(all: Shots) -> (Ways, Ways, Ways) {
-    let (mut shots, mut away, mut merged) = (Ways::default(), Ways::default(), Ways::default());
-    for ((row, q, line), taken) in all {
-        let ways = taken.into_iter().map(|(_, shot)| shot).collect();
+pub(super) fn again(had: &mut Vec<Shot>, shot: Shot) {
+    if let Some(at) = had.iter().position(|kept| *kept == shot) {
+        had.remove(at);
+    }
+    had.push(shot);
+}
+
+pub(super) fn apart(all: Shots) -> (Shots, Shots, Shots) {
+    let (mut shots, mut away, mut merged) = (Shots::default(), Shots::default(), Shots::default());
+    for ((row, q, line), ways) in all {
         match q != HOME && q & AWAY != 0 {
             true => _ = away.insert((row, q & !AWAY, line), ways),
             false if q != HOME && q & MERGED != 0 => _ = merged.insert((row, q & !MERGED, line), ways),
@@ -361,22 +366,12 @@ impl Machine<'_> {
 
     #[inline(always)]
     fn keep_shot(&mut self, at: (usize, u32, u32), path: &Path, bound: Holding) {
-        let frame = self.frames;
         if at.2 == STATE {
-            let first = self.shots.entry((at.0, HOME, EARLIER)).or_default();
-            if first.first().is_none_or(|(taken, _)| *taken == frame) {
-                first.push((frame, (path.when(&self.memo).clone(), Arc::clone(&bound))));
+            let (taken, first) = self.earlier.entry((at.0, self.frames == 0)).or_insert_with(|| (self.frames, Vec::new()));
+            if *taken == self.frames {
+                first.push((path.when(&self.memo).clone(), Arc::clone(&bound)));
             }
         }
-        let had = self.shots.entry(at).or_default();
-        // What a frame at least CYCLE back took cannot be part of a rest, which is never longer.
-        if had.first().is_some_and(|(taken, _)| *taken + CYCLE as u32 <= frame) {
-            had.retain(|(taken, _)| *taken + (CYCLE as u32) > frame);
-        }
-        let shot = (path.when(&self.memo).clone(), bound);
-        if let Some(again) = had.iter().position(|(_, kept)| *kept == shot) {
-            had.remove(again);
-        }
-        had.push((frame, shot));
+        again(self.took.shots.entry(at).or_default(), (path.when(&self.memo).clone(), bound));
     }
 }

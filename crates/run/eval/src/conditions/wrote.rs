@@ -19,6 +19,16 @@ pub(crate) struct Wrote {
 }
 
 impl Wrote {
+    // A pass is said to write once at its dispatch and once as its run returns, when it holds the run's own mark.
+    pub(crate) fn wrote_over(&mut self, run: usize, binding: u32, held: &Sym) {
+        let own = |leaf: &Leaf| matches!(leaf, Leaf::Num(n) if writer(*n) == Some(run));
+        let over = self.over.entry(run).or_default();
+        match over.iter_mut().find(|(had, _)| *had == binding) {
+            Some((_, was)) => *was = held.apply(was, |now, was| if own(now) { *was } else { *now }),
+            None => over.push((binding, held.clone())),
+        }
+    }
+
     pub(crate) fn run_away(&mut self, pass: (usize, usize)) -> usize {
         self.away.iter().position(|had| *had == pass).unwrap_or_else(|| {
             self.away.push(pass);

@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Which shader each part of a mesh is drawn by, where an ini tells the game's shaders apart: each part is tried under
-//! each shader its conditions tell from the rest, and drawn by the one that wears most of its sheets.
+//! The runs of an ini, one for each shader it tells apart, side by side: a section is run once for all that enter it
+//! alike, in that frame or one after ([`Lanes`]). Each part of a mesh is tried so under each shader its conditions tell
+//! from the rest, and drawn by the one that wears most of its sheets ([`chosen`]).
 
 use std::collections::BTreeMap;
 
@@ -18,7 +19,7 @@ mod met;
 mod pick;
 
 pub use cells::Cells;
-pub use lanes::{Done, Held, Lane, Lanes, Section};
+pub use lanes::{Done, Held, Lane, Lanes, Runs, Section};
 pub use met::{Asked, Met};
 pub use pick::{chosen, At, Read};
 

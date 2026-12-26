@@ -274,6 +274,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "xxmi-composing"
+version = "0.1.0"
+dependencies = [
+ "fx-hash",
+ "xxmi-bound",
+ "xxmi-logic",
+ "xxmi-program",
+ "xxmi-syntax",
+]
+
+[[package]]
 name = "xxmi-cycle"
 version = "0.1.0"
 
@@ -285,6 +296,7 @@ dependencies = [
  "serde",
  "side-by-side",
  "xxmi-bound",
+ "xxmi-composing",
  "xxmi-fate",
  "xxmi-framework-table",
  "xxmi-given",

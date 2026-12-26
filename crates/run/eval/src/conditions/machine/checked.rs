@@ -31,6 +31,10 @@ impl Machine<'_> {
         self.forget_identities();
     }
 
+    pub(super) fn unchecked(&mut self) {
+        self.checks.entry = None;
+    }
+
     pub(super) fn decides(&self, slot: usize) -> bool {
         self.checks.depth == 0 || (self.home() && self.program.checks.decides(slot))
     }
@@ -69,11 +73,13 @@ impl Machine<'_> {
         self.watching.window.split();
         self.left.parted();
         for &at in sections {
-            let reached = self.reached[at];
+            let reached = self.took.reached.contains(&at);
             self.checks.this = self.checks.target.filter(|_| self.program.checks.draws_this(at));
             self.call_part(at, &within, depth + 1, Some(phase));
             self.checks.this = None;
-            self.reached[at] = reached;
+            if !reached {
+                self.took.reached.remove(&at);
+            }
         }
         let taken = self.undo(mark);
         self.watching.window.next_arm();

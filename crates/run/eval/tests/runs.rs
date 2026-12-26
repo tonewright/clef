@@ -496,3 +496,23 @@ fn a_plain_run_of_a_list_no_ini_holds_sees_what_was_bound_before_it() {
     let source = "[TextureOverrideComponent0]\nhash = 12345678\nvb0 = ResourceA\nrun = CommandList\\Theirs\\Merge\nvb0 = ResourceB\ndrawindexed = 3, 0, 0\n[ResourceA]\n[ResourceB]\n";
     assert_eq!(runs(source, "TextureOverrideComponent0", r"run = CommandList\Theirs\Merge"),[(Condition::always(), vec![("vb0".to_string(), resource("resourcea"))])]);
 }
+
+#[test]
+fn a_draw_of_a_part_before_its_first_run_line_is_reached_by_no_run_line() {
+    let source = "
+[Constants]
+global $n = 0
+[TextureOverridePart]
+hash = 11111111
+match_first_index = 0
+match_index_count = 3
+drawindexed = $n, 0, 0
+run = CommandListMore
+$n = 3
+[CommandListMore]
+drawindexed = $n, 3, 0
+";
+    let read = run(&[source]).remove(0);
+    let reached = |draw: &str| read.reached_by(read.entry("textureoverridepart"), line_of(source, "run = CommandListMore"), line_of(source, draw)).expect("a draw told apart");
+    assert_eq!([reached("drawindexed = $n, 0, 0").is_never(), reached("drawindexed = $n, 3, 0").is_always()], [true, true]);
+}

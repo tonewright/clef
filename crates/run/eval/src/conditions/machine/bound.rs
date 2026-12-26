@@ -74,13 +74,8 @@ impl Machine<'_> {
         if !into.contains(&(register, binding)) {
             into.push((register, binding));
         }
-        let own = |leaf: &Leaf| matches!(leaf, Leaf::Num(n) if super::super::writer(*n) == Some(run));
-        let over = self.passes_wrote.over.entry(run).or_default();
-        // A pass is said to write once at its dispatch and once as its run returns, when it holds the run's own mark.
-        match over.iter_mut().find(|(had, _)| *had == binding) {
-            Some((_, was)) => *was = held.apply(was, |now, was| if own(now) { *was } else { *now }),
-            None => over.push((binding, held.clone())),
-        }
+        self.passes_wrote.wrote_over(run, binding, &held);
+        self.took.wrote.push((run, binding, held.clone()));
         held.map(|&leaf| match leaf {
             Leaf::Num(n) if crate::standing(n).is_some() => Leaf::Num(super::super::wrote(n, run)),
             leaf => leaf,

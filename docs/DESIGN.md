@@ -110,6 +110,9 @@ Built:
   what it asks. The ini is then run under the shaders its parts are drawn by, which is the answer. Run whole for each
   shader, the heaviest mod known, of twelve, took over three times the work: three times as long on one hand, twice on
   four and as long on sixteen, which ran the shaders side by side.
+- **A section entered as in a frame before is not run again.** A run goes round its frames until it rests, and a menu is
+  read by a frame a key it presses; what a section touched is noted as it runs, and one that enters it holding the same
+  takes what it left, at a statement's cost of the work a run may do. Every page of a menu starts from the one run that came to rest.
 
 To come:
 

@@ -14,11 +14,12 @@ pub(super) struct Resting {
     // What moves may keep a counter below its tests, or a round from closing, until it is given up: one try to pass them
     // and one more for what those tests then move.
     patient: usize,
+    pub(super) counted: Vec<usize>,
 }
 
 impl Resting {
     pub(super) fn from(values: Vec<Option<Sym>>) -> Self {
-        Self { history: vec![values], round: 0, patient: 2 }
+        Self { history: vec![values], round: 0, patient: 2, counted: Vec::new() }
     }
 
     pub(super) fn frame(&mut self, machine: &mut Machine) {
@@ -29,7 +30,7 @@ impl Resting {
         }
     }
 
-    pub(super) fn after(&mut self, machine: &mut Machine) -> Option<(usize, Vec<usize>)> {
+    pub(super) fn after(&mut self, machine: &mut Machine) -> Option<usize> {
         for at in 0..machine.loose.len() {
             let cell = machine.loose[at];
             machine.values[cell] = Some(lost());
@@ -37,13 +38,15 @@ impl Resting {
         let back = self.history.iter().rev().take(CYCLE).position(|had| *had == *machine.values);
         self.history.push(machine.values.clone());
         if let Some(back) = back {
-            return Some((back + 1, Vec::new()));
+            return Some(back + 1);
         }
         self.round += 1;
         let rest = machine.counts(&self.history);
         if rest.is_none() && self.history.len() > 2 * CYCLE {
             self.history.remove(0);
         }
-        rest
+        let (length, counted) = rest?;
+        self.counted = counted;
+        Some(length)
     }
 }

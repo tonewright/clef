@@ -9,6 +9,7 @@ use xxmi_logic::Diagram;
 
 impl Machine<'_> {
     pub(super) fn pressed(&mut self, fallen: &dyn Fn(usize) -> bool, claimed: &dyn Fn(usize) -> bool) -> FxMap<String, Vec<Position>> {
+        self.between();
         let program = self.program;
         let mut out = FxMap::default();
         let mut guards: FxMap<u32, (When, bool)> = FxMap::default();

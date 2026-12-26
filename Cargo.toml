@@ -37,6 +37,7 @@ texture-words = { git = "https://github.com/tonewright/lexicon", rev = "e68bb672
 xxmi-blend = { path = "crates/answers/blend" }
 xxmi-bound = { path = "crates/run/bound" }
 xxmi-captured = { path = "crates/run/captured" }
+xxmi-composing = { path = "crates/run/composing" }
 xxmi-cycle = { path = "crates/program/cycle" }
 xxmi-eval = { path = "crates/run/eval" }
 xxmi-expr = { path = "crates/conditions/expr" }

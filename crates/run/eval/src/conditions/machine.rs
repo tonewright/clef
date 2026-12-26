@@ -9,10 +9,10 @@ use xxmi_bound::Holdings;
 use super::super::expr::{Expr, Value};
 use crate::{Program, Stmt};
 use super::super::symbolic::{self, input, num, unknown, Joins, Memo, Sym};
-use super::super::{Host, CYCLE};
-use xxmi_menu::{Found, Page};
+use super::super::Host;
+use xxmi_menu::Found;
 use xxmi_untold::Untold;
-use super::{Clicks, Conditions, Given, Inputs, Shot, When, EARLIER, HOME};
+use super::{Conditions, Given, Inputs, Shot, When, EARLIER, HOME};
 
 mod beside;
 mod bound;
@@ -30,6 +30,7 @@ mod frame;
 mod followed;
 mod joined;
 mod journal;
+mod laps;
 mod live;
 mod looked;
 mod mark;
@@ -50,7 +51,9 @@ mod work;
 pub(crate) use beside::{away, Beside};
 use beside::Cell;
 use resting::Resting;
-pub(crate) use tried::Under;
+use click::ClickedAt;
+pub(super) use click::AtRest;
+pub(crate) use laps::Under;
 use xxmi_tried::{Cells, Tried};
 use xxmi_logic::path::Path;
 
@@ -63,11 +66,11 @@ pub(super) fn tried((program, host): (&Program, &dyn Host), (inputs, given): (&I
     (named, tried)
 }
 
-pub(super) fn clicked((program, host): (&Program, &dyn Host), (inputs, given): (&Inputs, &Given), beside: Option<Beside<'_>>, joins: Option<&Joins>, tables: (&[Clicks], usize, &Page)) -> Option<Found> {
-    work(program, host, inputs, given, beside, Under { joins, ..Under::default() }, Some(tables)).2
+pub(super) fn clicked((program, host): (&Program, &dyn Host), (inputs, given): (&Inputs, &Given), beside: Option<Beside<'_>>, joins: Option<&Joins>, asked: ClickedAt<'_>, rest: &std::sync::OnceLock<AtRest>) -> Option<Found> {
+    work(program, host, inputs, given, beside, Under { joins, ..Under::default() }, Some((asked, rest))).2
 }
 
-fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut beside: Option<Beside<'_>>, Under { pins, tries, joins }: Under<'_>, clicks: Option<(&[Clicks], usize, &Page)>) -> (Conditions, Tried, Option<Found>) {
+fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut beside: Option<Beside<'_>>, Under { pins, tries, joins }: Under<'_>, clicks: Option<(ClickedAt<'_>, &std::sync::OnceLock<AtRest>)>) -> (Conditions, Tried, Option<Found>) {
     let index = &program.index;
     let slots = index.names.len();
     let told = program.looks_tested();
@@ -134,7 +137,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
     let held_at = sets::held_at(registers, &across, slots);
     let beyond: Vec<String> = theirs.into_iter().chain(outside.iter().cloned()).collect();
     let (watching, passes) = shots::watching(program, host, beside.as_ref());
-    let composing = composing::Composing::of(program, beside.as_ref());
+    let (composing, made) = composing::composing(program, beside.as_ref());
     let engine = engine::Engine::new(engine, (total, slots, index.bindings.len()), &watching.compute);
     let atom_sets = crate::filters::entry_sets(program, host, pins);
     let pools = xxmi_host::pools::Pools::of(program, host);
@@ -181,8 +184,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
         parted: false,
         savers: vec![None; total].into(),
         passes_wrote: super::Wrote::default(),
-        ran: FxMap::default(),
-        reached: vec![false; program.sections.len()],
+        took: laps::Took::default(),
         memo,
         spare: Vec::new(),
         holdings: Holdings::default(),
@@ -193,9 +195,10 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
         held_at,
         positions: index.bindings.iter().position(|name| super::positions(name)).map(|at| slots + at),
         sets,
-        shots: FxMap::default(),
+        earlier: FxMap::default(),
         watching,
         composing,
+        aside: laps::Aside { made, ..Default::default() },
         frames: 0,
         rested: Vec::new(),
         pressing: false,
@@ -209,57 +212,35 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
     machine.flagged();
 
     let sections: Vec<(usize, bool)> = super::super::order(&[program], &[host], false).into_iter().map(|(_, at, certain)| (at, certain)).collect();
+    if let Some((asked, rest)) = clicks.and_then(|(asked, rest)| Some((asked, rest.get()?))) {
+        machine.rests_at(rest);
+        return (Conditions::none(), Tried::default(), machine.clicked(host, asked, &sections));
+    }
+    let laps = machine.laps(&sections, &given.variables, tries);
     if !tries.is_empty() {
-        let (tried, swaps) = machine.tried(&sections, &given.variables, tries);
+        let (tried, swaps) = machine.tried(laps, &tries.iter().map(Vec::len).collect::<Vec<_>>());
         return (Conditions { index: Arc::clone(index), beyond, swaps, met_written: machine.met_written, ..Conditions::none() }, tried, None);
     }
-    machine.constants(&root);
-    machine.lay_rest(&given.variables);
-    let mut ran = std::mem::take(&mut machine.ran);
-    let constants = std::mem::take(&mut machine.shots);
-    let mut resting = Resting::from(machine.values.clone());
-    // What each of the last frames marked, so the frames that come to rest are
-    // the ones kept rather than frames run again to record them.
-    let mut recent: Vec<(FxMap<usize, When>, Vec<bool>)> = Vec::new();
-    let (length, counted) = loop {
-        resting.frame(&mut machine);
-        machine.frames += 1;
-        machine.holdings.sweep();
-        machine.frame(&sections);
-        // Sized as the last frame was: a frame marks what the one before it did, and a map grown from nothing each frame
-        // was a run's largest allocation.
-        let marked = FxMap::with_capacity_and_hasher(machine.ran.len(), Default::default());
-        recent.push((std::mem::replace(&mut machine.ran, marked), std::mem::replace(&mut machine.reached, vec![false; program.sections.len()])));
-        if recent.len() > CYCLE {
-            recent.remove(0);
-        }
-        if let Some(rest) = resting.after(&mut machine) {
-            break rest;
-        }
-    };
-    let history = resting.history;
-    let mut reached = vec![false; program.sections.len()];
-    for (marks, seen) in recent.iter().rev().take(length) {
-        for (&at, when) in marks {
-            let joined = ran.get(&at).map_or_else(|| when.clone(), |had| had.or(when));
-            ran.insert(at, joined);
-        }
-        reached.iter_mut().zip(seen).for_each(|(r, s)| *r |= s);
+    let (took, mut lane) = (laps.took, laps.lanes.into_first());
+    machine.change(&mut lane);
+    machine.values.untrace();
+    machine.savers.untrace();
+    let taken: Vec<_> = lane.went().flat_map(|(frame, at)| took[at].taken.iter().map(move |one| (frame, one.clone()))).collect();
+    let mut all = laps::Took::default();
+    lane.went().filter(|&(frame, _)| frame >= lane.rests_from()).for_each(|(_, at)| all.after(&took[at]));
+    for laps::Took { ran, shots, reached, .. } in lane.went().filter(|(frame, _)| *frame == 0).map(|(_, at)| &took[at]) {
+        all.ran_too(ran);
+        shots.iter().for_each(|(at, taken)| all.shots.entry(*at).or_default().extend(taken.iter().cloned()));
+        all.reached.extend(reached.iter().filter(|_| lane.rests_from() == 1));
     }
-    machine.ran = ran;
-    // The frames that came to rest, and nothing older: a draw one of them no longer reaches is not drawn.
-    let resting = machine.frames.saturating_sub(length as u32);
-    machine.shots.retain(|&(_, q, kind), taken| {
-        taken.retain(|(frame, _)| (q, kind) == (HOME, EARLIER) || *frame > resting);
-        !taken.is_empty()
-    });
-    for (at, taken) in constants {
-        machine.shots.entry(at).or_default().extend(taken);
-    }
-    let composes = machine.composed();
-    machine.row = index.rows;
+    let length = lane.rested.unwrap_or(0);
+    let Resting { history, counted, .. } = lane.with.resting;
+    let composes = machine.composed(taken.into_iter(), &mut all.ran);
+    let reached = std::mem::take(&mut all.reached);
+    machine.took = all;
+    machine.between();
     for (at, section) in program.sections.iter().enumerate() {
-        if section.shows && !reached[at] {
+        if section.shows && !reached.contains(&at) {
             machine.atom_set = crate::set_of(program, at, machine.atom_sets.len());
             machine.parted = section.range().is_some();
             machine.enter();
@@ -271,14 +252,19 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
         }
     }
 
-    if let Some((tables, home, page)) = clicks {
-        machine.shown(host);
-        return (Conditions::none(), Tried::default(), machine.clicks(tables, (home, page), &sections, ["window_width", "window_height"].map(|name| host.atom(name))));
+    if let Some((asked, rest)) = clicks {
+        _ = rest.set(machine.at_rest());
+        return (Conditions::none(), Tried::default(), machine.clicked(host, asked, &sections));
     }
 
     machine.holdings = Holdings::default();
-    xxmi_swapped::unnamed(program, &mut machine.ran);
-    let swaps = xxmi_swapped::Swaps::of(program, machine.shots.values_mut().flatten().map(|(_, shot)| shot));
+    let laps::Took { mut ran, mut shots, .. } = std::mem::take(&mut machine.took);
+    for before in [false, true] {
+        let earlier = machine.earlier.iter().filter(|(_, (frame, _))| (*frame == 0) == before);
+        earlier.for_each(|(&(row, _), (_, first))| shots.entry((row, HOME, EARLIER)).or_default().extend(first.iter().cloned()));
+    }
+    xxmi_swapped::unnamed(program, &mut ran);
+    let swaps = xxmi_swapped::Swaps::of(program, shots.values_mut().flatten());
     let fallen = |slot: usize| {
         let name = copied::answered(inputs, &index.names[slot]);
         inputs.hosted.contains(name.as_str())
@@ -296,7 +282,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
     let pressed = machine.pressed(&|slot| fallen(slot) || detects(slot), &detects);
 
     let mut anywhere: FxMap<usize, When> = FxMap::default();
-    for (&at, when) in &machine.ran {
+    for (&at, when) in &ran {
         let id = at % index.statements.max(1);
         let joined = anywhere.get(&id).map_or_else(|| when.clone(), |had| had.or(when));
         anywhere.insert(id, joined);
@@ -314,10 +300,10 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
     if let Some(beside) = &machine.beside {
         machine.left.over(beside.programs, beside.reach, &beside.lines);
     }
-    let (shots, away, merged_away) = shots::apart(machine.shots);
+    let (shots, away, merged_away) = shots::apart(shots);
     let conditions = Conditions {
         index: Arc::clone(index),
-        ran: machine.ran,
+        ran,
         anywhere,
         unconditioned: false,
         met_written: machine.met_written,
@@ -391,8 +377,7 @@ struct Machine<'a> {
     parted: bool,
     savers: Cells<super::Saver>,
     passes_wrote: super::Wrote,
-    ran: FxMap<usize, When>,
-    reached: Vec<bool>,
+    took: laps::Took,
     memo: Memo,
     /// Buffers a split or an undo hands back, taken again by the next: a run makes hundreds of thousands of each.
     spare: Vec<Vec<(u32, Option<Sym>)>>,
@@ -404,12 +389,11 @@ struct Machine<'a> {
     held_at: sets::HeldAt,
     positions: Option<usize>,
     sets: sets::Sets,
-    /// Every draw's shots, each with the frame that took it: one table for the whole run, a frame replacing what
-    /// the frames before it left rather than a table built and dropped per frame.
-    shots: FxMap<(usize, u32, u32), Vec<(u32, Shot)>>,
+    earlier: FxMap<(usize, bool), (u32, Vec<Shot>)>,
     holdings: Holdings,
     watching: shots::Watching,
-    composing: composing::Composing,
+    composing: xxmi_composing::Composing,
+    aside: laps::Aside,
     /// Frames run so far; 0 while `[Constants]` runs.
     frames: u32,
     rested: Vec<Vec<Option<Sym>>>,

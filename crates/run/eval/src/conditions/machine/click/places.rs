@@ -29,7 +29,7 @@ impl Machine<'_> {
         loop {
             let (rest, had) = (self.values.clone(), self.state().placed.len());
             self.state().cuts = Default::default();
-            self.state().forms.clear();
+            self.aside.forms.clear();
             self.frame(sections);
             let hovered = self.values.clone();
             self.state().hover = false;
@@ -45,7 +45,7 @@ impl Machine<'_> {
                 }
             }
             self.state().hover = true;
-            self.values = rest.into();
+            self.values.clone_from(&rest);
             self.journal.clear();
             let new = self.state().placed[had..].to_vec();
             if new.is_empty() {
@@ -78,6 +78,7 @@ impl Machine<'_> {
             return false;
         }
         let places = click.places.clone();
+        self.values.untrace();
         for axis in 0..2 {
             let cell = self.memo.name(NAMES[axis].to_string());
             self.fallback.push(input(cell));
@@ -88,6 +89,7 @@ impl Machine<'_> {
             self.resting.push(false);
         }
         self.state().ready = true;
+        self.state().laps = None;
         true
     }
 
@@ -148,8 +150,8 @@ impl Machine<'_> {
             Some((form, rests))
         });
         match form {
-            Some(form) => _ = self.state().forms.insert(cell, form),
-            None => _ = self.state().forms.remove(&cell),
+            Some(form) => _ = self.aside.forms.insert(cell, form),
+            None => _ = self.aside.forms.remove(&cell),
         }
     }
 
@@ -207,7 +209,7 @@ impl Machine<'_> {
                 if click.turned.iter().any(|(turned, _)| *turned == cell) {
                     needs.1.push(cell);
                 }
-                if let Some((form, rests)) = click.forms.get(&cell) {
+                if let Some((form, rests)) = self.aside.forms.get(&cell) {
                     needs.0.extend(rests);
                     return vec![*form];
                 }

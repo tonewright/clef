@@ -1,0 +1,22 @@
+[package]
+name = "xxmi-composing"
+version.workspace = true
+edition.workspace = true
+description = "What each pass of a mod's own that composes textures last drew, over the frames of a run"
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The passes, and the inis they lie in.
+xxmi-program = { workspace = true }
+# What a draw's slots hold.
+xxmi-bound = { workspace = true }
+# The algebra they are in.
+xxmi-logic = { workspace = true }
+# Which binding is a register a pass reads.
+xxmi-syntax = { workspace = true }
+# The hash a draw is looked up by.
+fx-hash.workspace = true
+
+[lints]
+workspace = true

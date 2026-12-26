@@ -33,6 +33,16 @@ impl<T: Clone> Cells<T> {
         self.traced = Some(Traced { seen: vec![Cell::new(false); self.held.len()], first: RefCell::default() });
     }
 
+    /// Notes them no longer.
+    pub fn untrace(&mut self) {
+        self.traced = None;
+    }
+
+    /// What each cell touched since the last told of holds now.
+    pub fn so_far(&self) -> Vec<(usize, Option<T>)> {
+        self.traced.iter().flat_map(|traced| traced.first.borrow().iter().map(|&(at, _)| (at, self.held[at].clone())).collect::<Vec<_>>()).collect()
+    }
+
     /// Each cell touched since the last told of, and what it held then.
     pub fn touched(&mut self) -> Vec<(usize, Option<T>)> {
         let Some(traced) = &self.traced else { return Vec::new() };

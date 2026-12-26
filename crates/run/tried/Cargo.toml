@@ -2,7 +2,7 @@
 name = "xxmi-tried"
 version.workspace = true
 edition.workspace = true
-description = "Which shader each part of a mesh is drawn by, where an ini tells the game's shaders apart"
+description = "The runs of an ini, one for each shader it tells apart, side by side, and which shader each part of a mesh is drawn by"
 license.workspace = true
 publish.workspace = true
 

@@ -1,5 +1,5 @@
 name: Fetch Lexicon, Metronome, Tacet and Tessitura
-description: Fetch the pinned private crates of the sister projects for Cargo.
+description: Fetch pinned Cargo dependencies using app access for Metronome and Tessitura.
 inputs:
   client-id:
     required: true
@@ -17,9 +17,7 @@ runs:
         private-key: ${{ inputs.private-key }}
         owner: tonewright
         repositories: |
-          lexicon
           metronome
-          tacet
           tessitura
         permission-contents: read
     - shell: bash
@@ -30,9 +28,7 @@ runs:
         header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$SISTERS_TOKEN" | base64 | tr -d '\n')"
         echo "::add-mask::$header"
         unset SISTERS_TOKEN
-        export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=4
-        export GIT_CONFIG_KEY_0=http.https://github.com/tonewright/tessitura.extraheader GIT_CONFIG_VALUE_0="$header"
-        export GIT_CONFIG_KEY_1=http.https://github.com/tonewright/tacet.extraheader GIT_CONFIG_VALUE_1="$header"
-        export GIT_CONFIG_KEY_2=http.https://github.com/tonewright/metronome.extraheader GIT_CONFIG_VALUE_2="$header"
-        export GIT_CONFIG_KEY_3=http.https://github.com/tonewright/lexicon.extraheader GIT_CONFIG_VALUE_3="$header"
+        export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=2
+        export GIT_CONFIG_KEY_0=http.https://github.com/tonewright/metronome.extraheader GIT_CONFIG_VALUE_0="$header"
+        export GIT_CONFIG_KEY_1=http.https://github.com/tonewright/tessitura.extraheader GIT_CONFIG_VALUE_1="$header"
         cargo fetch --locked

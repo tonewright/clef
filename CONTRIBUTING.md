@@ -35,10 +35,10 @@ Conditions and diagrams are [Tacet](https://github.com/tonewright/tacet)'s, pinn
 change there is tried here first through a `[patch]`, as its CONTRIBUTING says, then committed there and its commit
 pinned here for both of its crates. A project that meets Clef in one build pins the same one.
 
-CI reads them through the Tonewright Dependencies GitHub App: the app needs read access to each, and this repository the
-Actions variable `DEPENDENCIES_APP_CLIENT_ID` and the secret `DEPENDENCIES_APP_PRIVATE_KEY`.
-[The step](.github/actions/sisters/action.yml) asks for a token that reads Lexicon, Metronome,
-Tacet and Tessitura, and gives it to Git for that step only.
+Lexicon and Tacet are public. CI uses the Tonewright Dependencies GitHub App to read
+Metronome and Tessitura. Configure the Actions variable `DEPENDENCIES_APP_CLIENT_ID` and
+the secret `DEPENDENCIES_APP_PRIVATE_KEY`. The [fetch step](.github/actions/sisters/action.yml)
+limits app access to those two private repositories.
 
 ## Commits
 

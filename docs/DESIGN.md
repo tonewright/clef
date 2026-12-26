@@ -110,20 +110,26 @@ Built:
   what it asks. The ini is then run under the shaders its parts are drawn by, which is the answer. Run whole for each
   shader, the heaviest mod known, of twelve, took over three times the work: three times as long on one hand, twice on
   four and as long on sixteen, which ran the shaders side by side.
+- **What one ask worked out the next one finds.** The game's draw passes are asked of an open mod one by one, and most of
+  what their runs come to is the same: a condition joined, a value compared, a path split by what its slots hold. Each
+  such answer is of the diagrams it is worked out from alone, and of the values an input can hold where one is worked
+  with, so a run that is over leaves its answers to every run over the same names begun after it, any number of which read
+  them at once. What the game replied is part of none, so passes that hear other replies share them too. Runs side by
+  side share their joins as they are made.
 - **A section entered as in a frame before is not run again.** A run goes round its frames until it rests, and a menu is
   read by a frame a key it presses; what a section touched is noted as it runs, and one that enters it holding the same
   takes what it left, at a statement's cost of the work a run may do. Every page of a menu starts from the one run that came to rest.
 
 To come:
 
-- **One read for every pipeline.** An ask about the outline or a shadow reads the inis again under its own shader. It is
-  for the few: two in three mods are asked about no pipeline but the colour pass.
+- **One read for every pipeline.** An ask about the outline or a shadow finds what the asks before it worked out, but
+  still runs the inis under its own replies, and lists their draws again even where it runs them to the same conditions.
 - **What opening read is kept.** Each ask parses and links its inis again and builds their programs, though from one
   pipeline to the next only the replies differ. The open mod keeps them, and such an ask starts at the replies.
-- **One table of nodes a mod.** Every diagram of an open mod shares one table, a node made once, its operations
-  remembered in it. Equality is a number compared, and what one draw worked out the next one finds. This is how decision
-  diagram libraries are built. Today each diagram owns its nodes and an operation is forgotten as it ends. The table is
-  [Tacet](https://github.com/tonewright/tacet)'s to grow, where a cover is worked out in one already.
+- **One table of nodes a mod.** Every diagram of an open mod shares one table, a node made once, and equality is a
+  number compared. This is how decision diagram libraries are built. Today each diagram owns its nodes, and only whole
+  operations are remembered. The table is [Tacet](https://github.com/tonewright/tacet)'s to grow, where a cover is worked
+  out in one already.
 - **A trial runs what its choice reaches.** A trial of a menu choice at rest is skipped where the first run says it
   writes less: a key writes a value only while the choice is not where every line sets it, or only steps the choice.
   Any other starts from what the first run settled on, and runs every line again.

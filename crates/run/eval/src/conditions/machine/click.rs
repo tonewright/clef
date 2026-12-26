@@ -129,6 +129,7 @@ impl<'a> Machine<'a> {
             self.held[cell] = true;
             self.values[cell] = None;
         }
+        self.memo.holding(&self.domains);
     }
 
     fn clicks(mut self, tables: &'a [Clicks], (home, page): (usize, &Page), sections: &[(usize, bool)], window: [Option<f64>; 2]) -> Option<Found> {

@@ -129,7 +129,7 @@ fn one_of_several_numbers_answers_what_they_all_answer_alike_and_is_unknown_to_t
 #[test]
 fn a_join_is_taken_from_a_run_beside_only_where_the_input_it_tests_has_the_same_name() {
     let joins = Joins::default();
-    let beside = |name: &str| Memo::new(vec![name.into()]).beside(&joins);
+    let beside = |name: &str| Memo::new(vec![name.into()]).beside(&joins, &[None]);
     let tested = |memo: &Memo, slot| memo.select(&input(slot), &num(1.0), &num(2.0)).support().join(" ");
     let (mut a, mut again, b) = (beside("a"), beside("a"), beside("b"));
     assert_eq!([&a, &again, &b].map(|memo| tested(memo, 0)), ["a", "a", "b"]);
@@ -138,4 +138,31 @@ fn a_join_is_taken_from_a_run_beside_only_where_the_input_it_tests_has_the_same_
     let join = (input(0), num(1.0), num(2.0), true);
     let shared = [joins.over(&["a".into()]), joins.over(&["a".into()])];
     assert_eq!([shared[0].joined(&join, || num(3.0)), shared[1].joined(&join, || unreachable!("worked out again"))], [num(3.0), num(3.0)]);
+}
+
+#[test]
+fn a_run_takes_what_those_over_before_it_worked_out_but_for_an_input_that_held_other_values() {
+    let joins = Joins::default();
+    let nodes = vec![Node::Var(0), Node::Num(1.0), Node::Binary(Op::Add, Expr(0), Expr(1))];
+    let begun = |values: &[f64]| Memo::new(vec!["a".into()]).beside(&joins, &[Some(values.into())]);
+    let raised = |memo: &Memo, values: &[f64]| {
+        let asked = std::cell::Cell::new(0);
+        let domain = |_| {
+            asked.set(asked.get() + 1);
+            Some(values)
+        };
+        let raised = eval(&nodes, Expr(2), &|_| input(0), &[], &domain, memo);
+        (raised.at(|_| values[0] as i32) == num(values[0] + 1.0).constant().unwrap(), asked.get())
+    };
+    let (first, early) = (begun(&[1.0, 2.0]), begun(&[1.0, 2.0]));
+    assert_eq!(raised(&first, &[1.0, 2.0]), (true, 1));
+    drop(first);
+    let (mut one, two, other) = (begun(&[1.0, 2.0]), begun(&[1.0, 2.0]), begun(&[5.0, 6.0]));
+    assert_eq!([raised(&one, &[1.0, 2.0]), raised(&two, &[1.0, 2.0])], [(true, 0); 2]);
+    assert_eq!([raised(&early, &[1.0, 2.0]), raised(&other, &[5.0, 6.0])], [(true, 1); 2]);
+    drop(other);
+    one.name("b".into());
+    assert_eq!(raised(&one, &[1.0, 2.0]), (true, 0));
+    one.holding(&[Some([7.0, 8.0].into()), None]);
+    assert_eq!(raised(&one, &[7.0, 8.0]), (true, 1));
 }

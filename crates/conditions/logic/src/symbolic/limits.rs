@@ -3,6 +3,7 @@
 
 //! Where a run gives a value or a condition up, and says that it did.
 
+use super::table::WRITTEN;
 use super::{lost, Memo, Sym};
 use crate::{give_up, limited, Diagram, STEPS};
 
@@ -29,11 +30,11 @@ impl Memo {
     pub(crate) fn narrowed(&self, above: &Diagram<bool>, region: impl FnOnce() -> Diagram<bool>) -> Diagram<bool> {
         let joined = || {
             let made = self.and(above, &region());
-            if !self.written.borrow().contains(&made) {
+            if self.table.had(WRITTEN, &made).is_none() {
                 if !made.cubes_within(CLAUSES) && limited(STEPS / 16, || made.covered_within(CLAUSES)) != Some(true) {
                     give_up();
                 }
-                self.written.borrow_mut().insert(made.clone());
+                self.table.keep(WRITTEN, made.clone(), ());
             }
             made
         };

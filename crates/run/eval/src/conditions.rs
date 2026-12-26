@@ -53,7 +53,7 @@ use fx_hash::{FxMap, FxSet};
 use crate::{Index, Program};
 use super::symbolic::{Joins, Leaf, Sym};
 use super::{Host, Importer};
-use xxmi_logic::{Condition, Rows};
+use xxmi_logic::{Condition, Rows, Splits};
 use xxmi_syntax::{Register, Stage};
 
 const HOME: u32 = u32::MAX;
@@ -91,7 +91,7 @@ pub struct Conditions {
     beyond: Vec<String>,
     pictures: Vec<xxmi_program::PictureFilter>,
     swaps: xxmi_swapped::Swaps,
-    expanded: ways::Expanded,
+    splits: Splits,
     savers: FxMap<usize, Saver>,
     passes_wrote: Wrote,
     given_up: Vec<String>,

@@ -6,11 +6,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use fx_hash::FxMap;
+use fx_hash::{FxMap, FxSet};
 use xxmi_logic::Rows;
 use xxmi_syntax::{Register, Stage};
 
-use super::super::symbolic::Leaf;
+use super::super::symbolic::{Leaf, Sym};
 use super::{Binding, Conditions, Param, Run, EARLIER, HOME, STATE, When};
 
 /// A pass of the mod's own a list of another ini ran for a section's entry: that ini, the pass's section in it, and what
@@ -134,10 +134,14 @@ impl Conditions {
         let read_at = |slot: u32| matches!(register(slot), Some(Register::Constants(_) | Register::Vertex | Register::Texture(Stage::Pixel)));
         let known = |slot: u32, by: usize| register(slot) == Some(Register::Vertex) && self.passes.known.contains_key(&by);
         let mut read: BTreeMap<usize, When> = BTreeMap::new();
+        let mut met: FxSet<(&When, &Sym, bool)> = FxSet::default();
         let shots = draws.iter().filter_map(|&(entry, line)| self.shots.get(&(entry? * self.index.statements + self.id(line)?, HOME, HOME)));
         for (path, bound) in shots.flatten() {
             let wrote = |slot: u32, leaf: &Leaf| matches!(self.swaps.otherwise(*leaf), Leaf::Num(n) if super::writer(n).is_some_and(|by| !known(slot, by)));
             for (slot, value) in bound.iter().filter(|(slot, value)| read_at(*slot) && value.leaves().any(|leaf| wrote(*slot, leaf))) {
+                if !met.insert((path, value, register(*slot) == Some(Register::Vertex))) {
+                    continue;
+                }
                 for (leaf, when) in path.apply(value, |on, leaf| on.then_some(*leaf)).regions() {
                     let Some(Leaf::Num(n)) = leaf.map(|leaf| self.swaps.otherwise(leaf)) else { continue };
                     if let Some(by) = super::writer(n).filter(|&by| !known(*slot, by)) {

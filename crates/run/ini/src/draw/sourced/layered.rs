@@ -73,5 +73,5 @@ fn by_way<'a>(runs: &[Run<'a>], sheets: &[Option<u32>], (agreed, mirrors): Taken
     let sheet = |slot: u32| sheets.get(slot as usize).is_some_and(Option::is_some) && !taken(slot);
     let held = |run: &Run<'a>| run.bound.iter().filter(|(slot, held)| sheet(*slot) && *held != Binding::Game).filter_map(|(slot, held)| Some((conditions.named(*slot)?.to_string(), *held))).collect();
     let ways: Vec<xxmi_shaded::Way<Binding<'a>>> = runs.iter().map(|run| (run.when.clone().into_owned(), held(run))).collect();
-    xxmi_shaded::by_way(&ways)
+    xxmi_shaded::by_way(&ways, &|ways| conditions.any_of(ways))
 }

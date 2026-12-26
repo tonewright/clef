@@ -8,7 +8,6 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use xxmi_blend::{Blend, Factors, Target};
 use xxmi_eval::{Conditions, Host, Run};
-use xxmi_logic::Union;
 use xxmi_logic::{Condition, Rows};
 use xxmi_syntax::Stage;
 
@@ -53,7 +52,7 @@ pub(super) fn whole(runs: &[Run], (conditions, host): (&Conditions, &dyn Host), 
             left.insert(lane.clone(), Left::Unset);
         }
     }
-    let any = |at: &mut dyn Iterator<Item = &Condition>| Condition::of(&at.map(Condition::meaning).collect::<Union>().whole());
+    let any = |at: &mut dyn Iterator<Item = &Condition>| conditions.any_of(&at.map(Condition::meaning).collect::<Vec<_>>());
     let when = any(&mut ways.iter());
     let mut built: HashMap<Vec<usize>, Condition> = HashMap::new();
     let mut holds = |at: &[usize]| match at.len() == ways.len() {

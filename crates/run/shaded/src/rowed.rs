@@ -7,7 +7,6 @@ use serde::{Deserialize, Serialize};
 
 use std::collections::BTreeMap;
 
-use xxmi_logic::Union;
 use xxmi_logic::{Condition, Diagram, Rows};
 
 /// Why a register or a parameter the ini sets is left out of a render's statement.
@@ -35,8 +34,9 @@ pub enum Left {
 pub type Way<T> = (Diagram<bool>, Vec<(String, T)>);
 
 /// Each key's values `ways` give, each way with where it runs, as rows: a value holds where a way giving it runs, at
-/// every state where every way gives it; `None` for a key whose values would meet at one state.
-pub fn by_way<T: Clone + PartialEq>(ways: &[Way<T>]) -> Vec<(String, Option<Rows<T>>)> {
+/// every state where every way gives it; `None` for a key whose values would meet at one state. `any_of` says where any of
+/// several diagrams holds.
+pub fn by_way<T: Clone + PartialEq>(ways: &[Way<T>], any_of: &dyn Fn(&[&Diagram<bool>]) -> Condition) -> Vec<(String, Option<Rows<T>>)> {
     let (mut grouping, mut left) = (Grouped::new(), BTreeMap::new());
     for (at, (when, held)) in ways.iter().enumerate() {
         grouped(&mut grouping, &mut left, (at, when), held.iter().map(|(key, value)| (key, value, None)), |_| None);
@@ -44,7 +44,7 @@ pub fn by_way<T: Clone + PartialEq>(ways: &[Way<T>]) -> Vec<(String, Option<Rows
     let mut met: BTreeMap<Vec<usize>, Condition> = BTreeMap::new();
     let mut holds = |at: &[usize]| match at.len() == ways.len() {
         true => Condition::always(),
-        false => met.entry(at.to_vec()).or_insert_with(|| Condition::of(&at.iter().map(|&way| &ways[way].0).collect::<Union>().whole())).clone(),
+        false => met.entry(at.to_vec()).or_insert_with(|| any_of(&at.iter().map(|&way| &ways[way].0).collect::<Vec<_>>())).clone(),
     };
     let rows = rowed(grouping, &mut left, &mut holds).into_iter().map(|(key, rows)| (key, Some(rows)));
     let mut out: Vec<(String, Option<Rows<T>>)> = rows.chain(left.into_keys().map(|key| (key, None))).collect();

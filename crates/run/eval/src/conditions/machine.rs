@@ -144,7 +144,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
     let scratch = named.iter().enumerate().map(|(cell, name)| inputs.scratch.contains(name) && !held[cell] && !resting[cell] && !copies[cell]).collect();
     let memo = Memo::new(named).reaching(inputs.reach());
     let memo = match joins {
-        Some(joins) => memo.beside(joins),
+        Some(joins) => memo.beside(joins, &domains),
         None => memo,
     };
     let mut machine = Machine {
@@ -324,7 +324,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
         beyond,
         pictures: program.picture_filters().to_vec(),
         swaps,
-        expanded: Default::default(),
+        splits: joins.map(Joins::splits).cloned().unwrap_or_default(),
         given_up,
         stood,
         savers: machine.savers.iter().enumerate().filter_map(|(cell, saver)| Some((cell, (*saver)?))).collect(),

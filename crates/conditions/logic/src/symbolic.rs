@@ -4,11 +4,9 @@
 //! A value as a function of a program's inputs: a diagram whose leaves are what it comes to -- a
 //! number, unknown, or an input as itself -- over the inputs' names.
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
-
-use fx_hash::{FxMap, FxSet};
 
 use super::expr::{apply, unary, Expr, Node, Op, Unary, Value};
 use crate::{limited, Compare, Diagram, Reach, STEPS};
@@ -16,8 +14,11 @@ use crate::{limited, Compare, Diagram, Reach, STEPS};
 mod either;
 mod joins;
 mod limits;
+mod table;
 pub use either::widened;
 pub use joins::Joins;
+use joins::Join;
+use table::{Table, AND, COMPARED, NUMBER, OR, PAIRED, PICKED, REGION, SELECTED};
 pub use xxmi_expr::Side;
 
 /// What a value comes to at one state.
@@ -184,59 +185,56 @@ pub fn decided(value: &Sym) -> Option<bool> {
     leaves.all(|t| t == Some(first)).then_some(first)
 }
 
-type Joined = FxMap<(Diagram<bool>, Diagram<bool>), Diagram<bool>>;
-
 /// The names a run's inputs are tested by, the states they reach, and what it has already worked out: a frame at rest
 /// repeats the last one, so the frames after the first find their answers here.
 pub struct Memo {
     names: Vec<String>,
     reach: Reach,
-    numbers: RefCell<FxMap<u64, Sym>>,
-    anded: RefCell<Joined>,
-    ored: RefCell<Joined>,
-    compared: RefCell<FxMap<(Compare, u32, i32), Diagram<bool>>>,
-    picked: RefCell<FxMap<(Compare, u32, i32), Sym>>,
-    paired: RefCell<FxMap<(Op, Sym, Sym), Option<Sym>>>,
+    table: Table,
+    holding: usize,
     past: Cell<bool>,
-    joined: RefCell<FxMap<joins::Join, Option<Sym>>>,
-    regions: RefCell<FxMap<(Sym, bool), Diagram<bool>>>,
-    written: RefCell<FxSet<Diagram<bool>>>,
     beside: Option<Arc<joins::Made>>,
+    named: bool,
+}
+
+impl Drop for Memo {
+    fn drop(&mut self) {
+        self.file();
+    }
 }
 
 impl Memo {
     /// The names of its inputs, by slot.
-    pub fn into_names(self) -> Vec<String> {
-        self.names
+    pub fn into_names(mut self) -> Vec<String> {
+        std::mem::take(&mut self.names)
     }
 
     /// A run over inputs named `names`, by slot.
     pub fn new(names: Vec<String>) -> Self {
-        Self {
-            names,
-            reach: Reach::default(),
-            numbers: RefCell::default(),
-            anded: RefCell::default(),
-            ored: RefCell::default(),
-            compared: RefCell::default(),
-            picked: RefCell::default(),
-            paired: RefCell::default(),
-            past: Cell::default(),
-            joined: RefCell::default(),
-            regions: RefCell::default(),
-            written: RefCell::default(),
-            beside: None,
-        }
+        Self { names, reach: Reach::default(), table: Table::default(), holding: 0, past: Cell::default(), beside: None, named: false }
     }
 
     /// This run with its inputs held to the states `reach` holds them to, every other free.
-    pub fn reaching(self, reach: Reach) -> Self {
-        Self { reach, ..self }
+    pub fn reaching(mut self, reach: Reach) -> Self {
+        self.reach = reach;
+        self
     }
 
-    /// This run beside others over inputs of the same names: a join one of them worked out is not worked out again.
-    pub fn beside(self, joins: &Joins) -> Self {
-        Self { beside: Some(joins.over(&self.names)), ..self }
+    /// This run beside others over inputs of the same names, its own holding the values `domains` lists by slot: a join
+    /// one of them worked out is not worked out again, nor is anything a run now over did.
+    pub fn beside(mut self, joins: &Joins, domains: &[Option<Box<[f64]>>]) -> Self {
+        let made = joins.over(&self.names);
+        (self.table, self.holding) = (Table::over(made.before()), made.holding(domains));
+        self.beside = Some(made);
+        self
+    }
+
+    /// This run where its inputs hold the values `domains` lists from here.
+    pub fn holding(&mut self, domains: &[Option<Box<[f64]>>]) {
+        self.holding = match &self.beside {
+            Some(beside) => beside.holding(domains),
+            None => self.holding + 1,
+        };
     }
 
     /// The one arm of a fork on `condition` under `when` that the states reached take: `true` the taken, `false` the
@@ -258,9 +256,24 @@ impl Memo {
         }
     }
 
+    // Under a name of its own a run's slots are no longer those of the runs beside it.
+    fn shared(&self) -> Option<&Arc<joins::Made>> {
+        self.beside.as_ref().filter(|_| !self.named)
+    }
+
+    fn file(&mut self) {
+        if let Some(beside) = self.shared().cloned() {
+            beside.over(std::mem::take(&mut self.table).into_own());
+        }
+    }
+
     /// One more input, named: its slot.
     pub fn name(&mut self, name: String) -> u32 {
-        self.beside = None;
+        self.file();
+        if let Some(beside) = self.shared() {
+            self.table = Table::over(beside.before());
+        }
+        self.named = true;
         self.names.push(name);
         self.names.len() as u32 - 1
     }
@@ -273,7 +286,7 @@ impl Memo {
     /// One number whatever the inputs are, made once a run.
     pub fn num(&self, n: f64) -> Sym {
         // A whole number's bits lie at the top, which the hash leaves in a few buckets under one tag.
-        self.numbers.borrow_mut().entry(n.to_bits().swap_bytes()).or_insert_with(|| num(n)).clone()
+        self.table.or(NUMBER, n.to_bits().swap_bytes(), || num(n))
     }
 
     /// Where both hold, looked up where the same two were joined before.
@@ -281,7 +294,7 @@ impl Memo {
         if a.constant().is_some() || b.constant().is_some() || a == b {
             return a.and(b);
         }
-        self.anded.borrow_mut().entry((a.clone(), b.clone())).or_insert_with(|| a.and(b)).clone()
+        self.table.or(AND, (a.clone(), b.clone()), || a.and(b))
     }
 
     /// Where either holds, looked up where the same two were joined before.
@@ -289,11 +302,11 @@ impl Memo {
         if a.constant().is_some() || b.constant().is_some() || a == b {
             return a.or(b);
         }
-        self.ored.borrow_mut().entry((a.clone(), b.clone())).or_insert_with(|| a.or(b)).clone()
+        self.table.or(OR, (a.clone(), b.clone()), || a.or(b))
     }
 
     fn compared(&self, slot: u32, compare: Compare, value: i32) -> Diagram<bool> {
-        self.compared.borrow_mut().entry((compare, slot, value)).or_insert_with(|| Diagram::compare(&self.names[slot as usize], compare, value)).clone()
+        self.table.or(COMPARED, (compare, slot, value), || Diagram::compare(&self.names[slot as usize], compare, value))
     }
 
     /// `taken` where `condition` is true, `passed` where it is false, and where it is unknown, what the two agree on
@@ -322,8 +335,8 @@ impl Memo {
             _ => {}
         }
         let key = (condition.clone(), taken.clone(), passed.clone(), sets);
-        if let Some(had) = self.joined.borrow().get(&key) {
-            return self.or_lost(had.clone());
+        if let Some(had) = self.table.had(SELECTED, &key) {
+            return self.or_lost(had);
         }
         let work = || condition.bind(|leaf| match &leaf.modelled() {
             Leaf::Num(n) if *n != 0.0 => taken.clone(),
@@ -332,11 +345,11 @@ impl Memo {
             &mark @ (Leaf::Lost | Leaf::Sighted(_)) => agreed(mark),
             Leaf::Input(slot) => self.compared(*slot, Compare::Ne, 0).select(taken, passed),
         });
-        let made = limited(STEPS, || match &self.beside {
+        let made = limited(STEPS, || match self.shared() {
             Some(beside) => beside.joined(&key, work),
             None => work(),
         });
-        self.joined.borrow_mut().insert(key, made.clone());
+        self.table.keep(SELECTED, key, made.clone());
         self.or_lost(made)
     }
 
@@ -353,21 +366,11 @@ impl Memo {
         if let Some(leaf) = value.constant() {
             return of(leaf);
         }
-        let key = (value.clone(), taken);
-        if let Some(had) = self.regions.borrow().get(&key) {
-            return had.clone();
-        }
-        let made = value.bind(of);
-        self.regions.borrow_mut().insert(key, made.clone());
-        made
+        self.table.or(REGION, (value.clone(), taken), || value.bind(of))
     }
 
     fn picked(&self, compare: Compare, slot: u32, value: i32) -> Sym {
-        self.picked
-            .borrow_mut()
-            .entry((compare, slot, value))
-            .or_insert_with(|| self.compared(slot, compare, value).map(|held| Leaf::Num(if *held { 1.0 } else { 0.0 })))
-            .clone()
+        self.table.or(PICKED, (compare, slot, value), || self.compared(slot, compare, value).map(|held| Leaf::Num(if *held { 1.0 } else { 0.0 })))
     }
 }
 
@@ -480,13 +483,12 @@ fn pairwise(left: &Sym, right: &Sym, op: Op, domain: Domain, memo: &Memo) -> Sym
         }
         _ => {}
     }
-    let key = (op, left.clone(), right.clone());
-    let had = memo.paired.borrow().get(&key).cloned();
-    let made = had.unwrap_or_else(|| {
+    // Of the values an input can hold only where one is worked with, so only then apart by them.
+    let input = |side: &Sym| side.leaves().any(|leaf| matches!(leaf, Leaf::Input(_)));
+    let holding = if input(left) || input(right) { memo.holding + 1 } else { 0 };
+    let made = memo.table.or(PAIRED, (holding, op, left.clone(), right.clone()), || {
         let made = limited(STEPS, || left.apply(right, |a, b| (*a, *b)).bind(|(a, b)| combine(op, *a, *b, domain, memo)));
-        let kept = made.filter(|made| made.size() <= Sym::BUDGET);
-        memo.paired.borrow_mut().insert(key, kept.clone());
-        kept
+        made.filter(|made| made.size() <= Sym::BUDGET)
     });
     memo.or_lost(made)
 }

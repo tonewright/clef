@@ -111,8 +111,7 @@ impl<'w> Elsewhere<'w> {
     }
 
     pub(super) fn declared(&self, name: &str, namespace: Option<&str>) -> Option<&super::Buffer> {
-        let own = |held: &&String| xxmi_syntax::namespace::own_resource(namespace, held).as_deref() == Some(name);
-        self.buffers.get(name).or_else(|| self.buffers.keys().find(own).and_then(|held| self.buffers.get(held))).map(|(_, buffer)| buffer)
+        self.buffers.get(name).or_else(|| self.buffers.get(&xxmi_eval::across(namespace, name))).map(|(_, buffer)| buffer)
     }
 
     pub(super) fn moved_here(&self, at: usize, here: usize, file: &str) -> String {

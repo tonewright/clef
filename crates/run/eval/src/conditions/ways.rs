@@ -4,10 +4,9 @@
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::hash::BuildHasher;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use fx_hash::{FxBuild, FxMap};
-use xxmi_logic::{Condition, Diagram, Rows};
+use xxmi_logic::{Condition, Rows};
 
 use super::super::symbolic::{Leaf, Sym};
 use super::{Binding, Conditions, Param, Run, Shot, When, HOME, PARAMS, SHADED};
@@ -28,19 +27,6 @@ impl Run<'_> {
 /// The whole number a variable's value is, where it is one a count or an index can be.
 pub fn whole(n: Option<f64>) -> Option<u32> {
     n.filter(|n| *n >= 0.0 && n.fract() == 0.0 && *n < f64::from(u32::MAX)).map(|n| n as u32)
-}
-
-type Cased = (When, Vec<(u32, Sym)>);
-
-type Cases = Arc<(Vec<Diagram<bool>>, Vec<Vec<Leaf>>)>;
-
-#[derive(Debug, Default, Clone)]
-pub(super) struct Expanded(Arc<Mutex<FxMap<Cased, Cases>>>);
-
-impl Expanded {
-    fn held(&self) -> MutexGuard<'_, FxMap<Cased, Cases>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
 }
 
 pub(super) struct Distinct(FxMap<u64, Vec<usize>>);
@@ -81,13 +67,18 @@ impl Conditions {
         Some(self.within_beside(entry, run, (HOME as usize, id)).unwrap_or_else(Condition::never))
     }
 
-    pub(super) fn ways<'a>(&'a self, shots: &'a [Shot], out: &mut Vec<Run<'a>>) {
+    pub(super) fn ways<'a>(&'a self, shots: impl IntoIterator<Item = &'a Shot>, out: &mut Vec<Run<'a>>) {
         let mut distinct = Distinct::of(out);
         for (path, bound) in shots {
             let plain = self.plain(path, bound);
             let expanded = if plain.is_none() { self.expand(path, bound) } else { Vec::new() };
             plain.into_iter().chain(expanded).for_each(|run| distinct.push(out, run));
         }
+    }
+
+    /// Where any of `ways` holds.
+    pub fn any_of(&self, ways: &[&When]) -> Condition {
+        self.splits.any_of(ways)
     }
 
     // Read a slot at a time: the ways are the product of what the slots hold apart, which doubles with each slot a
@@ -119,24 +110,11 @@ impl Conditions {
     }
 
     pub(super) fn expand<'a>(&'a self, path: &When, bound: &[(u32, Sym)]) -> Vec<Run<'a>> {
-        let key = (path.clone(), bound.iter().filter(|(slot, _)| cased(*slot)).cloned().collect::<Vec<_>>());
-        let had = self.expanded.held().get(&key).cloned();
-        let cases = match had {
-            Some(made) => made,
-            None => {
-                let parts: Vec<&Sym> = key.1.iter().map(|(_, value)| value).collect();
-                let (which, tuples) = path.cases(&parts);
-                let mut whens = vec![Diagram::never(); tuples.len()];
-                which.regions().into_iter().for_each(|(way, when)| way.iter().for_each(|&id| whens[id as usize] = when.clone()));
-                let made = Arc::new((whens, tuples));
-                self.expanded.held().insert(key, Arc::clone(&made));
-                made
-            }
-        };
+        let cases = self.splits.split(path, bound.iter().filter(|(slot, _)| cased(*slot)).map(|(_, value)| value.clone()).collect());
         let (whens, tuples) = &*cases;
         let params = self.params_of(path, bound);
         let mut runs: Vec<Run<'a>> = whens.iter().zip(tuples).map(|(when, tuple)| self.run(Cow::Owned(when.clone()), params.clone(), bound, tuple)).collect();
-        runs.sort_by_key(|run| run.bound.iter().filter(|(_, held)| !matches!(held, Binding::Resource(_))).count());
+        runs.sort_by_cached_key(|run| run.bound.iter().filter(|(_, held)| !matches!(held, Binding::Resource(_))).count());
         runs
     }
 

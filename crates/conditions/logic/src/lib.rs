@@ -15,7 +15,9 @@ pub mod flags;
 pub mod forks;
 pub mod path;
 mod spent;
+mod splits;
 pub mod symbolic;
 
 pub use spent::{Spent, STATEMENTS};
+pub use splits::Splits;
 pub use tacet::{first_holding, first_holding_numbered, give_up, limited, Compare, Condition, Cube, Diagram, Reach, Rows, Term, Together, Union, Unions, Values};

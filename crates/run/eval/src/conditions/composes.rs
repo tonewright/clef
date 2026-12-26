@@ -28,7 +28,7 @@ impl Conditions {
         let of = |&draw: &usize| {
             let mut runs = Vec::new();
             let last = self.composes.last.iter().filter(|one| (one.program, one.draw) == (away, draw));
-            last.for_each(|one| self.ways(std::slice::from_ref(&one.shot), &mut runs));
+            self.ways(last.map(|one| &one.shot), &mut runs);
             (draw, runs)
         };
         draws.iter().map(of).filter(|(_, runs)| !runs.is_empty()).collect()

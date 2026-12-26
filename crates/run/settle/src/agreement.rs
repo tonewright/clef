@@ -7,7 +7,7 @@ use xxmi_eval::{conditions, identity, Binding, Conditions, Framework, Host, Inde
 use xxmi_kinds::{inputs, kinds};
 use xxmi_syntax::{Register, Stage};
 
-use super::{settle_drawn, Bound};
+use super::{settle_drawn, Bound, Settled};
 
 fn ids(body: &[Stmt], draws: bool, out: &mut BTreeSet<usize>) {
     for stmt in body {
@@ -93,7 +93,8 @@ fn states(program: &Program, inputs: &Inputs, host: &dyn Host, at_most: usize) -
         .collect()
 }
 
-/// What a symbolic run of `source` under `framework` says each draw binds and a concrete run does not, at up to `at_most` states.
+/// What each draw of `source` under `framework` binds by one of a symbolic run and a concrete run and not by the other, at
+/// up to `at_most` states. Where either gave a value up the symbolic run may say more, never less.
 pub fn disagreements(framework: &Framework, source: &str, at_most: usize) -> Vec<String> {
     let program = Program::read(source);
     let inputs = inputs(&kinds(framework, &[&program]), &Scene::at_rest(framework));
@@ -116,52 +117,105 @@ pub fn disagreements(framework: &Framework, source: &str, at_most: usize) -> Vec
     let free = free(&program, &inputs, &host);
     let mut fractional: Vec<(&String, &Vec<f64>)> = inputs.values.iter().filter(|(_, values)| values.iter().any(|v| v.fract() != 0.0)).collect();
     fractional.sort_unstable_by_key(|(name, _)| *name);
+    let told = symbolic.given_up().is_empty() && index.atoms.iter().all(|atom| host.atom(atom).is_some()) && program.overrides().all(|(_, section)| host.drawn(&section.name, section.shows).is_some());
     for state in states(&program, &inputs, &host, at_most) {
-        let concrete = settle_drawn(&program, &host, &state);
-        let untold = || {
+        let plain = settle_drawn(&program, &host, &state);
+        let exact = told && plain.steady;
+        let played = |world: &dyn Host| {
             let bare: BTreeMap<String, f64> = state.iter().filter(|(name, _)| !free.contains(&name.as_str())).map(|(name, value)| (name.clone(), *value)).collect();
-            let mut all = vec![settle_drawn(&program, &host, &bare)];
+            let mut all = vec![settle_drawn(&program, world, &bare)];
             let mut each = vec![state.clone()];
             for (name, values) in &fractional {
                 each = each.iter().flat_map(|s| values.iter().map(|v| s.iter().map(|(n, x)| (n.clone(), if n == *name { *v } else { *x })).collect())).take(16).collect();
             }
-            all.extend(each.iter().map(|s| settle_drawn(&program, &host, s)));
+            all.extend(each.iter().map(|s| settle_drawn(&program, world, s)));
             all
         };
         let unpinned = std::cell::OnceCell::new();
         let at: BTreeMap<String, i64> = state.iter().map(|(name, value)| (name.to_ascii_lowercase(), *value as i64)).collect();
-        let possible = |when: &xxmi_logic::Diagram<bool>| {
-            when.paths().iter().any(|(steps, leaf)| **leaf && steps.iter().all(|(var, from, to)| at.get(*var).is_none_or(|v| from <= v && v < to)))
+        let holding = |when: &xxmi_logic::Diagram<bool>, untold: bool| {
+            when.paths().iter().any(|(steps, leaf)| **leaf && steps.iter().all(|(var, from, to)| at.get(*var).map_or(untold, |v| from <= v && v < to)))
         };
+        let worlds: Vec<(World, Settled)> = (0..WORLDS).map(|seed| World { host: &host, seed }).map(|world| (world, settle_drawn(&program, &world, &state))).collect();
+        let runs_of = |entry: &str, line: usize| -> Vec<Run> { symbolic.runs(symbolic.entry(entry), line).into_iter().filter(|run| holding(&run.when, true)).collect() };
         for (entry, own) in &entries {
-            if !own.iter().any(|&line| concrete.ran(entry, line)) {
-                continue;
-            }
             for &line in &lines {
-                let reread;
-                let mut ran = concrete.drawn(entry, line);
-                let runs: Vec<Run> = symbolic.runs(symbolic.entry(entry), line).into_iter().filter(|run| possible(&run.when)).collect();
+                let runs = runs_of(entry, line);
                 let held: Vec<_> = runs.iter().map(|run| at_state(&symbolic, run, &state, index)).collect();
-                let mut said = against(&ran, &held, index);
                 // A slot no table of its own holds reads every identity as unnamed.
-                if !said.is_empty() && !program.checks.is_empty() {
+                let unnamed = || {
                     let tabled: BTreeSet<String> = runs.iter().flat_map(|run| run.swaps.iter().map(|&(slot, _)| identity(&index.bindings[slot as usize]))).collect();
                     let read: BTreeMap<String, f64> = state.iter().map(|(name, &value)| (name.clone(), if xxmi_eval::is_identity(name) && !tabled.contains(name) { 0.0 } else { value })).collect();
-                    if read != state {
-                        reread = settle_drawn(&program, &host, &read);
-                        ran = reread.drawn(entry, line);
-                        said = against(&ran, &held, index);
+                    (!program.checks.is_empty() && read != state).then_some(read)
+                };
+                // Which of two sheets the game's own state leaves a slot, the symbolic run answers by the way that wrote it.
+                let open: BTreeSet<&str> = plain.drawn(entry, line).into_iter().flatten().filter(|(_, bound)| *bound == Bound::Unknown).map(|(slot, _)| slot).collect();
+                let mut check = |settled: &Settled, world: &dyn Host, exact: bool| {
+                    let mut ran = untold(settled.drawn(entry, line), &open);
+                    let mut said = against(&ran, &held, exact, index);
+                    let reread;
+                    if let Some(read) = (!said.is_empty()).then(unnamed).flatten() {
+                        reread = settle_drawn(&program, world, &read);
+                        ran = untold(reread.drawn(entry, line), &open);
+                        said = against(&ran, &held, exact, index);
+                    }
+                    if exact && !said.is_empty() {
+                        ran.extend(unpinned.get_or_init(|| played(world)).iter().flat_map(|s| s.drawn(entry, line)));
+                        said = against(&ran, &held, exact, index);
+                    }
+                    out.extend(said.into_iter().map(|said| format!("{entry} line {line} at {state:?}: {said}")));
+                };
+                if exact && own.iter().any(|&line| plain.ran(entry, line)) {
+                    check(&plain, &host, runs.iter().all(|run| holding(&run.when, false)));
+                }
+                for (world, settled) in &worlds {
+                    if settled.draws().contains(&(entry.to_ascii_lowercase().as_str(), line, true)) {
+                        check(settled, world, false);
                     }
                 }
-                if !said.is_empty() {
-                    ran.extend(unpinned.get_or_init(untold).iter().flat_map(|s| s.drawn(entry, line)));
-                    said = against(&ran, &held, index);
-                }
-                out.extend(said.into_iter().map(|said| format!("{entry} line {line} at {state:?}: {said}")));
             }
         }
     }
     out
+}
+
+type Ways<'a> = Vec<Vec<(&'a str, Bound)>>;
+
+fn untold<'a>(mut ways: Ways<'a>, open: &BTreeSet<&str>) -> Ways<'a> {
+    ways.iter_mut().flatten().filter(|(slot, _)| open.contains(slot)).for_each(|(_, bound)| *bound = Bound::Unknown);
+    ways
+}
+
+const WORLDS: u64 = 3;
+
+#[derive(Clone, Copy)]
+struct World<'h> {
+    host: &'h dyn Host,
+    seed: u64,
+}
+
+impl World<'_> {
+    fn told(&self, name: &str) -> u64 {
+        name.bytes().fold(self.seed + 1, |all, byte| (all ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)) >> 7
+    }
+}
+
+impl Host for World<'_> {
+    fn variable(&self, name: &str) -> Option<f64> {
+        self.host.variable(name)
+    }
+
+    fn atom(&self, name: &str) -> Option<f64> {
+        self.host.atom(name).or_else(|| Some((self.told(name) % 4) as f64))
+    }
+
+    fn drawn(&self, section: &str, shows: bool) -> Option<bool> {
+        self.host.drawn(section, shows).or_else(|| self.told(section).is_multiple_of(2).then_some(false))
+    }
+
+    fn raises_first(&self) -> bool {
+        self.host.raises_first()
+    }
 }
 
 fn at_state<'a>(symbolic: &'a Conditions, run: &Run<'a>, state: &BTreeMap<String, f64>, index: &Index) -> Vec<(u32, Binding<'a>)> {
@@ -173,7 +227,10 @@ fn at_state<'a>(symbolic: &'a Conditions, run: &Run<'a>, state: &BTreeMap<String
     run.bound.iter().map(|&(slot, bound)| (slot, held(slot, bound))).collect()
 }
 
-fn against(ran: &[Vec<(&str, Bound)>], held: &[Vec<(u32, Binding)>], index: &Index) -> Vec<String> {
+fn against(ran: &[Vec<(&str, Bound)>], held: &[Vec<(u32, Binding)>], exact: bool, index: &Index) -> Vec<String> {
+    if ran.is_empty() && !exact {
+        return Vec::new();
+    }
     if ran.is_empty() != held.is_empty() {
         return vec![format!("concretely {} ways, symbolically {}", ran.len(), held.len())];
     }
@@ -183,7 +240,7 @@ fn against(ran: &[Vec<(&str, Bound)>], held: &[Vec<(u32, Binding)>], index: &Ind
         for (slot, binding) in run {
             let Binding::Resource(name) = binding else { continue };
             let slot = index.bindings[*slot as usize].as_str();
-            if !drawn(slot) {
+            if !drawn(slot) || !exact {
                 continue;
             }
             let bound = |b: &Bound| *b == Bound::Unknown || matches!(b, Bound::Resource(r) if index.bindings[*r as usize] == *name);
@@ -203,5 +260,9 @@ fn against(ran: &[Vec<(&str, Bound)>], held: &[Vec<(u32, Binding)>], index: &Ind
     out
 }
 
+#[cfg(test)]
+mod beside_tests;
+#[cfg(test)]
+mod random_tests;
 #[cfg(test)]
 mod tests;

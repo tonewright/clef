@@ -69,10 +69,21 @@ pub fn shared_variable(program: &Program, slot: usize) -> Option<&str> {
     Some(program.index.names[slot].as_str()).filter(|name| name.starts_with('\\') || crate::is_parameter(name))
 }
 
-/// The number a namespaced variable starts at across a load set: what the first of its inis to declare it in
-/// `[Constants]` declares, as the loader keeps the first.
-pub fn declared<'a>(programs: impl IntoIterator<Item = &'a Program>, name: &str) -> Option<f64> {
-    programs.into_iter().filter(|_| name.starts_with('\\')).find_map(|program| program.declared(name))
+/// The number each namespaced variable starts at across a load set: what the `[Constants]` of the first of its inis to
+/// declare it leaves it at, as the loader keeps the first, or a later ini's that sets it and declares none.
+pub fn declared<'a>(programs: &[&'a Program]) -> FxMap<&'a str, f64> {
+    let mut out: FxMap<&str, f64> = FxMap::default();
+    for program in programs {
+        let left: FxMap<usize, f64> = program.constants().filter(|&(slot, _)| program.index.names[slot].starts_with('\\')).collect();
+        for (slot, number) in left {
+            let name = program.index.names[slot].as_str();
+            match program.globals[slot] {
+                true => _ = out.entry(name).or_insert(number),
+                false => _ = out.insert(name, number),
+            }
+        }
+    }
+    out
 }
 
 /// The name a binding goes by across the load set, by [`across`].

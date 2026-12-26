@@ -75,7 +75,7 @@ with, behind the one door below, and two things about them are wrong:
 | Held by | What it catches |
 | :--- | :--- |
 | Cases: inis, the replies given and the answer, as text | a rule that moved unseen |
-| The plain run at random states, against the answer at that state (`xxmi-settle`'s `agreement`) | a wrong answer in any state |
+| The plain run at random states, against the answer at that state (`xxmi-settle`'s `agreement`), over inis made at random, alone and three that run each other's lists | a wrong answer in any state |
 | The loader's own log of an ini | the dialect read otherwise than the loader reads it |
 | Kept answers against fresh ones, over real mods (`clef-digest --kept`) | a field not written, a question left out |
 | The bytes of one answer, pinned beside `READING` | a rule or a spelling changed with no bump |
@@ -119,7 +119,7 @@ To come:
 | 4 | Answers as data, no program leaving (built), the layers cut by it | the same answers |
 | 5 | The fast parts, one at a time | the same answers, each timed |
 | 6 | Kept answers (built) | the same answer back, and nothing run |
-| 7 | The limits (built), and inis made at random | no real mod reaches them |
+| 7 | The limits, and inis made at random (built) | no real mod reaches the limits; both runs agree on the inis |
 | 8 | Overtone over to Clef, its own evaluator deleted | every description the same |
 
 Steps 5 to 7 may change places. Overtone took step 8 over `xxmi-gathered` first, its own evaluator deleted, then asked
@@ -140,3 +140,9 @@ being answered by `Stated`, `Clicked` and `Pressed` instead is the rest of it.
 
 - **Hashing a texture's file, decoding its pixels, reading a vertex buffer.** A host does these and answers questions.
 - **Mods that are not XXMI inis.**
+- **What one ini's run cannot tell another.** Left open, so a draw may be said to be made in a state more than it is:
+  what `[Present]`'s `post` lines change, but where they take back what an override wrote. Not told, so a draw may be
+  missed: that another ini nulled a resource, what a variable held in the first frames alone, and what a second ini's
+  `[Constants]` set a variable to that a third writes while it runs the lists of the ini declaring it. The inis made at
+  random keep clear of those three.
+- **What the evaluator does not run**, a `[Preset*]` or a `store`, writes nothing.

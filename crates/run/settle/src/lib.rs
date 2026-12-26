@@ -158,6 +158,11 @@ impl Settled {
         self.at(entry, line).is_some_and(|at| bit(&self.seen, at))
     }
 
+    #[cfg(test)]
+    fn surely(&self, entry: &str, line: usize) -> bool {
+        self.at(entry, line).is_some_and(|at| bit(&self.sure, at))
+    }
+
     fn at(&self, entry: &str, line: usize) -> Option<usize> {
         let section = *self.index.sections.get(&entry.to_ascii_lowercase())?;
         let row = self.index.entries[section]?;

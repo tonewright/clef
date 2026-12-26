@@ -83,6 +83,49 @@ fn where_another_ini_leaves_it_alone_a_variable_only_constants_writes_holds_what
     assert_eq!(drawn_at(1, 0), [true, false]);
 }
 
+fn read_elsewhere(ui: &str, test: &str, section: &str) -> Condition {
+    let char = format!("namespace = char\n[Constants]\nglobal persist $shown = 0\n[{section}]\nhash = aa\nif {test}\n    drawindexed = 3, 0, 0\nendif\n");
+    let found = read_with(&[("ui.ini", &format!("namespace = ui\n{ui}")), ("char.ini", &char)]).remove(1);
+    found.within(found.entry(section), line(&char, "drawindexed"))
+}
+
+fn reads(when: &Condition) -> bool {
+    when.clauses().iter().flatten().any(|term| term.variable == r"\ui\on")
+}
+
+#[test]
+fn a_variable_only_constants_set_to_numbers_reads_as_the_last_leaves_it_in_another_ini() {
+    let read = |more: &str| at_shown(&read_elsewhere(&format!("[Constants]\nglobal $on = 1\n{more}"), r"$\ui\on == $shown", "TextureOverrideA"));
+    assert_eq!([read(""), read("$on = 0\n"), read("if $\\char\\shown == 0\n$on = 0\nendif\n")], [[false, true], [true, false], [true, true]]);
+}
+
+#[test]
+fn a_variable_another_ini_s_constants_set_holds_that_whichever_ini_loads_first() {
+    let own = "namespace = own\n[Constants]\nglobal $on = 0\n[TextureOverrideA]\nhash = aa\nif $on == 1\n    drawindexed = 3, 0, 0\nendif\n";
+    let other = "namespace = other\n[Constants]\n$\\own\\on = 1\n";
+    let always = |sets: &[(&str, &str)], at: usize| {
+        let found = read_with(sets).remove(at);
+        found.within(found.entry("TextureOverrideA"), line(own, "drawindexed")).is_always()
+    };
+    assert_eq!([always(&[("a.ini", own), ("b.ini", other)], 0), always(&[("a.ini", other), ("b.ini", own)], 1)], [true; 2]);
+}
+
+#[test]
+fn what_present_s_post_lines_change_is_told_to_no_other_ini_but_what_they_take_back_from_an_override() {
+    let read = |lines: &str| ["TextureOverrideA", "Present"].map(|section| read_elsewhere(&format!("[Constants]\nglobal $on = 0\n[Present]\n{lines}"), r"$\ui\on == 1", section));
+    let open = [read("post $on = 1\n$on = 0\n"), read("$on = 1\npost $on = 0\n"), read("$on = 0\npost run = CommandListUp\n[CommandListUp]\n$on = 1\n")];
+    assert!(open.iter().flatten().all(reads), "{open:?}");
+    assert!(read("post $on = 0\n[TextureOverrideB]\nhash = bb\n$on = 1\n")[0].is_always());
+}
+
+#[test]
+fn an_ini_running_a_list_of_the_one_declaring_a_variable_reads_what_a_third_leaves_it() {
+    let menu = "namespace = m\n[Constants]\nglobal $gate = 0\n[CommandListNothing]\n";
+    let home = "namespace = h\n[TextureOverrideA]\nhash = aa\nrun = CommandList\\m\\Nothing\nif $\\m\\gate == 1\n    drawindexed = 3, 0, 0\nendif\n";
+    let found = read_with(&[("h.ini", home), ("m.ini", menu), ("char.ini", &writer(r"\m\gate", 1))]).remove(0);
+    assert_eq!(at_shown(&found.within(found.entry("TextureOverrideA"), line(home, "drawindexed"))), [false, true]);
+}
+
 #[test]
 fn a_list_run_from_another_ini_reads_what_a_third_ini_leaves_a_variable_its_own_constants_declare() {
     let home = "namespace = h\n[TextureOverrideA]\nhash = aa\nrun = CommandList\\m\\Draw\n";

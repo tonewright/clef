@@ -29,3 +29,12 @@ build. The same build with `CARGO_PROFILE_PROFILING_DEBUG=limited` is the one to
 
 A line of `clef-digest` is not what an import
 of the mod costs, only what its inis cost to read.
+
+## Inis made at random
+
+A pass compares the two runs over the same 200 inis and 200 sets of three each time. After a change to either run, ask
+for more; a failing one is cut down to the least that still fails and printed:
+
+```
+CLEF_INIS=20000 cargo test --profile profiling -p xxmi-settle as_asked -- --ignored
+```

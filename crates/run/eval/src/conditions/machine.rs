@@ -233,6 +233,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
             recent.remove(0);
         }
         if let Some(back) = history.iter().rev().take(CYCLE).position(|had| *had == machine.values) {
+            history.push(machine.values.clone());
             break (back + 1, Vec::new());
         }
         history.push(machine.values.clone());
@@ -310,6 +311,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
     }
     let rested = if machine.rested.is_empty() { &history } else { &machine.rested };
     let mut frames = rested[rested.len() - length..].to_vec();
+    xxmi_given::settle_posts(program, &mut frames, &history[history.len() - length..]);
     // Others read a counter as itself: it holds no one number, and what it is tested against is this ini's to say.
     frames.iter_mut().for_each(|values| counted.iter().for_each(|&cell| values[cell] = None));
     let rest = xxmi_given::exported(program, &frames, (&machine.held, machine.memo.names()), inputs);

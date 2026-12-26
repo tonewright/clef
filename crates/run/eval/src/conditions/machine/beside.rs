@@ -60,6 +60,7 @@ pub(crate) struct Beside<'a> {
     pub(super) lines: Vec<Vec<usize>>,
     pub(super) extra: Vec<Cell>,
     pub(super) past: FxSet<usize>,
+    pub(super) declared: FxSet<usize>,
     pub(super) unsure: Unsure,
     variables: FxMap<String, usize>,
     away: Vec<bool>,
@@ -84,7 +85,7 @@ impl<'a> Beside<'a> {
             names + bindings + extra.len() - 1
         };
         let mut cells = vec![Vec::new(); programs.len()];
-        let mut past = FxSet::default();
+        let (mut past, mut declared) = (FxSet::default(), FxSet::default());
         cells[home] = (0..names + bindings).collect();
         for (q, program) in programs.iter().enumerate().filter(|(q, _)| away[*q]) {
             for slot in 0..program.index.names.len() {
@@ -95,6 +96,9 @@ impl<'a> Beside<'a> {
                 };
                 if let Some(Cell::Variable { zero: shared, .. }) = cell.checked_sub(names + bindings).map(|at| &mut extra[at]) {
                     *shared |= zero;
+                }
+                if zero {
+                    declared.insert(cell);
                 }
                 if program.written_past_constants[slot] {
                     past.insert(cell);
@@ -134,7 +138,7 @@ impl<'a> Beside<'a> {
             })
             .collect();
         let lines = programs.iter().zip(&away).map(|(program, &away)| if away { lines_of(program) } else { Vec::new() }).collect();
-        Some(Self { programs, home, reach, atoms: atoms.collect(), sets, held, cells, lines, extra, past, unsure, variables, away })
+        Some(Self { programs, home, reach, atoms: atoms.collect(), sets, held, cells, lines, extra, past, declared, unsure, variables, away })
     }
 
     pub(super) fn variable(&self, name: &str) -> Option<usize> {

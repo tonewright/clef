@@ -30,11 +30,19 @@ impl Machine<'_> {
             },
         };
         let bound = !(unless_null && value == num(NULL));
+        // A source null in some states alone leaves each of its targets what that one held there.
+        let partly = unless_null && bound && value.leaves().any(|leaf| *leaf == Leaf::Num(NULL));
+        let given = |machine: &Self, cell: usize| match partly {
+            true => value.apply(&machine.resolved(cell as u32, &machine.values[cell]), |now, was| if *now == Leaf::Num(NULL) { *was } else { *now }),
+            false => value.clone(),
+        };
         self.left.bound(to, source, bound);
         if bound {
             for role in self.held_at.get(&to).cloned().unwrap_or_default() {
-                self.assign(role, Some(value.clone()));
+                let value = given(self, role);
+                self.assign(role, Some(value));
             }
+            let value = given(self, to);
             self.assign(to, Some(value));
             self.watching.window.bind(to);
         }

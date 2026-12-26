@@ -27,13 +27,15 @@ impl Loaded {
     pub fn declared(inis: &[Ini], taken: &[&BTreeMap<String, Vec<Taken>>]) -> Self {
         let mut moved = Vec::new();
         let mut own: Vec<BTreeMap<String, f64>> = Vec::new();
+        let programs: Vec<_> = inis.iter().map(|ini| ini.program).collect();
+        let across = xxmi_eval::declared(&programs);
         for (ini, taken) in inis.iter().zip(taken) {
             let listed = || ini.program.keys().iter().flat_map(|k| ini.program.key_lists(k));
             let pieces = || taken.values().flatten().flat_map(|t| &t.groups).flatten();
             let written: BTreeSet<String> = pieces().flat_map(|(_, sets)| sets).map(|(name, _)| name.to_ascii_lowercase()).collect();
             let read = pieces().flat_map(|(when, _)| when.meaning().support()).map(str::to_ascii_lowercase);
             let ran: BTreeSet<String> = read.chain(written.iter().cloned()).collect();
-            let declared = |name: &str| ini.program.declared(name).or_else(|| xxmi_eval::declared(inis.iter().map(|other| other.program), name));
+            let declared = |name: &str| ini.program.declared(name).or_else(|| across.get(name).copied());
             let mut mine: BTreeMap<String, f64> = ran.into_iter().filter_map(|name| declared(&name).map(|at| (name, at))).collect();
             let pulses = ini.program.pulses();
             let put_back = |name: &str| pulses.iter().find(|(slot, _)| ini.program.index.names[*slot].eq_ignore_ascii_case(name)).map(|(_, at)| *at);

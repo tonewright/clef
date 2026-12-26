@@ -11,7 +11,8 @@ impl Machine<'_> {
     pub(super) fn lay_rest(&mut self, given: &FxMap<String, Sym>) {
         let program = self.program;
         let (slots, bindings) = (program.index.names.len(), program.index.bindings.len());
-        let own = (0..slots).map(|slot| (slot, program.zero[slot], program.index.names[slot].as_str()));
+        let declared = |cell: usize| program.zero[cell] || self.beside.as_ref().is_some_and(|b| b.declared.contains(&cell));
+        let own = (0..slots).map(|slot| (slot, declared(slot), program.index.names[slot].as_str()));
         let extra = self.beside.iter().flat_map(|b| b.extra.iter().enumerate()).filter_map(|(at, cell)| match cell {
             Cell::Variable { zero, name: Some(name) } => Some((slots + bindings + at, *zero, name.as_str())),
             _ => None,

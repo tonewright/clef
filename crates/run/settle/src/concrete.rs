@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use fx_hash::FxMap;
 
-use xxmi_eval::{Host, Program, Source, Stmt, Value, CYCLE, DEPTH, FRAMES, NULL};
+use xxmi_eval::{Host, Program, Source, Stmt, Value, DEPTH, NULL};
 use xxmi_logic::{expr, Spent};
 
 use super::{Bound, Rests, Settled};
@@ -19,6 +19,7 @@ mod checked;
 mod clicked;
 mod lanes;
 mod pictured;
+mod steady;
 mod wired;
 
 pub(crate) use clicked::clicked;
@@ -115,52 +116,6 @@ fn start<'a>((wired, columns): (&'a Wired, &[&'a Column]), programs: &'a [&'a Pr
 }
 
 impl Machine<'_> {
-    fn rest(&mut self, sections: &[(usize, usize, bool)], present: usize) -> Result<(), Vec<Values>> {
-        let mut history = vec![self.values.clone()];
-        for _ in 0..FRAMES {
-            self.frame(sections, present);
-            let Some(back) = history.iter().rev().position(|h| *h == self.values) else {
-                history.push(self.values.clone());
-                if history.len() > CYCLE {
-                    history.remove(0);
-                }
-                continue;
-            };
-            let (mut sure, mut seen, mut values, mut felt) = (self.sure.clone(), self.seen.clone(), self.values.clone(), self.felt.clone());
-            let (mut drawn, mut crossed) = (taken(&mut self.drawn), taken(&mut self.crossed));
-            for _ in 0..back {
-                self.frame(sections, present);
-                sure.iter_mut().zip(&self.sure).for_each(|(s, m)| *s &= m);
-                seen.iter_mut().zip(&self.seen).for_each(|(s, m)| *s |= m);
-                join(&mut values, &self.values);
-                join(&mut felt, &self.felt);
-                for (had, ways) in drawn.iter_mut().zip(taken(&mut self.drawn)) {
-                    for (at, ways) in ways {
-                        let had = had.entry(at).or_default();
-                        had.extend(ways.into_iter().filter(|way| !had.contains(way)).collect::<Vec<_>>());
-                    }
-                }
-                for (had, more) in crossed.iter_mut().zip(taken(&mut self.crossed)) {
-                    meet(had, more);
-                }
-            }
-            (self.sure, self.seen, self.values, self.felt, self.drawn, self.crossed) = (sure, seen, values, felt, drawn, crossed);
-            return Ok(());
-        }
-        Err(history)
-    }
-
-    // Unknown covers every value a count comes to, and an unknown condition takes both ways, so a frame that then changes
-    // nothing holds for every later one: a number left is at rest however long the count runs.
-    fn resting(mut self, last: &[Values], (sections, present): (&[(usize, usize, bool)], usize)) -> Option<Rests> {
-        for (cell, value) in self.values.iter_mut().enumerate() {
-            if last.iter().any(|had| had[cell] != *value) {
-                *value = Some(Value::Unknown);
-            }
-        }
-        self.rest(sections, present).ok().map(|()| Rests { values: self.values, felt: self.felt })
-    }
-
     fn settled(self, steady: bool, mut rests: Option<Rests>) -> Vec<Settled> {
         let Machine { programs, together, map, mut values, mut felt, sure, seen, word, drawn, crossed, .. } = self;
         let bits = |all: &[u64], p: usize| all[word[p]..word[p + 1]].to_vec();
@@ -527,7 +482,15 @@ impl Machine<'_> {
             self.values[gid].unwrap_or(self.fallback[gid])
         };
         let params = self.parameters.get(self.at);
-        expr::eval_named(nodes, expr, &look, (atoms, &|atom| params.and_then(|params| params[atom]).map(look)))
+        expr::eval_named(nodes, expr, &look, (atoms, &|atom| params.and_then(|params| params[atom]).map(look).or_else(|| self.emptied(atom))))
+    }
+
+    fn emptied(&self, atom: usize) -> Option<Value> {
+        let index = &self.programs[self.at].index;
+        let (at, _) = index.resources[atom].filter(|_| self.record)?;
+        let Value::Num(held) = self.bound[self.cells[self.at][at as usize]]? else { return Some(Value::Unknown) };
+        let own = !xxmi_eval::is_resource(&index.bindings[at as usize]) && !xxmi_eval::is_game(held);
+        (held == NULL || own).then(|| Value::Num(f64::from(u8::from(held != NULL))))
     }
 }
 

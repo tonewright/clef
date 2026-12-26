@@ -6,7 +6,7 @@ use xxmi_logic::symbolic::input;
 use xxmi_logic::Diagram;
 
 use super::conditions::{away, Clicks, Conditions, Given, Inputs, Menu, ITSELF};
-use crate::{declared, shared_binding, shared_variable, Reach};
+use crate::{shared_binding, shared_variable, Reach};
 use super::{Framework, Host, Program, Scene};
 
 mod worked;
@@ -115,13 +115,17 @@ fn settled(framework: &Framework, programs: &[Program], inputs: &Inputs, work: &
     let reach = crate::reaching(&all);
     let (bound, beside): (Vec<FxSet<String>>, Vec<FxSet<String>>) = (0..programs.len()).map(|at| bound(&all, &reach, at)).unzip();
     let set = (&all[..], &hosts[..], &reach[..]);
-    let starts = starts(&all, &beside);
-    let first = |at: usize| Given { starts: starts[at].clone(), ..Given::default() };
+    let starts = xxmi_given::starts(&all, &beside);
+    let fixed = xxmi_given::fixed(&all, inputs);
+    let first = |at: usize| {
+        let reads = |name: &&String| programs[at].index.slots.contains_key(*name) || beside[at].contains(*name);
+        Given { variables: fixed.iter().filter(|(name, _)| reads(name)).map(|(name, value)| (name.clone(), value.clone())).collect(), starts: starts[at].clone(), ..Given::default() }
+    };
     let mut read: Vec<Given> = from.map_or_else(|| (0..programs.len()).map(first).collect(), <[Given]>::to_vec);
     let mut found: Vec<Conditions> = side_by_side::side_by_side(&(0..programs.len()).collect::<Vec<_>>(), |&at| work(set, at, &read[at]));
     for _ in 0..ROUNDS {
-        let given = agreed(found.iter().map(|one| &one.rest));
-        let held = agreed(found.iter().map(|one| &one.held));
+        let given = xxmi_given::agreed(found.iter().map(|one| &one.rest).chain([&fixed]));
+        let held = xxmi_given::agreed(found.iter().map(|one| &one.held));
         let mut asked: Vec<(usize, Given)> = Vec::new();
         for (at, program) in programs.iter().enumerate() {
             let reads = |name: &String| {
@@ -163,41 +167,13 @@ fn settled(framework: &Framework, programs: &[Program], inputs: &Inputs, work: &
             found.iter().zip(&read).enumerate().filter(|(_, (one, _))| !one.met_written).for_each(|(at, (one, given))| kept.retire(at, given.clone(), one.clone()));
         }
     }
-    let held = agreed(found.iter().map(|one| &one.held));
+    let held = xxmi_given::agreed(found.iter().map(|one| &one.held));
     for one in &mut found {
         for (name, holds) in &held {
             one.holds.entry(name.clone()).or_insert_with(|| holds.clone());
         }
     }
     (found, read)
-}
-
-fn agreed<'a, T: Clone + PartialEq + 'a>(each: impl Iterator<Item = &'a FxMap<String, T>>) -> FxMap<String, T> {
-    let mut out: FxMap<String, T> = FxMap::default();
-    let mut torn: FxSet<String> = FxSet::default();
-    for one in each {
-        for (name, value) in one {
-            match out.get(name) {
-                Some(had) if had != value => _ = torn.insert(name.clone()),
-                Some(_) => {}
-                None => _ = out.insert(name.clone(), value.clone()),
-            }
-        }
-    }
-    out.retain(|name, _| !torn.contains(name));
-    out
-}
-
-fn starts(programs: &[&Program], beside: &[FxSet<String>]) -> Vec<FxMap<String, f64>> {
-    let start = |name: &String| declared(programs.iter().copied(), name).map(|number| (name.clone(), number));
-    programs
-        .iter()
-        .zip(beside)
-        .map(|(program, beside)| {
-            let written = program.index.names.iter().zip(&program.written_past_constants).filter(|(_, past)| **past).map(|(name, _)| name);
-            written.chain(beside).filter_map(start).collect()
-        })
-        .collect()
 }
 
 fn bound(programs: &[&Program], reach: &[Reach], at: usize) -> (FxSet<String>, FxSet<String>) {

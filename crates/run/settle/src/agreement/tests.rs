@@ -77,7 +77,7 @@ fn a_slot_another_slot_s_identity_decides_agrees_with_the_concrete_run_at_none_n
 fn a_resource_only_one_run_binds_is_a_disagreement_either_way() {
     let program = Program::read(PROBE);
     let (at, ice) = (slot(&program, "ps-t0"), slot(&program, "resourceice"));
-    let said = |ran: Vec<Vec<(&str, Bound)>>, held: Vec<Vec<(u32, Binding)>>| against(&ran, &held, &program.index);
+    let said = |ran: Vec<Vec<(&str, Bound)>>, held: Vec<Vec<(u32, Binding)>>| against(&ran, &held, true, &program.index);
     assert_eq!(said(vec![vec![("ps-t0", Bound::Resource(ice))]], vec![vec![(at, Binding::Game)]]), ["ps-t0 = resourceice concretely, not symbolically"]);
     assert_eq!(said(vec![vec![("ps-t0", Bound::Game)]], vec![vec![(at, Binding::Resource("resourceice"))]]), ["ps-t0 = resourceice symbolically, not concretely"]);
     assert_eq!(said(Vec::new(), vec![vec![(at, Binding::Game)]]), ["concretely 0 ways, symbolically 1"]);

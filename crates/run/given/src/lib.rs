@@ -11,7 +11,7 @@ use xxmi_logic::{Diagram, Reach};
 mod exported;
 mod held;
 
-pub use exported::{exported, ITSELF};
+pub use exported::{agreed, exported, fixed, settle_posts, starts, ITSELF};
 pub use held::{given, rest};
 
 /// What a resource holds, by the name each resource goes by across the load set.

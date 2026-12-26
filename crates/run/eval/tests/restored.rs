@@ -59,3 +59,29 @@ fn a_slot_saved_and_put_back_in_two_lists_under_one_flag_game_state_sets_is_the_
 fn a_flag_set_again_between_the_save_and_the_put_back_leaves_the_slot_unknown() {
     assert_eq!(at_draws("run = CommandListFlag").1, [String::from("unknown")]);
 }
+
+#[test]
+fn a_copy_unless_null_leaves_the_slot_alone_in_the_states_its_source_is_null() {
+    let source = r"
+[Constants]
+global persist $x = 0
+[KeyX]
+key = x
+type = cycle
+$x = 0,1
+[TextureOverrideComponent0]
+hash = 12345678
+ib = ResourceIndex
+ResourceOther = null
+if $x == 1
+ResourceOther = ref ResourceFile
+endif
+ib = unless_null ref ResourceOther
+drawindexed = 4, 5, 0
+[ResourceIndex]
+[ResourceOther]
+[ResourceFile]
+";
+    let bound: Vec<_> = runs(source, "TextureOverrideComponent0", "drawindexed = 4, 5, 0").into_iter().map(|(_, bound)| bound).collect();
+    assert_eq!(bound, ["resourcefile", "resourceindex"].map(|name| vec![("ib".to_string(), name.to_string())]));
+}

@@ -122,8 +122,9 @@ To come:
 | 7 | The limits (built), and inis made at random | no real mod reaches them |
 | 8 | Overtone over to Clef, its own evaluator deleted | every description the same |
 
-Steps 5 to 7 may change places. Overtone took step 8 over `xxmi-gathered` first, its own evaluator deleted; asking
-through the door, with answers kept, is the rest of it.
+Steps 5 to 7 may change places. Overtone took step 8 over `xxmi-gathered` first, its own evaluator deleted, then asked
+through the door, with answers kept. It still reads each ini's program through `xxmi-gathered`; what it takes of one
+being answered by `Stated`, `Clicked` and `Pressed` instead is the rest of it.
 
 ## Why not
 

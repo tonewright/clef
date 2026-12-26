@@ -20,16 +20,17 @@ use crate::Program;
 #[derive(Default)]
 pub(super) struct Composing {
     draws: FxMap<(u32, u32), usize>,
-    taken: Vec<Taken>,
+    pub(super) taken: Vec<Taken>,
     passes: usize,
     rendered: FxMap<(u32, u32), bool>,
     into: FxMap<(u32, u32), Vec<usize>>,
-    made: FxMap<usize, When>,
+    pub(super) made: FxMap<usize, When>,
     registers: FxSet<u32>,
     read: FxMap<(u32, u32), usize>,
 }
 
-struct Taken {
+#[derive(Clone)]
+pub(super) struct Taken {
     frame: u32,
     row: usize,
     draw: (u32, u32),

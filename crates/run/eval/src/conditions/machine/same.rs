@@ -32,7 +32,7 @@ impl Machine<'_> {
             let is = swaps.iter().fold(Diagram::never(), |all, &(_, k)| all.or(&Diagram::compare(&name, Compare::Eq, k as i32)));
             Some(is.map(|is| Leaf::Num(f64::from(u8::from(*is)))))
         };
-        let captured = |copy: f64| cell_of(copy).and_then(|cell| self.savers.get(&cell)).filter(|saver| !saver.kept && saver.parted && self.parted).map(|_| slot_of(copy));
+        let captured = |copy: f64| cell_of(copy).and_then(|cell| self.saver(cell)).filter(|saver| !saver.kept && saver.parted && self.parted).map(|_| slot_of(copy));
         let register = |side: Side| match side {
             Side::Binding(_) => self.fallback[cell(side)].constant().and_then(|&leaf| if let Leaf::Num(n) = leaf { is_game(n).then(|| slot_of(n)) } else { None }),
             Side::Variable(_) => None,

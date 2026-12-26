@@ -31,3 +31,4 @@ mod shaded;
 mod sighted;
 mod streams;
 mod tested;
+mod tried;

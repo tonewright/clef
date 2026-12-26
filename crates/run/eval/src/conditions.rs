@@ -40,7 +40,7 @@ pub(crate) use wrote::Wrote;
 use serde::{Deserialize, Serialize};
 
 use xxmi_untold::Untold;
-use xxmi_bound::Holding;
+use xxmi_bound::{Holding, Shot, When};
 pub(crate) use xxmi_bound::{cell_of, game_slot, is_game, saved, slot_of, standing, unsaved_of, writer, wrote};
 
 use std::borrow::Cow;
@@ -53,10 +53,8 @@ use fx_hash::{FxMap, FxSet};
 use crate::{Index, Program};
 use super::symbolic::{Joins, Leaf, Sym};
 use super::{Host, Importer};
-use xxmi_logic::{Condition, Diagram, Rows};
+use xxmi_logic::{Condition, Rows};
 use xxmi_syntax::{Register, Stage};
-
-type When = Diagram<bool>;
 
 const HOME: u32 = u32::MAX;
 const STATE: u32 = u32::MAX - 1;
@@ -92,7 +90,7 @@ pub struct Conditions {
     pub(crate) holds: FxMap<String, Holds>,
     beyond: Vec<String>,
     pictures: Vec<xxmi_program::PictureFilter>,
-    swaps: swapped::Swaps,
+    swaps: xxmi_swapped::Swaps,
     expanded: ways::Expanded,
     savers: FxMap<usize, Saver>,
     passes_wrote: Wrote,
@@ -141,9 +139,6 @@ pub struct Taken {
     /// Whether it runs a list the load set holds, or the frame after it writes a preset.
     pub runs: bool,
 }
-
-/// A draw reached one way: the branches around it, and each bound slot's value.
-type Shot = (When, Holding);
 
 // A shot of a run of a compute pass holds the variables the framework's passes read at these positions past
 // every slot, so they are enumerated with the slots; a reader of a shot's slots stops before them.

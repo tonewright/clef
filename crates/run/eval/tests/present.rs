@@ -240,3 +240,12 @@ fn a_pass_present_runs_once_is_read_where_a_draw_binds_what_it_wrote_at_a_pixel_
     assert_eq!(read_by(BLENDED), [(String::from("customshaderblend"), vec![skin], bound)]);
     assert!(read_by(&BLENDED.replace("ps-t3 = ResourceBlended", "vs-t3 = ResourceBlended")).is_empty());
 }
+
+#[test]
+fn what_another_ini_s_present_copies_from_a_register_is_the_game_s_and_no_section_s_of_the_frame_before() {
+    let mine = "namespace = Mine\n[TextureOverrideA]\nhash = 11111111\nmatch_first_index = 0\nmatch_index_count = 3\nps-t1 = Resource\\Theirs\\Copy\nrun = CommandList\\Theirs\\Nop\ndrawindexed = 3, 0, 0\n[TextureOverrideB]\nhash = 11111111\nmatch_first_index = 3\nmatch_index_count = 3\nps-t0 = ResourceA\ndrawindexed = 6, 0, 0\n[ResourceA]\n";
+    let theirs = "namespace = Theirs\n[Constants]\nglobal $z = 0\n[Present]\nResourceCopy = ref ps-t0\n[CommandListNop]\n$z = 1\n[ResourceCopy]\n";
+    let found = crate::tried::beside(mine, theirs);
+    let ways: Vec<_> = crate::runs::runs_in(&found[0], mine, "TextureOverrideA", "drawindexed = 3, 0, 0").into_iter().map(|(_, bound)| bound).collect();
+    assert_eq!(ways, crate::pass::bound(&[("ps-t1", "game ps-t0")]));
+}

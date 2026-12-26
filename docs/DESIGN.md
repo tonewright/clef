@@ -103,14 +103,16 @@ Built:
   run joined the next one finds.
 - **A question is answered without making its answer's diagram**: whether a condition is ever reached, whether two
   draws ever meet, what a draw ran under over every way to it.
+- **An ini is read once for all the shaders it tells apart.** The runs under each go side by side, each to its own rest,
+  and a section is run once for all of them that enter it holding alike what it reads and whose shader answers alike
+  what it asks. The ini is then run under the shaders its parts are drawn by, which is the answer. Run whole for each
+  shader, the heaviest mod known, of twelve, took over three times the work: three times as long on one hand, twice on
+  four and as long on sixteen, which ran the shaders side by side.
 
 To come:
 
-- **One run for every pipeline.** Which pipeline draws becomes a variable of the run like any switch, so the texture
-  tests of all of them are answered in one pass, and each pipeline's draws are read off the one answer. It is for the few:
-  8 of 116 real mods are run again for each shader they tag, a twentieth of what all of them cost to read, but the
-  heaviest is run 12 times for each of its inis, five sixths of a read that takes half a minute on one hand. Two in three
-  mods are asked about no pipeline but the colour pass.
+- **One read for every pipeline.** An ask about the outline or a shadow reads the inis again under its own shader. It is
+  for the few: two in three mods are asked about no pipeline but the colour pass.
 - **What opening read is kept.** Each ask parses and links its inis again and builds their programs, though from one
   pipeline to the next only the replies differ. The open mod keeps them, and such an ask starts at the replies.
 - **One table of nodes a mod.** Every diagram of an open mod shares one table, a node made once, its operations

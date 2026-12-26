@@ -45,7 +45,7 @@ impl Machine<'_> {
                 }
             }
             self.state().hover = true;
-            self.values = rest;
+            self.values = rest.into();
             self.journal.clear();
             let new = self.state().placed[had..].to_vec();
             if new.is_empty() {

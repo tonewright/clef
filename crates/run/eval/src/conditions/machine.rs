@@ -9,7 +9,7 @@ use xxmi_bound::Holdings;
 use super::super::expr::{Expr, Value};
 use crate::{Program, Stmt};
 use super::super::symbolic::{self, input, num, unknown, Joins, Memo, Sym};
-use super::super::{Host, CYCLE, FRAMES};
+use super::super::{Host, CYCLE};
 use xxmi_menu::{Found, Page};
 use xxmi_untold::Untold;
 use super::{Clicks, Conditions, Given, Inputs, Shot, When, EARLIER, HOME};
@@ -36,34 +36,38 @@ mod mark;
 mod pictured;
 mod ran;
 mod rest;
+mod resting;
 mod pressed;
 mod same;
 pub(super) mod saved;
 mod sets;
 mod shots;
 mod stood;
+mod tried;
 mod weigh;
 mod work;
 
 pub(crate) use beside::{away, Beside};
 use beside::Cell;
+use resting::Resting;
+pub(crate) use tried::Under;
+use xxmi_tried::{Cells, Tried};
 use xxmi_logic::path::Path;
 
-#[derive(Default)]
-pub(super) struct Under<'j> {
-    pub(super) pins: Option<&'j crate::filters::Pins>,
-    pub(super) joins: Option<&'j Joins>,
-}
-
-pub(super) fn run(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, beside: Option<Beside<'_>>, under: Under<'_>) -> Conditions {
+pub(super) fn run((program, host): (&Program, &dyn Host), (inputs, given): (&Inputs, &Given), beside: Option<Beside<'_>>, under: Under<'_>) -> Conditions {
     work(program, host, inputs, given, beside, under, None).0
 }
 
-pub(super) fn clicked((program, host): (&Program, &dyn Host), (inputs, given): (&Inputs, &Given), beside: Option<Beside<'_>>, joins: Option<&Joins>, tables: (&[Clicks], usize, &Page)) -> Option<Found> {
-    work(program, host, inputs, given, beside, Under { pins: None, joins }, Some(tables)).1
+pub(super) fn tried((program, host): (&Program, &dyn Host), (inputs, given): (&Inputs, &Given), beside: Option<Beside<'_>>, under: Under<'_>) -> (Conditions, Tried) {
+    let (named, tried, _) = work(program, host, inputs, given, beside, under, None);
+    (named, tried)
 }
 
-fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut beside: Option<Beside<'_>>, Under { pins, joins }: Under<'_>, clicks: Option<(&[Clicks], usize, &Page)>) -> (Conditions, Option<Found>) {
+pub(super) fn clicked((program, host): (&Program, &dyn Host), (inputs, given): (&Inputs, &Given), beside: Option<Beside<'_>>, joins: Option<&Joins>, tables: (&[Clicks], usize, &Page)) -> Option<Found> {
+    work(program, host, inputs, given, beside, Under { joins, ..Under::default() }, Some(tables)).2
+}
+
+fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut beside: Option<Beside<'_>>, Under { pins, tries, joins }: Under<'_>, clicks: Option<(&[Clicks], usize, &Page)>) -> (Conditions, Tried, Option<Found>) {
     let index = &program.index;
     let slots = index.names.len();
     let told = program.looks_tested();
@@ -146,6 +150,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
         pools,
         atom_sets,
         atom_set: 0,
+        met: None,
         stood: FxMap::default(),
         given_up: fallback.iter().map(weigh::holds_lost).collect(),
         fallback,
@@ -166,7 +171,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
         left: beside.as_mut().map(|b| Untold::of(std::mem::take(&mut b.unsure))).unwrap_or_default(),
         under: 0,
         domains,
-        values: vec![None; total],
+        values: vec![None; total].into(),
         journal: Vec::new(),
         forks: xxmi_logic::forks::Forks::default(),
         flags: xxmi_logic::flags::Flags::default(),
@@ -174,7 +179,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
         stamp: 0,
         row: 0,
         parted: false,
-        savers: FxMap::default(),
+        savers: vec![None; total].into(),
         passes_wrote: super::Wrote::default(),
         ran: FxMap::default(),
         reached: vec![false; program.sections.len()],
@@ -203,28 +208,24 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
     let root = Path::root();
     machine.flagged();
 
+    let sections: Vec<(usize, bool)> = super::super::order(&[program], &[host], false).into_iter().map(|(_, at, certain)| (at, certain)).collect();
+    if !tries.is_empty() {
+        let (tried, swaps) = machine.tried(&sections, &given.variables, tries);
+        return (Conditions { index: Arc::clone(index), beyond, swaps, met_written: machine.met_written, ..Conditions::none() }, tried, None);
+    }
     machine.constants(&root);
     machine.lay_rest(&given.variables);
     let mut ran = std::mem::take(&mut machine.ran);
     let constants = std::mem::take(&mut machine.shots);
-    let sections: Vec<(usize, bool)> = super::super::order(&[program], &[host], false).into_iter().map(|(_, at, certain)| (at, certain)).collect();
-    let mut history = vec![machine.values.clone()];
+    let mut resting = Resting::from(machine.values.clone());
     // What each of the last frames marked, so the frames that come to rest are
     // the ones kept rather than frames run again to record them.
     let mut recent: Vec<(FxMap<usize, When>, Vec<bool>)> = Vec::new();
-    // What moves may keep a counter below its tests, or a round from closing, until it is given up: one try to pass them
-    // and one more for what those tests then move.
-    let (mut round, mut patient) = (0, 2);
     let (length, counted) = loop {
-        if round == FRAMES {
-            machine.loosen(&history, patient > 0);
-            history = vec![machine.values.clone()];
-            (round, patient) = (0, usize::saturating_sub(patient, 1));
-        }
+        resting.frame(&mut machine);
         machine.frames += 1;
         machine.holdings.sweep();
         machine.frame(&sections);
-        machine.loose.iter().for_each(|&cell| machine.values[cell] = Some(symbolic::lost()));
         // Sized as the last frame was: a frame marks what the one before it did, and a map grown from nothing each frame
         // was a run's largest allocation.
         let marked = FxMap::with_capacity_and_hasher(machine.ran.len(), Default::default());
@@ -232,19 +233,11 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
         if recent.len() > CYCLE {
             recent.remove(0);
         }
-        if let Some(back) = history.iter().rev().take(CYCLE).position(|had| *had == machine.values) {
-            history.push(machine.values.clone());
-            break (back + 1, Vec::new());
-        }
-        history.push(machine.values.clone());
-        round += 1;
-        if let Some(rest) = machine.counts(&history) {
+        if let Some(rest) = resting.after(&mut machine) {
             break rest;
         }
-        if history.len() > 2 * CYCLE {
-            history.remove(0);
-        }
     };
+    let history = resting.history;
     let mut reached = vec![false; program.sections.len()];
     for (marks, seen) in recent.iter().rev().take(length) {
         for (&at, when) in marks {
@@ -270,8 +263,6 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
             machine.atom_set = crate::set_of(program, at, machine.atom_sets.len());
             machine.parted = section.range().is_some();
             machine.enter();
-            machine.journal.clear();
-            machine.flags.begin();
             machine.entered(at, &root);
             machine.flags.end(&mut machine.values);
             let mut written = machine.undo(0);
@@ -282,11 +273,12 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
 
     if let Some((tables, home, page)) = clicks {
         machine.shown(host);
-        return (Conditions::none(), machine.clicks(tables, (home, page), &sections, ["window_width", "window_height"].map(|name| host.atom(name))));
+        return (Conditions::none(), Tried::default(), machine.clicks(tables, (home, page), &sections, ["window_width", "window_height"].map(|name| host.atom(name))));
     }
 
     machine.holdings = Holdings::default();
-    let swaps = checked::unnamed(program, &mut machine.ran, &mut machine.shots);
+    xxmi_swapped::unnamed(program, &mut machine.ran);
+    let swaps = xxmi_swapped::Swaps::of(program, machine.shots.values_mut().flatten().map(|(_, shot)| shot));
     let fallen = |slot: usize| {
         let name = copied::answered(inputs, &index.names[slot]);
         inputs.hosted.contains(name.as_str())
@@ -349,13 +341,13 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
         expanded: Default::default(),
         given_up,
         stood,
-        savers: machine.savers,
+        savers: machine.savers.iter().enumerate().filter_map(|(cell, saver)| Some((cell, (*saver)?))).collect(),
         passes_wrote: machine.passes_wrote,
         merged: FxMap::default(),
     }
     .classified(host)
     .merged(host, &machine.pools);
-    (conditions, None)
+    (conditions, Tried::default(), None)
 }
 
 struct Machine<'a> {
@@ -363,6 +355,7 @@ struct Machine<'a> {
     /// The atoms' values with no part entered, then in each part's draw by the order of `Program::ranges`.
     atom_sets: Vec<Vec<Value>>,
     atom_set: usize,
+    met: Option<std::rc::Rc<xxmi_tried::Met<'a>>>,
     mark: Option<mark::Mark>,
     pools: xxmi_host::pools::Pools,
     /// What a slot reads as before anything writes it: an input as itself.
@@ -387,7 +380,7 @@ struct Machine<'a> {
     left: Untold,
     under: u32,
     domains: Vec<Option<Box<[f64]>>>,
-    values: Vec<Option<Sym>>,
+    values: Cells<Sym>,
     /// Every write, with what the slot held before, so a way through a branch can be taken back.
     journal: Vec<(u32, Option<Sym>)>,
     forks: xxmi_logic::forks::Forks<Option<Sym>>,
@@ -396,7 +389,7 @@ struct Machine<'a> {
     stamp: u32,
     row: usize,
     parted: bool,
-    savers: FxMap<usize, super::Saver>,
+    savers: Cells<super::Saver>,
     passes_wrote: super::Wrote,
     ran: FxMap<usize, When>,
     reached: Vec<bool>,
@@ -516,6 +509,7 @@ impl<'a> Machine<'a> {
     }
 
     fn eval(&self, expr: Expr) -> Sym {
+        self.meet(expr);
         let look = |slot: usize| {
             let cell = self.cell(slot);
             self.resolved(cell as u32, &self.values[cell])

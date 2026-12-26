@@ -1,0 +1,22 @@
+[package]
+name = "xxmi-tried"
+version.workspace = true
+edition.workspace = true
+description = "Which shader each part of a mesh is drawn by, where an ini tells the game's shaders apart"
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The program whose conditions ask, by its atoms and the shaders it tags.
+xxmi-program = { workspace = true }
+# What a part's atoms are held at.
+xxmi-host = { workspace = true }
+# What a draw's slots hold.
+xxmi-bound = { workspace = true }
+# The algebra a draw's conditions are in.
+xxmi-logic = { workspace = true }
+# The hash a trial's draws are looked up by.
+fx-hash.workspace = true
+
+[lints]
+workspace = true

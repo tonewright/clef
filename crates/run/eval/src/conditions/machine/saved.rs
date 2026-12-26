@@ -3,7 +3,7 @@
 
 use super::super::super::symbolic::{num, Leaf, Sym};
 use super::super::{cell_of, saved, slot_of, unsaved_of};
-use super::checked::identified;
+use xxmi_swapped::identified;
 use super::Machine;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,8 +34,14 @@ impl Machine<'_> {
         }
     }
 
+    // A copy another ini tells of is numbered by that one's cells.
+    pub(super) fn saver(&self, cell: usize) -> Option<Saver> {
+        (cell < self.savers.len()).then(|| self.savers[cell]).flatten()
+    }
+
     fn saved_by(&mut self, to: usize, saver: Saver) {
-        self.savers.entry(to).and_modify(|one| *one = Saver { row: one.row.filter(|&had| Some(had) == saver.row), kept: one.kept && saver.kept, parted: one.parted && saver.parted }).or_insert(saver);
+        let had = self.savers[to];
+        self.savers[to] = Some(had.map_or(saver, |one| Saver { row: one.row.filter(|&had| Some(had) == saver.row), kept: one.kept && saver.kept, parted: one.parted && saver.parted }));
     }
 
     fn presenting(&self) -> bool {
@@ -43,7 +49,7 @@ impl Machine<'_> {
     }
 
     fn kept_past_present(&mut self, held: &Sym, to: usize) -> Sym {
-        let rows: Vec<Option<usize>> = held.leaves().filter_map(|&leaf| saved_cell(leaf)).map(|cell| self.savers.get(&cell).and_then(|saver| saver.row)).collect();
+        let rows: Vec<Option<usize>> = held.leaves().filter_map(|&leaf| saved_cell(leaf)).map(|cell| self.saver(cell).and_then(|saver| saver.row)).collect();
         let row = rows.first().copied().flatten().filter(|&row| rows.iter().all(|&had| had == Some(row)));
         self.saved_by(to, Saver { row, kept: true, parted: false });
         held.map(|&leaf| match leaf {
@@ -60,7 +66,7 @@ impl Machine<'_> {
         if !crate::is_game(own) {
             return value;
         }
-        let another = |n: f64| self.positions == Some(to) && cell_of(n).and_then(|cell| self.savers.get(&cell)?.row).is_some_and(|row| row != self.row);
+        let another = |n: f64| self.positions == Some(to) && cell_of(n).and_then(|cell| self.saver(cell)?.row).is_some_and(|row| row != self.row);
         value.map(|&leaf| match leaf {
             Leaf::Num(n) if crate::is_game(n) && slot_of(n) == slot_of(own) && !another(n) => Leaf::Num(own),
             leaf => leaf,

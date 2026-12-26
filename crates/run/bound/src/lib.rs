@@ -8,7 +8,7 @@
 mod holdings;
 mod window;
 
-pub use holdings::{Holding, Holdings};
+pub use holdings::{Holding, Holdings, Shot, When};
 pub use window::Window;
 
 /// What a slot holds once bound to null.

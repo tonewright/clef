@@ -15,7 +15,7 @@ use super::{Beside, Machine, Path, Phase};
 const AWAY: u32 = 1 << 31;
 const MERGED: u32 = 1 << 30;
 
-type Shots = FxMap<(usize, u32, u32), Vec<(u32, Shot)>>;
+pub(super) type Shots = FxMap<(usize, u32, u32), Vec<(u32, Shot)>>;
 type Ways = FxMap<(usize, u32, u32), Vec<Shot>>;
 
 #[derive(Clone, Copy)]
@@ -182,6 +182,10 @@ impl Machine<'_> {
     // A value another section left set is whichever section ran last, which the loader's order decides: each entry
     // starts a watched variable unknown, so a way that sets none of its own reads none, but for a remapper's length,
     // which every run of the framework's sets back.
+    pub(super) fn forgotten(&self) -> Vec<usize> {
+        self.watching.reads.iter().filter_map(|&(slot, ..)| slot).collect()
+    }
+
     pub(super) fn forget_watched(&mut self) {
         for &(slot, rest, _) in &self.watching.reads {
             if let Some(slot) = slot {

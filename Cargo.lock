@@ -286,7 +286,9 @@ dependencies = [
  "xxmi-menu",
  "xxmi-pieces",
  "xxmi-program",
+ "xxmi-swapped",
  "xxmi-syntax",
+ "xxmi-tried",
  "xxmi-untold",
 ]
 
@@ -565,6 +567,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "xxmi-swapped"
+version = "0.1.0"
+dependencies = [
+ "fx-hash",
+ "xxmi-bound",
+ "xxmi-logic",
+ "xxmi-program",
+ "xxmi-syntax",
+]
+
+[[package]]
 name = "xxmi-syntax"
 version = "0.1.0"
 dependencies = [
@@ -585,6 +598,17 @@ dependencies = [
  "xxmi-logic",
  "xxmi-program",
  "xxmi-syntax",
+]
+
+[[package]]
+name = "xxmi-tried"
+version = "0.1.0"
+dependencies = [
+ "fx-hash",
+ "xxmi-bound",
+ "xxmi-host",
+ "xxmi-logic",
+ "xxmi-program",
 ]
 
 [[package]]

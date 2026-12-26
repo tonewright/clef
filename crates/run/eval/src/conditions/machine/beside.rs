@@ -209,21 +209,25 @@ impl<'a> Machine<'a> {
             }
             self.resting_away = q != home;
             self.call(at, root, 0);
+            self.flags.end(&mut self.values);
         }
         (self.at, self.resting_away) = (home, false);
     }
 
-    pub(super) fn presents_away(&mut self, root: &Path) {
+    pub(super) fn presents_away(&mut self) {
         let home = self.at;
         let Some(b) = &self.beside else { return };
         let order: Vec<usize> = (0..b.programs.len()).filter(|&q| q != home && !b.cells[q].is_empty()).collect();
         let entered = (self.row, self.top, self.parted);
         (self.row, self.top, self.parted) = (self.program.index.rows, 0, false);
         self.resting_away = true;
+        self.atom_set = 0;
         for q in order {
             self.at = q;
             if let Some(at) = self.here().section("present") {
-                self.call(at, root, 0);
+                self.enter();
+                self.call(at, &Path::root(), 0);
+                self.flags.end(&mut self.values);
             }
         }
         (self.at, self.row, self.top, self.parted) = (home, entered.0, entered.1, entered.2);

@@ -62,9 +62,11 @@ xxmi-rest = { path = "crates/run/rest" }
 xxmi-settle = { path = "crates/run/settle" }
 xxmi-shaded = { path = "crates/run/shaded" }
 xxmi-stated = { path = "crates/run/stated" }
+xxmi-swapped = { path = "crates/run/swapped" }
 xxmi-syntax = { path = "crates/syntax/syntax" }
 xxmi-world = { path = "crates/run/world" }
 xxmi-texture = { path = "crates/run/texture" }
+xxmi-tried = { path = "crates/run/tried" }
 xxmi-untold = { path = "crates/run/untold" }
 
 [profile.dev.package."*"]

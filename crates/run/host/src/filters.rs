@@ -43,7 +43,10 @@ fn atoms_in(program: &Program, host: &dyn Host, entry: Option<Range>) -> Vec<Val
 }
 
 /// What each entry's atoms are held at, by name, in the order of [`entry_sets`].
-pub type Pins = [Vec<(String, Value)>];
+pub type Pins = [Pinned];
+
+/// What a part's atoms are held at, by name.
+pub type Pinned = Vec<(String, Value)>;
 
 /// As [`entry_sets_in`], for `program`'s own parts, each entry's atoms `pins` names held at what it says.
 pub fn entry_sets(program: &Program, host: &dyn Host, pins: Option<&Pins>) -> Vec<Vec<Value>> {

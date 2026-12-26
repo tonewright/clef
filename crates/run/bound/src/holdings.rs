@@ -7,9 +7,16 @@ use std::sync::Arc;
 
 use fx_hash::FxSet;
 use xxmi_logic::symbolic::Sym;
+use xxmi_logic::Diagram;
 
 /// What each slot holds at one draw, by its place among the bindings.
 pub type Holding = Arc<[(u32, Sym)]>;
+
+/// When a line is reached.
+pub type When = Diagram<bool>;
+
+/// A draw reached one way: the branches around it, and each bound slot's value.
+pub type Shot = (When, Holding);
 
 /// The lists a run's draws hold, each once.
 #[derive(Default)]

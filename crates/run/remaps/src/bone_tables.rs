@@ -7,25 +7,24 @@
 use std::collections::BTreeMap;
 
 use dxgi_family::Element;
-use xxmi_syntax::{Document, Fate};
-
-const BONE_MAP: &str = "resourcedrawbonemapcomponent";
+use xxmi_framework_table::Merger;
+use xxmi_syntax::{ascii::strip_prefix_ci, Document, Fate};
 
 /// Each part's first slot and bone count, by the part's number.
 pub type Placed = BTreeMap<u32, (u32, u32)>;
 
-/// Where the bone tables `source` declares place each part, `parts` naming each section's part; why, where they place none
-/// so, and `None` where it declares none.
-pub fn tabled(source: &str, document: &Document, parts: &BTreeMap<String, u32>) -> Option<Result<Placed, String>> {
-    let maps = bone_maps(source, document);
-    (!maps.is_empty()).then(|| ranges(maps, parts))
+/// Where the bone tables `source` declares, by the name the framework's `merger` gives them, place each part, `parts`
+/// naming each section's part; why, where they place none so, and `None` where it declares none.
+pub fn tabled(source: &str, document: &Document, (parts, merger): (&BTreeMap<String, u32>, &Merger)) -> Option<Result<Placed, String>> {
+    let maps = bone_maps(source, document, merger.bone_map);
+    (!maps.is_empty()).then(|| ranges(maps, (parts, merger.bone_map)))
 }
 
-fn bone_maps(source: &str, document: &Document) -> BTreeMap<u32, Result<Vec<(u32, u32)>, String>> {
+fn bone_maps(source: &str, document: &Document, table: &str) -> BTreeMap<u32, Result<Vec<(u32, u32)>, String>> {
     let mut out = BTreeMap::new();
     for (at, section) in document.sections().iter().enumerate().filter(|(_, s)| s.fate == Fate::Kept) {
         let name = &source[section.name.from as usize..section.name.to as usize];
-        let Some(n) = name.get(BONE_MAP.len()..).filter(|_| name[..BONE_MAP.len().min(name.len())].eq_ignore_ascii_case(BONE_MAP)).and_then(|n| n.parse().ok()) else { continue };
+        let Some(n) = strip_prefix_ci(name, table).and_then(|n| n.parse().ok()) else { continue };
         let declared = xxmi_syntax::resource_at(document, at as u32);
         let format = declared.format.as_deref().and_then(Element::parse);
         let numbers: Option<Vec<u32>> = declared.data.map(|data| data.split_ascii_whitespace().map(|n| n.parse().ok()).collect()).unwrap_or(None);
@@ -39,19 +38,19 @@ fn bone_maps(source: &str, document: &Document) -> BTreeMap<u32, Result<Vec<(u32
     out
 }
 
-fn ranges(maps: BTreeMap<u32, Result<Vec<(u32, u32)>, String>>, parts: &BTreeMap<String, u32>) -> Result<Placed, String> {
+fn ranges(maps: BTreeMap<u32, Result<Vec<(u32, u32)>, String>>, (parts, table): (&BTreeMap<String, u32>, &str)) -> Result<Placed, String> {
     let mut out = BTreeMap::new();
     let mut offset = 0u32;
     for (n, map) in maps {
         let map = map?;
-        let part = parts.get(&format!("textureoverridecomponent{n}")).ok_or_else(|| format!("[ResourceDrawBoneMapComponent{n}] names a component no section draws"))?;
+        let part = parts.get(&format!("textureoverridecomponent{n}")).ok_or_else(|| format!("[{table}{n}] names a component no section draws"))?;
         let mut locals: Vec<u32> = map.iter().map(|&(local, _)| local).collect();
         locals.sort_unstable();
         if locals.iter().enumerate().any(|(at, &local)| local as usize != at) {
-            return Err(format!("[ResourceDrawBoneMapComponent{n}] does not place each of its bones once"));
+            return Err(format!("[{table}{n}] does not place each of its bones once"));
         }
         if let Some(&(local, slot)) = map.iter().find(|&&(local, slot)| slot != offset + local && slot >= offset) {
-            return Err(format!("[ResourceDrawBoneMapComponent{n}] places bone {local} at {slot}, neither its own slot {} nor an earlier component's", offset + local));
+            return Err(format!("[{table}{n}] places bone {local} at {slot}, neither its own slot {} nor an earlier component's", offset + local));
         }
         out.insert(*part, (offset, map.len() as u32));
         offset += map.len() as u32;

@@ -224,6 +224,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "tangled"
+version = "0.1.0"
+
+[[package]]
 name = "texture-name"
 version = "0.1.0"
 
@@ -338,7 +342,7 @@ dependencies = [
 name = "xxmi-framework-table"
 version = "0.1.0"
 dependencies = [
- "xxmi-program",
+ "xxmi-answer",
  "xxmi-syntax",
  "xxmi-tags",
 ]
@@ -350,6 +354,7 @@ dependencies = [
  "serde",
  "serde_json",
  "texture-words",
+ "xxmi-answer",
  "xxmi-facts",
  "xxmi-framework-table",
  "xxmi-host",
@@ -358,6 +363,7 @@ dependencies = [
  "xxmi-program",
  "xxmi-settle",
  "xxmi-syntax",
+ "xxmi-tags",
 ]
 
 [[package]]
@@ -472,6 +478,7 @@ dependencies = [
 name = "xxmi-order"
 version = "0.1.0"
 dependencies = [
+ "tangled",
  "xxmi-logic",
 ]
 
@@ -503,7 +510,6 @@ dependencies = [
 name = "xxmi-program"
 version = "0.1.0"
 dependencies = [
- "dxgi-family",
  "fx-hash",
  "xxmi-answer",
  "xxmi-cycle",
@@ -601,6 +607,7 @@ name = "xxmi-syntax"
 version = "0.1.0"
 dependencies = [
  "fnv-hash",
+ "tangled",
  "xxmi-answer",
  "xxmi-expr",
  "xxmi-syntax",
@@ -627,7 +634,6 @@ dependencies = [
  "xxmi-framework-table",
  "xxmi-host",
  "xxmi-logic",
- "xxmi-program",
  "xxmi-syntax",
 ]
 

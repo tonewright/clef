@@ -124,7 +124,20 @@ fn a_cycle_steps_as_many_positions_as_the_longest_list_it_states_whatever_the_li
         let program = Program::read(&format!("[KeyK]\nkey = K\ntype = cycle\n$b = 1,2\n{lines}\n"));
         (program.keys()[0].positions(), program.keys()[0].glides)
     };
-    assert_eq!(["", "$a = 0,1,q,3", "transition = 0,0,0", "transition = 0,5", "release_transition = 5"].map(stepped), [(2, false), (4, false), (3, false), (2, true), (2, true)]);
+    assert_eq!(["", "$a = 0,1,q,3", "transition = 0,0,0", "transition = 0,5", "transition = 0,0x64", "release_transition = 5"].map(stepped), [(2, false), (4, false), (3, false), (2, true), (2, true), (2, false)]);
+}
+
+#[test]
+fn a_key_glides_by_the_whole_milliseconds_its_time_comes_to_and_as_it_is_let_go_only_where_it_is() {
+    let glides = |kind: &str, line: &str| Program::read(&format!("[KeyK]\nkey = K\ntype = {kind}\n$a = 1\n{line}\n")).keys()[0].glides;
+    assert_eq!(["transition = 2 * 100", "transition = 0.5", "release_transition = 5"].map(|line| glides("activate", line)), [true, false, false]);
+    assert_eq!(["hold", "toggle"].map(|kind| glides(kind, "release_transition = 5")), [true, true]);
+}
+
+#[test]
+fn of_two_spellings_of_what_a_key_sets_the_last_counts_and_of_two_lines_spelled_alike_the_first() {
+    let set = |lines: &str| Program::read(&format!("namespace = n\n[Constants]\nglobal $a = 0\n[KeyK]\nkey = K\n{lines}\n")).keys()[0].lists.iter().map(|(_, values)| values[0]).collect::<Vec<_>>();
+    assert_eq!(["x = 1\nx0 = 2", "$a = 1\n$\\n\\a = 2", "$a = 1\n$a = 2", "x = 1\nx0 = 2\nx = 3"].map(set), [[2.0], [2.0], [1.0], [1.0]]);
 }
 
 #[test]

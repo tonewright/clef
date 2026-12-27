@@ -128,7 +128,7 @@ impl<'a> Walk<'a> {
 
     fn sourced(&mut self, lines: &[&str], buffers: &Buffers, beside: &Beside) -> Vec<Walked> {
         let Ini { source, document, conditions, host, elsewhere, here, .. } = self.ini;
-        let (remapped, ran) = xxmi_remaps::read(source, document, lines, conditions);
+        let (remapped, ran) = xxmi_remaps::read(source, document, lines, (conditions, host.framework().remapper.as_ref()));
         let earlier = preceding::earlier(source, document, conditions);
         let (walked, redrawn, (waiting, by)) = sourced::sourced(take(&mut self.walked), &earlier, self.ini, buffers, &ran, beside);
         let out = &mut self.out;

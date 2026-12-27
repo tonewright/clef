@@ -28,11 +28,11 @@ pub(super) fn claim((key, value): (&str, &str), merger: Option<&Merger>, info: &
     }
 }
 
-pub(super) fn mapped(Ini { source, document, parts, .. }: Ini, mut components: Vec<ComponentInfo>) -> Vec<ComponentInfo> {
+pub(super) fn mapped(Ini { source, document, parts, host, .. }: Ini, mut components: Vec<ComponentInfo>) -> Vec<ComponentInfo> {
     if components.iter().any(|c| c.vg_offset.is_some() || c.vg_count.is_some()) {
         return components;
     }
-    match xxmi_remaps::tabled(source, document, parts) {
+    match host.framework().merger.as_ref().and_then(|merger| xxmi_remaps::tabled(source, document, (parts, merger))) {
         None => {}
         Some(Ok(ranges)) => {
             for c in &mut components {

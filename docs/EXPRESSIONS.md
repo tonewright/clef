@@ -25,7 +25,7 @@ Structure:
   3. `*`, `/`, `//`, `%`, then 4. `+`, `-`, then 5. `<<`, `>>`, then 6. `<`, `<=`, `>`, `>=`, then 7. `==`, `!=`, `===`, `!==`, then 8. `&`, 9. `^`, 10. `|`, 11. `&&`, 12. `||`, each left to right.
 - What does not reduce to one operand is an error.
 - Values: bitwise and shift operators truncate to `int32`; `===` and `!==` compare the bits of the float (CL 4980–5063).
-- `ps-tN`, `ps` and the other shader operands read a `filter_index`: the tag of the `[TextureOverride*]` that matched the texture bound there, of the `[ShaderOverride*]` or `[ShaderRegex*]` that matched the shader, and 0 where none did. A texture override tags each texture its match keys describe: within its draw where it names one by `match_first_index` and `match_index_count`, else wherever it is bound. `ps-tN->format` is the DXGI format there. `xxmi-eval` reads them as in FACTS §6.
+- `ps-tN`, `ps` and the other shader operands read a `filter_index`: the tag of the `[TextureOverride*]` that matched the texture bound there, of the `[ShaderOverride*]` or `[ShaderRegex*]` that matched the shader, and 0 where none did. A texture override tags each texture its match keys describe: within its draw where it names one by `match_first_index` and `match_index_count`, else wherever it is bound. `ps-tN->format` is the DXGI format there. `xxmi-tags` reads them.
 
 ## Approximations
 

@@ -89,7 +89,7 @@ The key is compared whole; values are compared whole unless noted.
 | `run` | the value begins `customshader` or `builtincustomshader` and names a CustomShader section, or begins `commandlist` or `builtincommandlist` and names a CommandList section; own namespace first, then the literal name (CL 843, 899) |
 | `preset`, `exclude_preset` | a Preset section `preset<value>` or `<value>`, namespaced then global (CL 987) |
 | `handling` | `skip` or `abort` |
-| `reset_per_frame_limits` | a value beginning `resource` must name a Resource section, and one beginning `customshader` or `builtincustomshader` a CustomShader section; any other value is accepted (see Code) |
+| `reset_per_frame_limits` | a value beginning `resource` must name a Resource section, and one beginning `customshader` or `builtincustomshader` a CustomShader section; any other value is accepted |
 | `clear` | a target, then up to four numbers and the words `int`, `depth`, `stencil`, split at single spaces (CL `ParseClearView`) |
 | `analyse_options` | always |
 | `dump` | the first word that is not an option is a target, which may be a range but not a whole pool; later unknown words warn |

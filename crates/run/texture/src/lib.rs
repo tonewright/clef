@@ -40,7 +40,7 @@ use xxmi_logic::Condition;
 pub mod named;
 pub mod roles;
 pub mod spaces;
-pub use xxmi_program::Role;
+pub use xxmi_answer::role::Role;
 use xxmi_framework_table::Framework;
 
 /// `bindings` by the slot each fills, the slots by key and each one's variants in the order the loader runs their

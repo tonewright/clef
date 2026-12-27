@@ -4,7 +4,7 @@
 //! The role words the frameworks' libraries and their games' sheets are named by.
 
 use texture_words::TextureWord;
-use xxmi_program::Role;
+use xxmi_answer::role::Role;
 
 /// The base colour.
 pub const DIFFUSE: Role = Role::new(TextureWord::Diffuse.key());

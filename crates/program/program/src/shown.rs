@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The game textures an ini swaps only while one of its own draws is on screen.
+//! What of an ini hangs by what is on screen: the game textures it swaps only while one of its own draws is, and the
+//! variables that decide whether something shows.
 
 use std::collections::{BTreeMap, BTreeSet};
 

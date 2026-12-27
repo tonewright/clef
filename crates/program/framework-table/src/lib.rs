@@ -7,7 +7,7 @@
 //! The loader's rules are the crates' that run an ini, and a framework only fills them in; a second framework is a
 //! second table and no change there.
 
-use xxmi_program::Role;
+use xxmi_answer::role::Role;
 use xxmi_tags::Filters;
 use xxmi_syntax::link::Registry;
 use xxmi_syntax::namespace::within;
@@ -146,6 +146,8 @@ pub struct Merger {
     pub marked_at: &'static [&'static str],
     /// The name its exporter gives the skeleton it writes, `[Resource<name>]`, lowercase.
     pub skeleton: &'static str,
+    /// The name its exporter gives the table of a part's bones, the part's number after it: `ResourceDrawBoneMapComponent`.
+    pub bone_map: &'static str,
 }
 
 impl Merger {
@@ -192,6 +194,21 @@ pub struct Remapper {
     pub palette: &'static str,
     /// The vertex buffer a draw reads its bone ids at, which the blend ids' pass rewrites: `vb4`.
     pub ids: &'static str,
+    /// The names its exporter gives what the runs leave.
+    pub exports: Remapped,
+}
+
+/// The resources a framework's exporter names for its remappers, each a part's by the number after the name.
+#[derive(Debug, Clone, Copy)]
+pub struct Remapped {
+    /// The copy taken of a part's palette.
+    pub palette: &'static str,
+    /// The copy taken of a part's rewritten blend buffer.
+    pub blend: &'static str,
+    /// The palette a part's draws read in place of the merged skeleton, unnumbered.
+    pub palette_worn: &'static str,
+    /// The blend buffer they read in place of the mod's own, unnumbered.
+    pub blend_worn: &'static str,
 }
 
 impl Remapper {

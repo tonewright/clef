@@ -22,11 +22,11 @@ impl Disk<'_> {
     }
 
     fn read(&self, path: &str) -> Option<Vec<u8>> {
-        (path.len() < LONGEST).then(|| self.files.read(&self.at(path)))?
+        (path.encode_utf16().count() < LONGEST).then(|| self.files.read(&self.at(path)))?
     }
 
     fn list(&self, path: &str) -> Option<Vec<(String, bool)>> {
-        (path.len() < LONGEST).then(|| self.files.list(&self.at(path)))?
+        (path.encode_utf16().count() < LONGEST).then(|| self.files.list(&self.at(path)))?
     }
 }
 

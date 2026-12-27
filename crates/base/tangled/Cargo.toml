@@ -1,0 +1,13 @@
+[package]
+name = "tangled"
+version.workspace = true
+edition.workspace = true
+description = "The nodes of a graph that reach each other, grouped, each group numbered before those it reaches"
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+
+[lints]
+workspace = true

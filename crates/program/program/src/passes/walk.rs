@@ -1,7 +1,44 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::*;
+use xxmi_syntax::Work;
+
+use crate::program::{Source, Stmt};
+
+pub(super) type Bound = Vec<(u32, u32)>;
+
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Held {
+    Written { draw: bool, dispatch: bool },
+    Resource,
+    Other,
+}
+
+#[derive(Clone, Default)]
+pub(super) struct Reached {
+    pub(super) marked: Bound,
+    pub(super) drawn: Bound,
+    pub(super) through: Vec<u32>,
+    pub(super) draws: bool,
+    pub(super) entered: Entered,
+    pub(super) leaves: [Left; 2],
+}
+
+#[derive(Clone, Default, PartialEq)]
+pub(super) struct Left {
+    pub(super) binds: Bound,
+    pub(super) closed: u64,
+}
+
+pub(super) fn union(into: &mut Bound, more: Bound) -> bool {
+    let before = into.len();
+    for one in more {
+        if !into.contains(&one) {
+            into.push(one);
+        }
+    }
+    into.len() != before
+}
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Owner {
@@ -31,12 +68,19 @@ struct Bind {
     slot: u32,
     resource: u32,
     called: bool,
+    nested: bool,
 }
 
 #[derive(Clone)]
 struct Way {
     binds: Vec<Bind>,
     open: u64,
+}
+
+impl Way {
+    fn own(&self) -> impl Iterator<Item = Bind> + '_ {
+        self.binds.iter().copied().filter(|bind| !bind.nested)
+    }
 }
 
 pub(super) struct Seen<'a> {
@@ -58,7 +102,7 @@ impl Seen<'_> {
     }
 
     fn written(&self, bound: &[Bind], work: Work) -> Bound {
-        bound.iter().filter(|bind| self.writes(bind.slot, work)).map(|bind| (bind.slot, bind.resource)).collect()
+        bound.iter().filter(|bind| !bind.nested && self.writes(bind.slot, work)).map(|bind| (bind.slot, bind.resource)).collect()
     }
 
     fn slot(&self, at: u32) -> bool {
@@ -70,7 +114,7 @@ impl Seen<'_> {
     }
 
     fn entering(&self, inherited: &Bound) -> Way {
-        let binds = inherited.iter().map(|&(slot, resource)| Bind { slot, resource, called: true }).collect();
+        let binds = inherited.iter().map(|&(slot, resource)| Bind { slot, resource, called: true, nested: false }).collect();
         Way { binds, open: self.all }
     }
 
@@ -168,22 +212,22 @@ impl<'a> Walk<'a> {
             None if (self.seen.away)(id) => {
                 self.enter(Owner::Handed(id), bound);
                 if self.insert {
-                    self.handed.push((id, bound.binds.iter().map(|bind| (bind.slot, bind.resource)).collect()));
+                    self.handed.push((id, bound.own().map(|bind| (bind.slot, bind.resource)).collect()));
                 }
             }
             None => {}
         }
     }
 
-    // A view another list left bound says nothing of what a pass writes, as no shader need declare it; one a pass's own
-    // section runs a list to bind does.
+    // A view another list left bound says nothing of what a list's own draws write, as no shader need declare it; one a
+    // pass's own section runs a list to bind does, however deep.
     fn left(&self, to: usize, phase: usize, bound: &mut Way) {
-        let Some(list) = self.reached.get(to).filter(|_| self.seen.custom[self.at] && !self.seen.custom[to]) else { return };
+        let Some(list) = self.reached.get(to).filter(|_| !self.seen.custom[to]) else { return };
         let left = &list.leaves[phase];
         bound.binds.retain(|bind| self.seen.bit(bind.slot) & left.closed == 0);
         bound.open &= !left.closed;
         for &(slot, resource) in &left.binds {
-            let bind = Bind { slot, resource, called: false };
+            let bind = Bind { slot, resource, called: false, nested: !self.seen.custom[self.at] };
             if !bound.binds.contains(&bind) {
                 bound.binds.push(bind);
             }
@@ -218,19 +262,19 @@ impl<'a> Walk<'a> {
                 None
             }
             Stmt::Bind { to, from, .. } if self.seen.slot(*to) => {
-                let held: Vec<u32> = match from {
-                    Source::Binding(from) if self.seen.resource(*from) => vec![*from],
-                    Source::Binding(from) => bound.binds.iter().filter(|bind| bind.slot == *from).map(|bind| bind.resource).collect(),
+                let held: Vec<(u32, bool)> = match from {
+                    Source::Binding(from) if self.seen.resource(*from) => vec![(*from, false)],
+                    Source::Binding(from) => bound.binds.iter().filter(|bind| bind.slot == *from).map(|bind| (bind.resource, bind.nested)).collect(),
                     _ => Vec::new(),
                 };
                 bound.binds.retain(|bind| bind.slot != *to);
                 bound.open &= !self.seen.bit(*to);
-                bound.binds.extend(held.into_iter().map(|resource| Bind { slot: *to, resource, called: false }));
+                bound.binds.extend(held.into_iter().map(|(resource, nested)| Bind { slot: *to, resource, called: false, nested }));
                 None
             }
             Stmt::Line { draws: true, .. } => {
                 self.draws = true;
-                for bind in bound.binds.iter().copied().filter(|bind| self.seen.writes(bind.slot, Work::Draw)).collect::<Vec<_>>() {
+                for bind in bound.own().filter(|bind| self.seen.writes(bind.slot, Work::Draw)).collect::<Vec<_>>() {
                     self.drew(bind);
                 }
                 if self.seen.drawing {
@@ -240,14 +284,14 @@ impl<'a> Walk<'a> {
             }
             Stmt::Run { to, id, post, split } => {
                 let split = *split;
-                self.calls.extend(to.map(|to| (to, bound.binds.iter().map(|bind| (bind.slot, bind.resource)).collect())));
+                self.calls.extend(to.map(|to| (to, bound.own().map(|bind| (bind.slot, bind.resource)).collect())));
                 self.ran(*to, *id, bound);
                 if let Some(list) = to.filter(|to| !self.seen.custom[*to]).and_then(|to| self.reached.get(to)) {
                     self.draws |= list.draws;
                     for &(slot, resource) in &list.drawn {
-                        self.drew(Bind { slot, resource, called: false });
+                        self.drew(Bind { slot, resource, called: false, nested: false });
                     }
-                    for bind in bound.binds.iter().copied().filter(|bind| list.through.contains(&bind.slot)).collect::<Vec<_>>() {
+                    for bind in bound.own().filter(|bind| list.through.contains(&bind.slot)).collect::<Vec<_>>() {
                         self.drew(bind);
                     }
                 }

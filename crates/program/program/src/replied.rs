@@ -83,7 +83,7 @@ impl Program {
             let read = resolved(name, Some((first, count)));
             let (held, ..) = unqualified(&read).filter(|(_, _, f, c, _)| (*f, *c) == (first, count))?;
             let Reading::Among(values) = self.tags.reading(under.tags(), &self.seen, &read)? else { return None };
-            let tested = |value: &f64| self.tags.tested.of(held).contains(value);
+            let tested = |value: &f64| self.tags.tested().of(held).contains(value);
             let mut kept: Vec<f64> = values.iter().copied().filter(tested).collect();
             kept.extend(values.iter().copied().find(|value| !tested(value)));
             Some((read, kept))

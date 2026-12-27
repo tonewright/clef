@@ -133,7 +133,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
             }
         }
         namer.section.clone_from(&name);
-        namer.range = xxmi_tags::range(source, document, at);
+        namer.range = xxmi_facts::range(source, document, at);
         namer.has_locals = !locals.is_empty();
         if namer.has_locals {
             namer.locals.insert(name.clone(), locals.iter().cloned().collect());
@@ -186,7 +186,6 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
     crate::tested::tested(&mut program, &mut namer);
     crate::gated::gated(&mut program, &namer);
     crate::latched::latched(&mut program, &mut namer);
-    program.tags = xxmi_tags::Tags::of(source, document);
     let empty = |name: &str| xxmi_syntax::resource_named(document, name).is_some_and(|declared| declared == xxmi_syntax::Resource::default());
     let mut program = finish(program, index, namer, &targets, persist, &empty);
     crate::instance::pooled(&mut program, document);
@@ -195,7 +194,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
     crate::rendered::unbound(&mut program);
     crate::composed::read(&mut program);
     program.pictures = crate::pictures::read(source, document, &program);
-    program.tags.tested = xxmi_tags::tested(&program.nodes, &program.index.atoms);
+    program.tags = xxmi_tags::Tags::of(source, document).tested_by(&program.nodes, &program.index.atoms);
     program.starts = crate::starts::started(program.section("constants").map_or(&[][..], |at| &program.sections[at].body[..]), &program.nodes);
     program.checks = crate::checked::checks(&program);
     Program::of(program)

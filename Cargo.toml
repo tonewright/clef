@@ -31,6 +31,7 @@ fx-hash = { git = "https://github.com/tonewright/tacet", rev = "9f21c6be231d7b24
 key-chord = { git = "https://github.com/tonewright/lexicon", rev = "e68bb672b3be987ebc1716f772505715d948c92c", features = ["capture", "serde", "xxmi"] }
 packed = { path = "crates/base/packed" }
 side-by-side = { path = "crates/base/side-by-side" }
+tangled = { path = "crates/base/tangled" }
 tacet = { git = "https://github.com/tonewright/tacet", rev = "9f21c6be231d7b249ba30eb8a24cf6a7f127d2e9" }
 texture-name = { path = "crates/base/texture-name" }
 texture-words = { git = "https://github.com/tonewright/lexicon", rev = "e68bb672b3be987ebc1716f772505715d948c92c" }

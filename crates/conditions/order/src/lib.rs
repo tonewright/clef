@@ -52,7 +52,7 @@ pub fn ordered(parts: &[u32], reached: &[(usize, Condition)]) -> Vec<usize> {
             }
         }
     }
-    let group = tangled(&after);
+    let group = tangled::tangled(&after);
     let groups = group.iter().max().map_or(0, |last| last + 1);
     let mut members: Vec<Vec<usize>> = vec![Vec::new(); groups];
     (0..count).for_each(|at| members[group[at]].push(at));
@@ -91,56 +91,6 @@ fn told_apart<'a>(reached: &[(usize, &'a Condition)]) -> (Vec<(usize, usize)>, V
         (at, id)
     });
     (seen.collect(), conditions)
-}
-
-fn tangled(after: &[Vec<usize>]) -> Vec<usize> {
-    let count = after.len();
-    let (mut finished, mut seen) = (Vec::with_capacity(count), vec![false; count]);
-    for start in 0..count {
-        if seen[start] {
-            continue;
-        }
-        seen[start] = true;
-        let mut stack = vec![(start, 0usize)];
-        while let Some(top) = stack.len().checked_sub(1) {
-            let (at, next) = stack[top];
-            match after[at].get(next) {
-                Some(&to) => {
-                    stack[top].1 += 1;
-                    if !seen[to] {
-                        seen[to] = true;
-                        stack.push((to, 0));
-                    }
-                }
-                None => {
-                    finished.push(at);
-                    stack.pop();
-                }
-            }
-        }
-    }
-    let mut before: Vec<Vec<usize>> = vec![Vec::new(); count];
-    for (from, tos) in after.iter().enumerate() {
-        tos.iter().for_each(|&to| before[to].push(from));
-    }
-    let (mut group, mut groups) = (vec![usize::MAX; count], 0);
-    for &start in finished.iter().rev() {
-        if group[start] != usize::MAX {
-            continue;
-        }
-        group[start] = groups;
-        let mut stack = vec![start];
-        while let Some(at) = stack.pop() {
-            for &from in &before[at] {
-                if group[from] == usize::MAX {
-                    group[from] = groups;
-                    stack.push(from);
-                }
-            }
-        }
-        groups += 1;
-    }
-    group
 }
 
 #[cfg(test)]

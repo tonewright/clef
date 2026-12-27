@@ -8,9 +8,11 @@ pub mod atoms;
 mod facts;
 mod looks;
 mod placed;
+mod scoped;
 mod seen;
 
 pub use atoms::{resolved, Range};
 pub use facts::{Facts, Foreseen, Replies, Texture};
 pub use looks::{Bound, Looks};
+pub use scoped::{admits, range};
 pub use seen::{shifted, whole, Seen};

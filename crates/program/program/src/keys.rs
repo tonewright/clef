@@ -125,9 +125,15 @@ pub(crate) fn read(document: &Document, at: u32, names: &dyn Names, (namer, scra
     let spelled: Vec<(&str, &str)> = entries.iter().map(|(left, value)| (text(*left), text(*value))).collect();
     settings(&mut key, &spelled);
     let mut stated = false;
+    // The loader goes over the lines and looks each one's value up by its key, so of two lines spelled alike the first
+    // gives the value, and of two spellings of one name the last.
+    let valued = |left: Span| entries.iter().find(|(had, _)| text(*had).trim().eq_ignore_ascii_case(text(left).trim())).map(|&(_, value)| value);
     for &(left, value) in &entries {
-        if !text(left).trim().eq_ignore_ascii_case("condition") {
+        if glides(key.kind, text(left).trim()) && valued(left) == Some(value) {
+            key.glides |= float_setting(document.source(), value, names, namer, scratch).is_some_and(|time| time.trunc() != 0.0);
+        } else if !text(left).trim().eq_ignore_ascii_case("condition") {
             let written = text(left).trim().starts_with('$') || xxmi_syntax::ini_param(text(left).trim().as_bytes());
+            let value = if written { valued(left).unwrap_or(value) } else { value };
             let single = (written && key.kind != ToggleKind::Cycle).then(|| float_setting(document.source(), value, names, namer, scratch)).flatten();
             line(&mut key, text(left), text(value), single, namer);
         } else if !stated {
@@ -180,10 +186,15 @@ fn line(key: &mut Key, left: &str, right: &str, single: Option<f64>, namer: &mut
             ToggleKind::Cycle => xxmi_cycle::cycle(right).into_iter().collect(),
             _ => single.map(|v| vec![v]),
         };
-        match values.filter(|v| !v.is_empty()) {
-            Some(values) if !key.lists.iter().any(|(had, _)| *had == slot) => key.lists.push((slot, values)),
-            Some(_) => {}
-            None => key.unread.push((slot, if key.kind == ToggleKind::Cycle { xxmi_cycle::entries(right).len() } else { 1 })),
+        let place = key.lists.iter().position(|(had, _)| *had == slot);
+        key.unread.retain(|(had, _)| *had != slot);
+        match (values.filter(|v| !v.is_empty()), place) {
+            (Some(values), Some(place)) => key.lists[place].1 = values,
+            (Some(values), None) => key.lists.push((slot, values)),
+            (None, place) => {
+                place.map(|place| key.lists.remove(place));
+                key.unread.push((slot, if key.kind == ToggleKind::Cycle { xxmi_cycle::entries(right).len() } else { 1 }));
+            }
         }
         return;
     }
@@ -205,14 +216,30 @@ fn settings(key: &mut Key, entries: &[(&str, &str)]) {
     key.kind = first("type").map_or(ToggleKind::Activate, kind_of);
     key.wrap = first("wrap").and_then(boolean).unwrap_or(true);
     key.smart = first("smart").and_then(boolean).unwrap_or(true);
-    let glides = |times: &str| match key.kind {
-        ToggleKind::Cycle => xxmi_cycle::cycle(times).into_iter().flatten().any(|time| time != 0.0),
-        _ => times.parse::<f64>().is_ok_and(|time| time != 0.0),
-    };
-    key.glides = ["transition", "release_transition"].into_iter().filter_map(first).any(glides);
     if key.kind == ToggleKind::Cycle {
         let timed = ["transition", "release_transition", "transition_type", "release_transition_type"];
         key.timed = timed.into_iter().filter_map(first).map(|times| xxmi_cycle::entries(times).len()).max().unwrap_or(0);
+        key.glides = first("transition").is_some_and(|times| xxmi_cycle::entries(times).into_iter().any(takes_time));
+    }
+}
+
+// Read as `%i`.
+fn takes_time(entry: &str) -> bool {
+    let digits = entry.trim_start_matches(['+', '-']);
+    let (digits, base) = match digits.as_bytes() {
+        [b'0', b'x' | b'X', ..] => (&digits[2..], 16),
+        [b'0', ..] => (digits, 8),
+        _ => (digits, 10),
+    };
+    digits.chars().map_while(|c| c.to_digit(base)).any(|digit| digit != 0)
+}
+
+// The loader gives back what a key held only where it lets go of one.
+fn glides(kind: ToggleKind, setting: &str) -> bool {
+    match kind {
+        ToggleKind::Cycle => false,
+        ToggleKind::Activate => setting.eq_ignore_ascii_case("transition"),
+        ToggleKind::Hold | ToggleKind::Toggle => ["transition", "release_transition"].into_iter().any(|one| setting.eq_ignore_ascii_case(one)),
     }
 }
 

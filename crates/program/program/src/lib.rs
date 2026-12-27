@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! An ini read as the program the loader runs: its sections lowered to statements over numbered slots, its `[Key*]`
-//! sections, the `filter_index` tags its sections declare and what they read against the textures the game binds, and
-//! the roles its bindings name. Handed text, it opens nothing and asks nothing of a host: `xxmi-eval` runs what it
+//! sections, and what its conditions read of the tags its sections give the textures the game binds (`xxmi-tags`). Handed text, it opens nothing and asks nothing of a host: `xxmi-eval` runs what it
 //! reads.
 
 mod carried;

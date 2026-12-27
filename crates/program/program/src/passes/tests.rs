@@ -193,6 +193,8 @@ fn a_pass_writes_what_its_slots_hold_as_it_works_whoever_bound_them_there() {
     assert_eq!(written("run = CommandListB", "cs-u0 = ResourceX\npost cs-u0 = null"), bound, "its post lines wait for its caller's");
     assert_eq!(written("pre run = CommandListB", "cs-u0 = ResourceX\npost cs-u0 = null"), [], "where a phase is named they run with it");
     assert_eq!(written("cs-u0 = ResourceX\nrun = CommandListB", "cs-u0 = null"), []);
+    let nested = |lines: &str, bind: &str| written(&format!("{lines}\nrun = CommandListB"), &format!("run = CommandListC\n[CommandListC]\n{bind}"));
+    assert_eq!([nested("", "cs-u0 = ResourceX"), nested("cs-u0 = ResourceX", "cs-u0 = null")], [bound.clone(), Vec::new()], "a list leaves what the lists it runs bind");
     assert_eq!(written("cs-u1 = ResourceX\ncs-u0 = ref cs-u1\ncs-u1 = null", ""), bound, "a slot takes what another holds");
 }
 

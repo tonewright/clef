@@ -46,7 +46,8 @@ pub fn dispatch(value: &str) -> Option<[u32; 3]> {
 }
 
 /// The number a draw-call match (`match_first_index`, `match_index_count` and the rest) holds a draw's to, read as `%u`:
-/// what follows the digits leaves the number standing, and a value with none is 0 (LOADER §9). `None` for one that
+/// what follows the digits leaves the number standing, one past 32 bits keeps the low ones, and a value with none is 0
+/// (LOADER §9). `None` for one that
 /// compares by another operator or names a field, which no one number says.
 pub fn draw_match(value: &str) -> Option<u32> {
     let value = value.strip_prefix('=').unwrap_or(value);
@@ -56,8 +57,13 @@ pub fn draw_match(value: &str) -> Option<u32> {
     }
     let value = value.trim_start_matches(|c: char| c.is_ascii_whitespace());
     let (minus, digits) = value.strip_prefix('-').map_or((false, value.strip_prefix('+').unwrap_or(value)), |digits| (true, digits));
-    let held = digits.bytes().take_while(u8::is_ascii_digit).fold(0u32, |all, digit| all.saturating_mul(10).saturating_add(u32::from(digit - b'0')));
+    let held = digits.bytes().take_while(u8::is_ascii_digit).fold(0u64, |all, digit| all.wrapping_mul(10).wrapping_add(u64::from(digit - b'0'))) as u32;
     Some(if minus { held.wrapping_neg() } else { held })
+}
+
+/// The number a `match_priority` holds, held to 32 bits as the loader holds it; 0 for one that is no whole number.
+pub fn priority(value: &str) -> i32 {
+    value.trim().parse::<i64>().map_or(0, |held| held.clamp(i32::MIN.into(), i32::MAX.into()) as i32)
 }
 
 /// The hash a `[TextureOverride*]` section matches by: [`hash`]'s low 32 bits, as the loader keeps it (LOADER §9),

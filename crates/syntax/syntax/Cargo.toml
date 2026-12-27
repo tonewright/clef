@@ -22,6 +22,8 @@ xxmi-answer = { workspace = true }
 xxmi-expr.workspace = true
 # A section's name hashed, folded to lower case.
 fnv-hash.workspace = true
+# The lists that run each other.
+tangled.workspace = true
 
 [dev-dependencies]
 xxmi-syntax = { path = ".", features = ["fixture"] }

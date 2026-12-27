@@ -33,7 +33,7 @@ impl Lowered {
 
     /// The values its own sections tag shaders with that a condition compares `vs` with.
     pub fn vertex_filters(&self) -> Vec<f64> {
-        self.tags.shaders.iter().copied().filter(|value| self.tags.tested.vertex.contains(value)).collect()
+        self.tags.shaders.iter().copied().filter(|value| self.tags.tested().vertex.contains(value)).collect()
     }
 
     fn shader_atom(&self) -> Option<usize> {

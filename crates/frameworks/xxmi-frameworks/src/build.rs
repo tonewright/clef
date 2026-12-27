@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_program::Filters;
+use xxmi_tags::Filters;
 use xxmi_syntax::link::{File, LoadSet, Registry};
 use xxmi_syntax::{Document, Origin};
 

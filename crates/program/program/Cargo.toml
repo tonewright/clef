@@ -21,8 +21,6 @@ fx-hash.workspace = true
 xxmi-facts.workspace = true
 # The tags an ini's sections give what is bound, which its conditions read.
 xxmi-tags.workspace = true
-# A texture's format family, which a format filter's `match_format` and the game's bound view are compared by.
-dxgi-family = { workspace = true }
 
 [lints]
 workspace = true

@@ -13,7 +13,6 @@ use super::loaded::Loaded;
 #[derive(Default)]
 pub(super) struct Resources {
     folders: Vec<String>,
-    files: BTreeMap<String, (usize, String)>,
     buffers: BTreeMap<String, (usize, super::Buffer)>,
     sizes: BTreeMap<String, super::Array>,
     rows: BTreeMap<String, (String, xxmi_syntax::Rows)>,
@@ -77,10 +76,7 @@ impl Resources {
             if let (SectionKind::Resource, Some(_)) = (kind, document.setting(at, "filename")) {
                 let buffer = super::Buffer::from(&declared);
                 if !buffer.file.is_empty() {
-                    self.buffers.entry(across.clone()).or_insert((file, buffer));
-                }
-                if let Some(named) = declared.file {
-                    self.files.entry(across).or_insert((file, named));
+                    self.buffers.entry(across).or_insert((file, buffer));
                 }
             }
         }
@@ -93,8 +89,8 @@ impl Resources {
     }
 
     pub(super) fn files_into(&self, namespace: Option<&str>, here: usize, files: &mut BTreeMap<Arc<str>, String>) {
-        for (name, (at, file)) in &self.files {
-            let file = self.moved_here(*at, here, file);
+        for (name, (at, buffer)) in &self.buffers {
+            let file = self.moved_here(*at, here, &buffer.file);
             if let Some(own) = xxmi_syntax::namespace::own_resource(namespace, name) {
                 files.entry(Arc::from(own)).or_insert_with(|| file.clone());
             }
@@ -103,7 +99,7 @@ impl Resources {
     }
 
     pub(super) fn is_beside(&self, name: &str, here: usize) -> bool {
-        self.files.get(name).is_some_and(|(at, _)| *at != here)
+        self.buffers.get(name).is_some_and(|(at, _)| *at != here)
     }
 
     pub(super) fn buffer(&self, name: &str, here: usize) -> Option<super::Buffer> {

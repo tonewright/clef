@@ -14,7 +14,8 @@ path = "tests/main.rs"
 [dependencies]
 # The shapes a table fills in, and the tags and roles its rows name.
 xxmi-framework-table = { workspace = true }
-xxmi-program = { workspace = true }
+xxmi-answer = { workspace = true }
+xxmi-tags = { workspace = true }
 # The loader's own reading of the files a framework's names are registered from.
 xxmi-syntax = { workspace = true }
 # The closed set a role's word is one of.
@@ -24,6 +25,8 @@ serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+# A mod read under the tables.
+xxmi-program = { workspace = true }
 # The inis of a real library, for a test run by hand.
 xxmi-syntax = { workspace = true, features = ["fixture"] }
 # What each variable of a mod drives, under WWMI's own table.

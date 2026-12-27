@@ -70,7 +70,7 @@ impl<'s> Settings<'s> {
     }
 
     pub(super) fn priority(&self) -> i32 {
-        self.priority.and_then(|value| value.parse().ok()).unwrap_or(0)
+        self.priority.map_or(0, xxmi_syntax::value::priority)
     }
 
     pub(super) fn claim(&self, info: &mut ComponentInfo) {

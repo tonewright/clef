@@ -233,6 +233,8 @@ fn an_ini_that_includes_itself_by_a_path_that_grows_ends_where_windows_opens_non
     let read = paths(&disk(&[("d3dx.ini", "[Include]\ninclude = Mods\\a.ini\n"), ("Mods\\a.ini", "[IncludeX]\ninclude = .\\a.ini\n")]));
     let longest = read.iter().map(String::len).max().unwrap_or_default();
     assert!(read.len() > 100 && longest < 260, "{} files, the longest path {longest}", read.len());
+    let far = format!("Mods\\{}\\a.ini", "角".repeat(90));
+    assert!(paths(&disk(&[("d3dx.ini", "[Include]\ninclude_recursive = Mods\n"), (&far, "[ResourceA]\n")])).contains(&far), "a path is as long as Windows counts it");
 }
 
 #[test]

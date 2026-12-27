@@ -2,7 +2,7 @@
 name = "xxmi-press"
 version.workspace = true
 edition.workspace = true
-description = "A mod's [Key*] sections as the loader keeps them: which of its inis' variables are one, the order a press runs them in, and how a cycle steps"
+description = "A mod's [Key*] sections as the loader keeps them: which of its inis' variables are one and the order a press runs them in"
 license.workspace = true
 publish.workspace = true
 

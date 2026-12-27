@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use xxmi_framework_table::{Does, Library, List};
-use xxmi_program::Role;
+use xxmi_answer::role::Role;
 
 use crate::build::Ini;
 use crate::roles::{CUTOUTMAP, DIFFUSE, FX, GLOW, LIGHTMAP, MATERIALMAP, NORMALMAP, SPECIALMAP};

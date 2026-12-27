@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_eval::{whole, Conditions, Remapped};
-use xxmi_framework_table::Importer;
+use xxmi_framework_table::{Importer, Remapper};
 use xxmi_syntax::{ascii::strip_prefix_ci as after_ci, Kind};
 
 pub use bone_tables::{tabled, Placed};
@@ -18,11 +18,12 @@ pub use xxmi_answer::remaps::{Remaps, Length, Gather};
 mod bone_tables;
 mod forwards;
 
-const COPIED: &str = "ResourceRemappedSkeletonComponent";
-const REWRITTEN: &str = "ResourceRemappedBlendBufferComponent";
+fn names(source: &str, word: &str) -> bool {
+    source.as_bytes().windows(word.len()).any(|at| at.eq_ignore_ascii_case(word.as_bytes()))
+}
 
-/// The palettes an ini builds, `lines` its text with what no line reaches emptied, and which run wrote each.
-pub fn read(source: &str, document: &xxmi_syntax::Document, lines: &[&str], conditions: &Conditions) -> (Remaps, Forwards) {
+/// The palettes an ini builds by the framework's `remapper`, `lines` its text with what no line reaches emptied, and which run wrote each.
+pub fn read(source: &str, document: &xxmi_syntax::Document, lines: &[&str], (conditions, remapper): (&Conditions, Option<&Remapper>)) -> (Remaps, Forwards) {
     let all = conditions.remaps();
     let rewrites: Vec<Option<u32>> = all.iter().filter(|run| run.pass == Importer::BlendReverse).map(|run| one(&run.map)).collect();
     let ids_rewritten = |map: u32| rewrites.iter().any(|at| at.is_none_or(|at| at == map));
@@ -65,9 +66,9 @@ pub fn read(source: &str, document: &xxmi_syntax::Document, lines: &[&str], cond
         }
     }
     let mut out = Remaps { gathers, unread_gathers, ..Remaps::default() };
-    if !source.contains(COPIED) && !source.contains(REWRITTEN) {
+    let Some(named) = remapper.map(|remapper| remapper.exports).filter(|named| names(source, named.palette) || names(source, named.blend)) else {
         return (out, ran);
-    }
+    };
     out.maps = runs.iter().flat_map(|run| &run.palettes).filter_map(|way| maps.get(way.table.as_ref()?)).max().map_or(0, |&maps| maps as usize);
     out.rewritten = blend_maps as usize;
     for (map, file) in runs.iter().filter(|run| run.pass == Importer::BlendForward).filter_map(|run| one(&run.map).zip(table_of(document, run))) {
@@ -115,19 +116,19 @@ pub fn read(source: &str, document: &xxmi_syntax::Document, lines: &[&str], cond
             continue;
         }
         let key = xxmi_syntax::statement::unphased(key);
-        if let Some(at) = component.filter(|_| key.eq_ignore_ascii_case("ResourceBlendBufferOverride")) {
-            if let Some(Ok(of)) = after_ci(xxmi_syntax::value::copy_source(value).unwrap_or_default(), REWRITTEN).map(str::parse::<u32>) {
+        if let Some(at) = component.filter(|_| key.eq_ignore_ascii_case(named.blend_worn)) {
+            if let Some(Ok(of)) = after_ci(xxmi_syntax::value::copy_source(value).unwrap_or_default(), named.blend).map(str::parse::<u32>) {
                 blend_under.entry(at).or_default().insert(of);
             }
-        } else if let Some(rest) = after_ci(key, REWRITTEN) {
+        } else if let Some(rest) = after_ci(key, named.blend) {
             if let (Ok(copied), Some(map)) = (rest.parse::<u32>(), rewriting.take()) {
                 rewritten.insert(copied, map);
             }
-        } else if let Some(at) = component.filter(|_| key.eq_ignore_ascii_case("ResourceMergedSkeletonOverride")) {
-            if let Some(Ok(of)) = after_ci(xxmi_syntax::value::copy_source(value).unwrap_or_default(), COPIED).map(str::parse::<u32>) {
+        } else if let Some(at) = component.filter(|_| key.eq_ignore_ascii_case(named.palette_worn)) {
+            if let Some(Ok(of)) = after_ci(xxmi_syntax::value::copy_source(value).unwrap_or_default(), named.palette).map(str::parse::<u32>) {
                 drawn_under.entry(at).or_default().insert(of);
             }
-        } else if let (Some(rest), Some((map, count, length, table))) = (after_ci(key, COPIED), &palette) {
+        } else if let (Some(rest), Some((map, count, length, table))) = (after_ci(key, named.palette), &palette) {
             let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
             if let Ok(copied) = digits.parse::<u32>() {
                 build(&mut out, copied, (*map, *count), table.clone());

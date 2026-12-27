@@ -3,7 +3,7 @@
 
 //! The loader's own framework, which the tests of this crate and of the crates that read a mod under one run under.
 
-use super::{Framework, Importer, Library, Merger, Pass, Remapper, Slot, Writes};
+use super::{Framework, Importer, Library, Merger, Pass, Remapped, Remapper, Slot, Writes};
 
 /// The loader's own framework, with a library of slots, as tests run under it.
 pub const LOADER: Framework = Framework {
@@ -23,7 +23,7 @@ pub const LOADER: Framework = Framework {
         Pass { names: &["blendremapper"], register: 35, reads: Importer::BlendRemap },
         Pass { names: &["skeletonremapper"], register: 37, reads: Importer::BlendForward },
     ],
-    merger: Some(Merger { names: &["skeletonmerger"], reads: "cs-cb8", writes: "cs-u6", offset: r"\loader\vg_offset", count: r"\loader\vg_count", read_at: "vs-cb4", bone_rows: 3, bone_buffer: Some(0xf02b_af77), marked_at: &["vs-cb4", "vs-cb3"], skeleton: "mergedskeleton" }),
+    merger: Some(Merger { names: &["skeletonmerger"], reads: "cs-cb8", writes: "cs-u6", offset: r"\loader\vg_offset", count: r"\loader\vg_count", read_at: "vs-cb4", bone_rows: 3, bone_buffer: Some(0xf02b_af77), marked_at: &["vs-cb4", "vs-cb3"], skeleton: "mergedskeleton", bone_map: "ResourceDrawBoneMapComponent" }),
     remapper: Some(Remapper {
         map: r"\loader\blend_remap_id",
         count: r"\loader\vg_count",
@@ -32,6 +32,12 @@ pub const LOADER: Framework = Framework {
         skeleton: "cs-t38",
         palette: "cs-u5",
         ids: "vb4",
+        exports: Remapped {
+            palette: "ResourceRemappedSkeletonComponent",
+            blend: "ResourceRemappedBlendBufferComponent",
+            palette_worn: "ResourceMergedSkeletonOverride",
+            blend_worn: "ResourceBlendBufferOverride",
+        },
     }),
     libraries: &[
         Library { namespace: "manager", slot: Some(Slot { declared: "managed_slot_id", active: "active_slot" }), spellings: &[], lists: &[] },

@@ -3,8 +3,8 @@
 
 use std::sync::OnceLock;
 
-use xxmi_framework_table::{Framework, Importer, Merger, Pass, Remapper, Writes};
-use xxmi_program::Filters;
+use xxmi_framework_table::{Framework, Importer, Merger, Pass, Remapped, Remapper, Writes};
+use xxmi_tags::Filters;
 use xxmi_syntax::link::{Registry, BUILT_IN, MAIN};
 
 use crate::build::{filters as read_filters, registry, Ini};
@@ -37,7 +37,7 @@ pub static WWMI: Framework = Framework {
         Pass { names: &["shapekeyloader", "loadshapekeys", "loadshapekeysbatch"], register: 0, reads: Importer::ShapeVertexIds },
         Pass { names: &["shapekeyloader", "loadshapekeys", "loadshapekeysbatch"], register: 1, reads: Importer::ShapeVertexOffsets },
     ],
-    merger: Some(Merger { names: &["skeletonmerger"], reads: "cs-cb8", writes: "cs-u6", offset: r"\wwmiv1\vg_offset", count: r"\wwmiv1\vg_count", read_at: "vs-cb4", bone_rows: 3, bone_buffer: Some(0xf02b_af77), marked_at: &["vs-cb4", "vs-cb3"], skeleton: "mergedskeleton" }),
+    merger: Some(Merger { names: &["skeletonmerger"], reads: "cs-cb8", writes: "cs-u6", offset: r"\wwmiv1\vg_offset", count: r"\wwmiv1\vg_count", read_at: "vs-cb4", bone_rows: 3, bone_buffer: Some(0xf02b_af77), marked_at: &["vs-cb4", "vs-cb3"], skeleton: "mergedskeleton", bone_map: "ResourceDrawBoneMapComponent" }),
     remapper: Some(Remapper {
         map: r"\wwmiv1\blend_remap_id",
         count: r"\wwmiv1\vg_count",
@@ -46,6 +46,12 @@ pub static WWMI: Framework = Framework {
         skeleton: "cs-t38",
         palette: "cs-u5",
         ids: "vb4",
+        exports: Remapped {
+            palette: "ResourceRemappedSkeletonComponent",
+            blend: "ResourceRemappedBlendBufferComponent",
+            palette_worn: "ResourceMergedSkeletonOverride",
+            blend_worn: "ResourceBlendBufferOverride",
+        },
     }),
     libraries: &[rabbitfx::LIBRARY, manager::LIBRARY],
     composites: &[single_layer::COMPOSITE],

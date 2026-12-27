@@ -12,7 +12,7 @@ fixture = []
 
 [dependencies]
 # The roles its libraries bind.
-xxmi-program = { workspace = true }
+xxmi-answer = { workspace = true }
 # The tags its inis give.
 xxmi-tags.workspace = true
 # The names a framework's inis declare, and a section's kind and namespace as the loader reads them.

@@ -56,8 +56,11 @@ impl Control {
     }
 }
 
-// The inis of some controls and those they are read beside, each once, in the loader's order whatever order the
-// controls were given in.
+fn framework(controls: &[&Control]) -> Option<&'static Framework> {
+    let framework = controls.first()?.set.framework;
+    controls.iter().all(|control| std::ptr::eq(control.set.framework, framework)).then_some(framework)
+}
+
 struct Joined<'a> {
     inis: Vec<(&'a str, &'a Program)>,
     asked: Vec<usize>,
@@ -99,9 +102,10 @@ struct Pressed<'a> {
 }
 
 impl<'a> Sequence<'a> {
-    /// Start with the inis of `controls` at rest. None if over the work limit.
+    /// Start with the inis of `controls` at rest. None if over the work limit, for no controls, and for those of mods
+    /// opened under different frameworks.
     pub fn start(controls: &[&'a Control]) -> Option<Self> {
-        let framework = controls.first()?.set.framework;
+        let framework = framework(controls)?;
         let joined = Joined::of(controls);
         let (pressing, now) = xxmi_gathered::bounded(|| Pressing::start(framework, joined.programs()))?;
         let of = Pressed { moved: moved(&joined, &pressing), joined, pressing };
@@ -145,7 +149,6 @@ impl Pressed<'_> {
     }
 }
 
-// Each variable the keys write or read to write, by its lowercased name, as the first ini asked whose keys do holds it.
 fn moved(joined: &Joined, pressing: &Pressing) -> BTreeMap<String, (usize, String)> {
     let mut out = BTreeMap::new();
     for writes in [true, false] {
@@ -157,9 +160,13 @@ fn moved(joined: &Joined, pressing: &Pressing) -> BTreeMap<String, (usize, Strin
     out
 }
 
-/// Run each path of clicks from rest. An outer none indicates that the work limit was reached.
+/// Run each path of clicks from rest. An outer none indicates that the work limit was reached, or controls of mods opened
+/// under different frameworks.
 pub fn clicks(controls: &[&Control], paths: &[Click<'_>]) -> Option<Vec<Option<[Named; 2]>>> {
-    let Some(framework) = controls.first().map(|control| control.set.framework) else { return Some(vec![None; paths.len()]) };
+    if controls.is_empty() {
+        return Some(vec![None; paths.len()]);
+    }
+    let framework = framework(controls)?;
     let joined = Joined::of(controls);
     let programs = joined.programs();
     let click = Key::bare(named("LBUTTON").expect("the loader names the left mouse button"));

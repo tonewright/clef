@@ -14,7 +14,7 @@ use xxmi_syntax::statement::{self, Hands, List, Statement};
 use xxmi_syntax::{SectionKind, Span, Work};
 
 use crate::names::Namer;
-use crate::program::{Lowered, Source, Stmt};
+use crate::program::{Lowered, Stmt};
 pub use xxmi_answer::shaded::Target;
 
 /// A custom shader of the mod's own that draws or dispatches, as what it writes.
@@ -102,8 +102,6 @@ impl crate::Index {
     }
 }
 
-type Bound = Vec<(u32, u32)>;
-
 const ROUNDS: usize = 16;
 
 /// Whether a run reaches a dispatch, from whether its section of the ini dispatches or else the name of its target in
@@ -114,30 +112,6 @@ pub fn dispatches(own: Option<bool>, target: Option<&str>) -> Option<bool> {
         (None, Some(target)) if SectionKind::of(target.as_bytes()) == SectionKind::CustomShader => Some(true),
         _ => None,
     }
-}
-
-#[derive(Clone, Copy, PartialEq)]
-enum Held {
-    Written { draw: bool, dispatch: bool },
-    Resource,
-    Other,
-}
-
-#[derive(Clone, Default)]
-struct Reached {
-    marked: Bound,
-    drawn: Bound,
-    through: Vec<u32>,
-    draws: bool,
-    entered: Entered,
-    leaves: [Left; 2],
-}
-
-// What a list has bound anew, and the slots it has closed, once its lines have run and once its `post` lines have.
-#[derive(Clone, Default, PartialEq)]
-struct Left {
-    binds: Bound,
-    closed: u64,
 }
 
 pub(crate) fn read(program: &mut Lowered) {
@@ -280,16 +254,6 @@ pub(crate) fn shaped_and_cleared<'s>(list: &List, text: &dyn Fn(Span) -> &'s str
         }
     }
     (described, cleared)
-}
-
-fn union(into: &mut Bound, more: Bound) -> bool {
-    let before = into.len();
-    for one in more {
-        if !into.contains(&one) {
-            into.push(one);
-        }
-    }
-    into.len() != before
 }
 
 fn callees_first(callees: &[Vec<usize>]) -> (Vec<usize>, bool) {

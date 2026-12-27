@@ -232,12 +232,12 @@ impl Section {
     }
 
     // The loader compares the names of one priority as they are spelled, case and all (LOADER §10).
-    pub(crate) fn order(&self) -> (i64, &str) {
+    pub(crate) fn order(&self) -> (i32, &str) {
         (self.priority(), &self.spelled)
     }
 
-    fn priority(&self) -> i64 {
-        self.matched.as_deref().and_then(|matched| matched.split(';').find_map(|key| key.strip_prefix("match_priority="))).and_then(|p| p.trim().parse().ok()).unwrap_or(0)
+    fn priority(&self) -> i32 {
+        self.matched.as_deref().and_then(|matched| matched.split(';').find_map(|key| key.strip_prefix("match_priority="))).map_or(0, xxmi_syntax::value::priority)
     }
 
     /// The override's match with a range of its mesh left out, so every part of one mesh matches alike.

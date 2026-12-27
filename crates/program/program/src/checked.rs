@@ -30,7 +30,7 @@ impl Checks {
     /// The sections a check runs where the draw being entered is `entry`'s, by identity, each identity once in the order
     /// its first section runs.
     pub fn admitted(&self, program: &Lowered, entry: Option<Range>) -> Vec<(u32, Vec<usize>)> {
-        let admitted = |sections: &Vec<usize>| -> Vec<usize> { sections.iter().copied().filter(|&at| xxmi_tags::admits(program.sections[at].range, entry)).collect() };
+        let admitted = |sections: &Vec<usize>| -> Vec<usize> { sections.iter().copied().filter(|&at| xxmi_facts::admits(program.sections[at].range, entry)).collect() };
         self.groups.iter().map(|(identity, sections)| (*identity, admitted(sections))).filter(|(_, sections)| !sections.is_empty()).collect()
     }
 
@@ -108,8 +108,8 @@ pub(crate) fn checks(program: &Lowered) -> Checks {
         return Checks { elsewhere: crate::decided::decided(program, &[]).elsewhere, rebound: rebound(program), runnable, ..Checks::default() };
     }
     let (swaps, checked) = swapped(program);
-    let mut found: Vec<((i64, &str), u32, usize)> = Vec::new();
-    let mut gated: Vec<((i64, &str), u32, usize)> = Vec::new();
+    let mut found: Vec<((i32, &str), u32, usize)> = Vec::new();
+    let mut gated: Vec<((i32, &str), u32, usize)> = Vec::new();
     for (at, hash, section) in textures(program, &objects) {
         let one = (section.order(), hash, at);
         if swaps_under(program, &section.body, &|_| true, (false, 0)) {
@@ -149,7 +149,7 @@ pub(crate) fn checks(program: &Lowered) -> Checks {
     Checks { named, groups, own, elsewhere, drawn: told, swapped, checked, rebound: rebound(program), held: held(program), runnable }
 }
 
-fn drawn(program: &Lowered, found: &[((i64, &str), u32, usize)], gated: &[((i64, &str), u32, usize)]) -> Vec<usize> {
+fn drawn(program: &Lowered, found: &[((i32, &str), u32, usize)], gated: &[((i32, &str), u32, usize)]) -> Vec<usize> {
     if gated.is_empty() {
         return Vec::new();
     }

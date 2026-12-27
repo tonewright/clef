@@ -27,7 +27,7 @@ use xxmi_logic::expr::{Expr, Node, Value};
 use xxmi_syntax::{Document, Fate, Origin, SectionKind};
 
 use xxmi_facts::atoms::{held, unqualified, Held};
-use xxmi_facts::{Facts, Range, Texture};
+use xxmi_facts::{Facts, Texture};
 
 /// One section's tag of the textures, or the constant buffers, its match keys describe.
 #[derive(Debug, Clone, PartialEq)]
@@ -60,15 +60,8 @@ impl Tag {
     }
 }
 
-/// Whether a section scoped to one range runs at an entry of another: none at an entry naming no range, as the loader
-/// matches the draw it intercepts.
-pub fn admits(section: Option<Range>, entry: Option<Range>) -> bool {
-    let Some((first, count)) = section else { return true };
-    let Some((at, of)) = entry else { return false };
-    first.is_none_or(|first| Some(first) == at) && count.is_none_or(|count| Some(count) == of)
-}
-
-/// Every tag an ini's sections declare, and the numbers its conditions compare them with.
+/// Every tag an ini's sections declare, and the numbers its conditions compare them with once [`Tags::tested_by`] says
+/// which those are: until then no tag by hash is read.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Tags {
     /// The tags of textures, in file order.
@@ -77,8 +70,7 @@ pub struct Tags {
     pub buffers: Vec<Tag>,
     /// The values its sections tag shaders with.
     pub shaders: Vec<f64>,
-    /// What its conditions compare them with.
-    pub tested: Tested,
+    tested: Tested,
     marks: Vec<(u64, f64)>,
 }
 
@@ -160,13 +152,6 @@ fn is_shader(name: &str) -> bool {
     name.len() == 2 && name.ends_with('s') && name.as_bytes()[0].is_ascii_alphabetic()
 }
 
-/// The range the section names, by the first index and the index count it matches; none where it names neither.
-pub fn range(source: &str, document: &Document, section: u32) -> Option<(Option<u32>, Option<u32>)> {
-    let number = |key: &str| setting(source, document, section, key).and_then(xxmi_syntax::value::draw_match);
-    let found = (number("match_first_index"), number("match_index_count"));
-    (found != (None, None)).then_some(found)
-}
-
 /// The section's `filter_index`.
 pub fn filter(source: &str, document: &Document, section: u32) -> Option<f64> {
     setting(source, document, section, "filter_index").and_then(|value| value.parse::<f64>().ok())
@@ -208,8 +193,7 @@ pub fn hash_tags(source: &str) -> std::collections::BTreeSet<u64> {
     Tags::of(source, &Document::parse(source.as_bytes(), Origin::Included)).marks.into_iter().map(|(hash, _)| hash).collect()
 }
 
-/// The numbers the conditions of `nodes` compare their tags with, `atoms` naming what they read.
-pub fn tested(nodes: &[Node], atoms: &[String]) -> Tested {
+fn tested(nodes: &[Node], atoms: &[String]) -> Tested {
     let held = |expr: Expr| match nodes[expr.0 as usize] {
         Node::Atom(slot) => held(&atoms[slot as usize]),
         _ => None,
@@ -239,6 +223,17 @@ pub fn tested(nodes: &[Node], atoms: &[String]) -> Tested {
 }
 
 impl Tags {
+    /// These tags as the conditions of `nodes` read them, `atoms` naming what those test.
+    pub fn tested_by(mut self, nodes: &[Node], atoms: &[String]) -> Self {
+        self.tested = tested(nodes, atoms);
+        self
+    }
+
+    /// The numbers the ini's conditions compare these with.
+    pub fn tested(&self) -> &Tested {
+        &self.tested
+    }
+
     /// The tags the sections of `document` declare.
     pub fn of(source: &str, document: &Document) -> Self {
         let mut tags = Self::default();
@@ -270,7 +265,7 @@ impl Tags {
                         key: key.flatten(),
                         open: open || [key.map(|k| k.is_some()), first.map(|f: Option<u32>| f.is_some()), count.map(|c: Option<u32>| c.is_some())].contains(&Some(false)),
                         hash: hash.flatten(),
-                        priority: get("match_priority").and_then(|v| v.parse().ok()).unwrap_or(0),
+                        priority: get("match_priority").map_or(0, xxmi_syntax::value::priority),
                         value,
                     };
                     let buffer = matches!((kind.as_deref(), flags.as_deref()), (None, Some("constant_buffer")) | (Some("buffer"), None | Some("constant_buffer")));

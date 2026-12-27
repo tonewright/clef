@@ -24,6 +24,8 @@ fn a_map_is_as_long_as_the_length_its_skeleton_remapper_ran_at_before_its_palett
     assert_eq!(read.lengths, BTreeMap::from([(0, vec![539]), (1, vec![1024]), (2, vec![512])]));
     assert_eq!(read.groups, BTreeMap::from([(0, (0, 3)), (1, (1, 4)), (2, (2, 5))]));
     assert!(!read.unread);
+    let spelled = remapped("", &palette(0, 3, "539").replace("ResourceRemapped", "resourceremapped"));
+    assert_eq!(spelled.groups, BTreeMap::from([(0, (0, 3))]), "a name is one however its letters are cased");
     let theirs = remapped("", &palette(0, 3, "539").replace("WWMIv1\\blend_remap_bone_count", "Mine\\blend_remap_bone_count"));
     assert_eq!(theirs.lengths, BTreeMap::from([(0, vec![512])]));
     let left = remapped("[TextureOverrideLeft]\nhash = 0a0b0c0d\n$\\WWMIv1\\blend_remap_bone_count = 1024\n", &palette(0, 3, ""));

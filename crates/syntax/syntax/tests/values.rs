@@ -44,8 +44,13 @@ fn a_dispatch_is_three_whole_counts_and_nothing_else() {
 }
 
 #[test]
+fn a_priority_past_32_bits_is_the_furthest_they_hold() {
+    assert_eq!(["3000000000", "-3000000000", " 7", "x"].map(xxmi_syntax::value::priority), [i32::MAX, i32::MIN, 7, 0]);
+}
+
+#[test]
 fn a_draw_match_is_the_number_it_opens_with_whatever_follows_and_none_where_it_compares_or_names_a_field() {
     assert_eq!(["7", "= 7", "7 ; the body", "+7", "body", ""].map(draw_match), [Some(7), Some(7), Some(7), Some(7), Some(0), Some(0)]);
-    assert_eq!(["99999999999", "-1"].map(draw_match), [Some(u32::MAX); 2]);
+    assert_eq!(["99999999999", "-1"].map(draw_match), [Some(1_215_752_191), Some(u32::MAX)]);
     assert_eq!(["> 7", "!7", "width", "width * 2"].map(draw_match), [None; 4]);
 }

@@ -122,7 +122,7 @@ fn does_no_more(places: &[Option<At>], of: &Part, than: [&Part; 2]) -> bool {
     of.shots.iter().all(|(key, ways)| than.iter().any(|part| part.shots.get(key).is_some_and(|more| holds(places, more, ways)))) && of.ran.iter().all(|(at, when)| than.iter().any(|part| ran(part, at, when)))
 }
 
-// The facts read a part's pass without a variant's input more (FACTS §2), so a register only the variant binds names
+// The facts read a part's pass without a variant's input more , so a register only the variant binds names
 // another texture there: a glow mask was once worn as a ramp for it. A register the game binds nothing at is the
 // mod's own, as a cutout mask at t117 is.
 fn variant(base: &[Sheet], filtered: &[Sheet], binds: &dyn Fn(u32) -> bool) -> bool {

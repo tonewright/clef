@@ -54,6 +54,13 @@ fn lists_run_from_each_other_are_followed_across_inis_to_the_depth_limit_past_wh
     };
     assert_eq!((chain(15), chain(16)), (None, Some(Refused::TooLarge)));
     assert!(asked("[CommandListTurn]\n$n = $n + 1\nrun = CommandListTurn\n[Present]\nrun = CommandListTurn\n").is_ok());
+    let ring = |first: bool| {
+        let lists: String = (0..13).map(|i| if i == 12 { String::from("[CommandListC12]\ndrawindexed = 3, 0, 0\n") } else { format!("[CommandListC{i}]\nrun = CommandListC{}\n", i + 1) }).collect();
+        let (a, b) = ("[CommandListA]\nrun = CommandListB\nrun = CommandListC0\n", "[CommandListB]\nrun = CommandListA\n[CommandListD]\nrun = CommandListE\n[CommandListE]\nrun = CommandListB\n");
+        let part = "[TextureOverrideP]\nhash = 11111111\nmatch_first_index = 0\nmatch_index_count = 3\nrun = CommandListD\n";
+        asked(&if first { format!("{part}{b}{a}{lists}") } else { format!("{a}{b}{lists}{part}") }).err()
+    };
+    assert_eq!([ring(true), ring(false)], [const { Some(Refused::TooLarge) }; 2], "lists that run each other nest as deep whichever is written first");
 }
 
 #[test]

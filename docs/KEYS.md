@@ -17,15 +17,20 @@
 ## Pressing one (OV `Override::Activate`, `Override::Deactivate`, `KeyOverrideCycle::DownEvent`, `OverrideTransition::UpdateTransitions`)
 
 - Keys are looked at once a frame, all of them, by the name each section is registered under.
-- A key whose `condition` is false does nothing. A cycle has stepped by then, as the condition is its new position's.
+- A key whose `condition` is false does nothing as it is pressed; letting go of a `hold` asks none. A cycle has stepped
+  by then, as the condition is its new position's.
 - A key runs its list at once, but what it sets waits until every key was looked at. So no list or condition sees what
   another key of the frame set; a cycle finding its place by `smart` does.
-- The `post` lines of a cycle's and an `activate`'s list run after that, on the values set.
+- The `post` lines of a cycle's and an `activate`'s list run after that, on the values set, or on the first step towards
+  them where a `transition` takes time.
 - A `hold` sets its values while it is down and puts them back as it is let go; a `toggle` does so at every second
   press. Letting go runs the list's `post` lines, on the values still held, and none of its others.
 - A value two keys hold goes back to what it was before both, once the last of them lets go.
 - A cycle steps to its next position, `back` to the one before; without `wrap` one at its end does nothing. `back` is no
   key of any other type. Under `smart` it first finds where it is: its own position while that one's values all hold,
-  else the first whose do.
+  else the first whose do. One that has no position yet goes to its first, and by `back` to its last.
+- A position of a cycle runs the `run` entries of every position before it too, the last again for each position past
+  the list's end, as the loader never empties the list it adds them to. Clef runs the position's own alone.
+- `release_transition` is only for a `hold` or a `toggle` let go.
 - A `transition` moves a value through every number between over its time, so whatever hangs on such a variable may be
   seen at any of them.

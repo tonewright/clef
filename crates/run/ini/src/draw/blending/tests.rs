@@ -122,3 +122,15 @@ fn a_draw_fades_as_the_first_render_target_that_blends_does_its_own_line_over_ev
     assert_eq!(drawn("blend = ADD BLEND_FACTOR INV_BLEND_FACTOR\nblend[1] = disable"), half);
     assert_eq!(drawn("blend = ADD BLEND_FACTOR INV_BLEND_FACTOR\nblend[0] = ADD ONE ONE"), [None]);
 }
+
+#[test]
+fn a_list_run_through_a_shader_and_plainly_is_one_draw_wherever_either_runs_it() {
+    let read = |first: &str, inside: &str| {
+        let source = format!("[Constants]\nglobal persist $hat = 0\nglobal $off = 0\n[KeyHat]\nkey = h\ntype = cycle\n$hat = 0,1\n[CustomShaderGlow]\nsampler = linear_filter\nif {inside}\nrun = CommandListHat\nendif\n[CommandListHat]\ndrawindexed = 3, 27, 0\n[TextureOverrideComponent0]\nhash = 11111111\nmatch_first_index = 0\nmatch_index_count = 30\n{first}\nrun = CustomShaderGlow\n; Hat\nrun = CommandListHat\n");
+        let read = draws(&source);
+        read.calls.iter().chain(&read.layers).map(|call| (call.count, call.condition.is_always(), call.ordinals.len())).collect::<Vec<_>>()
+    };
+    for inside in ["$hat == 1", "$off == 1", "$off == 0"] {
+        assert_eq!(read("; Glow", inside), [(3, true, 0)], "{inside}");
+    }
+}

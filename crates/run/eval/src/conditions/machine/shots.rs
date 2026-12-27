@@ -41,6 +41,7 @@ pub(super) struct Watching {
     pub(super) read_back: Vec<Vec<Option<usize>>>,
     pub(super) named: FxMap<u32, String>,
     pub(super) shading: Vec<usize>,
+    shaded: FxSet<usize>,
     told: usize,
     telling: Vec<bool>,
     pub(super) shaders: Vec<Shader>,
@@ -53,6 +54,10 @@ pub(super) fn watching(program: &Program, host: &dyn Host, beside: Option<&Besid
     let mut passes = Passes::default();
     use xxmi_syntax::{Register, Stage};
     let computing = |name: &&str| matches!(xxmi_syntax::slot(name), Some((Register::Texture(Stage::Compute) | Register::Unordered(Stage::Compute) | Register::Constants(Stage::Compute), _)));
+    watching.shaded = match beside {
+        Some(b) => xxmi_program::shaded(b.programs, |q, to, id| b.reach[q].run(q, to, id), b.home),
+        None => xxmi_program::shaded(&[program], |_, to, _| Some((0, to?)), 0),
+    };
     let across = super::beside::across(program, beside.map_or(&[][..], |b| &b.extra[..]));
     watching.compute = across.iter().map(computing).collect();
     watching.params = super::beside::parameters(program, beside);
@@ -345,7 +350,7 @@ impl Machine<'_> {
         if matches!(taken, Taken::Draw) && !path.when(&self.memo).is_never() {
             self.rendering(id);
         }
-        if (ranged.is_some() || matches!(taken, Taken::Draw) && !self.watching.shading.is_empty()) && self.home() && !path.when(&self.memo).is_never() {
+        if matches!(taken, Taken::Draw) && self.home() && (ranged.is_some() || self.watching.shaded.contains(&id)) {
             let index = &self.program.index;
             let (called, top) = (index.record(self.row, id), index.record(self.row, self.top));
             self.keep_shot((called, HOME, super::super::ways::CALLED), path, Holding::default());

@@ -39,7 +39,11 @@ impl Walk<'_> {
                         let call = DrawCall { condition: when.and(&ranged), opacity: fade.and_then(Fade::opacity), fade: *fade, base_vertex: moved.base, whole: moved.whole, ..DrawCall::drawn(component, first, count, label) };
                         // The shader's own line, which is where the draw is changed, and not the `run` that reached it.
                         let line = if moved.there.is_some() { no } else { moved.at };
-                        self.walked.push(Walked { composited: composited.is_some(), handed, ..Walked::new(call, line, moved.entered(conditions, entry, no, filed), self.lists.here.clone()) });
+                        let one = Walked { composited: composited.is_some(), handed, ..Walked::new(call, line, moved.entered(conditions, entry, no, filed), self.lists.here.clone()) };
+                        match self.walked.iter_mut().find(|had| had.draws_again(&one)) {
+                            Some(had) => had.also(one),
+                            None => self.walked.push(one),
+                        }
                     }
                 }
             }

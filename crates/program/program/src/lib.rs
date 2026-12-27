@@ -60,7 +60,7 @@ pub const NESTED: usize = 512;
 
 pub use checked::Checks;
 pub use starts::declared;
-pub use link::{lines_of, reaching, shared_binding, shared_variable, Reach};
+pub use link::{lines_of, reaching, shaded, shared_binding, shared_variable, Reach};
 pub use filters::set_of;
 pub use xxmi_answer::texture::Unmatched;
 pub use xxmi_tags::{hash_tags, Filters};

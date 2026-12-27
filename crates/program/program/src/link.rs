@@ -4,10 +4,10 @@
 //! A mod's inis as one load set: the section another of them holds that a `run` reaches, and the name each variable
 //! and binding goes by across them, as the loader registers them.
 
-use fx_hash::FxMap;
+use fx_hash::{FxMap, FxSet};
 use xxmi_syntax::link::registered_name;
 
-use crate::{across, Key, Lowered, Program};
+use crate::{across, Key, Lowered, Program, Stmt};
 
 /// What each `run` of a program reaches in another program of its load set: by statement, and by a key's position.
 #[derive(Clone, Default, PartialEq)]
@@ -45,6 +45,23 @@ impl Reach {
         let keys = self.keys.iter().map(|(&position, &(q, section))| (position, (at(q), section))).collect();
         Self { runs, keys }
     }
+}
+
+/// The draws of the program `home` a `[CustomShader*]` of any of `programs` that sets a shader or a state reaches: one
+/// line drawn both in that shader and out of it is two draws.
+pub fn shaded(programs: &[&Program], reach: impl Fn(usize, Option<usize>, usize) -> Option<(usize, usize)>, home: usize) -> FxSet<usize> {
+    let sections = programs.iter().enumerate().flat_map(|(q, program)| program.sections.iter().enumerate().map(move |(at, section)| (q, at, section)));
+    let mut ways: Vec<(usize, usize)> = sections.filter(|(.., section)| !section.shading.is_empty()).map(|(q, at, _)| (q, at)).collect();
+    let mut seen: FxSet<(usize, usize)> = ways.iter().copied().collect();
+    let mut draws = FxSet::default();
+    while let Some((q, at)) = ways.pop() {
+        Stmt::each(&programs[q].sections[at].body, &mut |stmt| match stmt {
+            Stmt::Run { to, id, .. } => ways.extend(reach(q, *to, *id).filter(|to| seen.insert(*to))),
+            Stmt::Line { id, draws: true, .. } if q == home => _ = draws.insert(*id),
+            _ => {}
+        });
+    }
+    draws
 }
 
 /// For each program, what its `run`s of sections it does not hold reach in another program.

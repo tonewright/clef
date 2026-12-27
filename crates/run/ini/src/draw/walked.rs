@@ -35,6 +35,19 @@ impl Walked {
         Self { call, line, entered, lists, composited: false, handed: None, beside: None, lent: None }
     }
 
+    // A line's ways are read whole, whichever `run` reached it.
+    pub(super) fn draws_again(&self, one: &Self) -> bool {
+        let drawn = |one: &Self| (one.call.component, one.call.first_index, one.call.count, one.call.base_vertex, one.call.whole, one.call.fade);
+        let plain = |one: &Self| one.handed.is_none() && one.entered.beside.is_none() && one.entered.filed.is_none();
+        plain(self) && plain(one) && (self.line, self.entered.entry, self.entered.line, self.composited) == (one.line, one.entered.entry, one.entered.line, one.composited) && drawn(self) == drawn(one)
+    }
+
+    pub(super) fn also(&mut self, one: Self) {
+        self.call.condition = self.call.condition.or(&one.call.condition);
+        self.call.label = self.call.label.take().or(one.call.label);
+        self.lists.extend(one.lists.into_iter().filter(|ran| !self.lists.contains(ran)).collect::<Runs>());
+    }
+
     pub(super) fn draws(&self) -> bool {
         !self.call.condition.is_never() || self.beside.iter().flatten().any(|(_, when)| !when.is_never())
     }

@@ -19,10 +19,10 @@ fn scene() -> Scene<'static> {
 #[test]
 fn the_cores_namespaces_the_libraries_and_the_exporters_flags_are_the_loaders() {
     let host = scene();
-    for name in [r"\wwmiv1\vg_count", r"\rabbitfx\h", r"\modmanageragl\group_9\active_slot", r"\shaderfixes\help.ini\x", r"\time\deltatime", r"\chixia\master\active", "mod_enabled"] {
+    for name in [r"\wwmiv1\vg_count", r"\rabbitfx\h", r"\modmanageragl\group_9\active_slot", r"\shaderfixes\help.ini\x", r"\time\deltatime", r"\someone\master\active", "mod_enabled"] {
         assert!(host.framework().owns(name), "{name}");
     }
-    for name in [r"\chixia\master\swapvar", "swapvar", r"\shaderfixes\x", r"\wwmiv1x\vg_count", r"\time\elsewhere"] {
+    for name in [r"\someone\master\swapvar", "swapvar", r"\shaderfixes\x", r"\wwmiv1x\vg_count", r"\time\elsewhere"] {
         assert!(!host.framework().owns(name), "{name}");
     }
 }
@@ -121,25 +121,25 @@ fn the_cores_mod_id_reads_as_zero_its_mods_on_and_a_managers_slot_as_the_one_the
 fn a_mod_writing_the_cores_shape_key_and_scale_variables_drives_them() {
     let program = Program::read(
         r"[Constants]
-global persist $boob = 0
+global persist $belt = 0
 global persist $size = 1
-[KeyBoob]
+[KeyBelt]
 key = b
 type = cycle
-$boob = 0,1
+$belt = 0,1
 [KeySize]
 key = s
 type = cycle
 $size = 1,2
 [Present]
 $\WWMIv1\shapekey_id = 89
-$\WWMIv1\shapekey_value = $boob
+$\WWMIv1\shapekey_value = $belt
 $\WWMIv1\custom_mesh_scale = $size
 ",
     );
     let found = kinds(&WWMI, &[&program]);
     let drives = |name: &str| found.iter().find(|v| v.name == name).map(|v| v.drives.clone());
-    assert_eq!(drives("boob"), Some(vec![Drive::ShapeKey(89)]));
+    assert_eq!(drives("belt"), Some(vec![Drive::ShapeKey(89)]));
     assert_eq!(drives("size"), Some(vec![Drive::MeshScale]));
 }
 

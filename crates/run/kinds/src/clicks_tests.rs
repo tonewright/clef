@@ -380,7 +380,7 @@ endif
 fn a_value_put_back_under_a_saved_choice_is_the_menu_s_and_a_number_set_under_one_is_its_table() {
     let found = of(&[r"
 [Constants]
-global persist $bra = 0
+global persist $vest = 0
 global persist $restore = 0
 global persist $look = 0
 global persist $saved_look = 1
@@ -388,7 +388,7 @@ global $chest = 0
 
 [Present]
 if cursor_x > 0.5 && cursor_x < 0.6
-    $bra = 1 - $bra
+    $vest = 1 - $vest
 endif
 if cursor_x > 0.7 && cursor_x < 0.8
     $restore = 1
@@ -397,7 +397,7 @@ if $restore == 1
     $look = $saved_look
     $restore = 0
 endif
-if $bra == 1
+if $vest == 1
     $chest = 1
 else
     $chest = 0

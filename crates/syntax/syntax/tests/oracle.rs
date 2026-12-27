@@ -94,9 +94,9 @@ fn read(set: &LoadSet) -> Warnings {
 }
 
 #[test]
-#[ignore = "compares the loader's own d3d11_log.txt, beside TIMBRE_LIBRARY, with the installed load set"]
+#[ignore = "compares the loader's own d3d11_log.txt, beside CLEF_MODS, with the installed load set"]
 fn the_loaders_log_warns_about_exactly_the_lines_the_tree_refuses() {
-    let Some(root) = std::env::var("TIMBRE_LIBRARY").ok().and_then(|l| PathBuf::from(l).parent().map(PathBuf::from)) else {
+    let Some(root) = std::env::var("CLEF_MODS").ok().and_then(|l| PathBuf::from(l).parent().map(PathBuf::from)) else {
         return;
     };
     let Ok(log) = std::fs::read(root.join("d3d11_log.txt")) else { return };

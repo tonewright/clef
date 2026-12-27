@@ -125,7 +125,7 @@ fn a_list_run_by_its_namespaced_name_is_walked_as_the_loader_walks_it() {
 
 #[test]
 fn a_shader_arms_bind_on_a_section_that_dresses_the_games_part_is_armed_there() {
-    let ini = format!("[ShaderOverrideFix]\nhash = 5773acbe4d2a8c46\nfilter_index = 1000\n[TextureOverrideEvelynFaceIB]\nhash = ddf4efa6\n{ARM}\n{SWAP}[ResourceTexture7]\nfilename = Textures/Face.dds\n");
+    let ini = format!("[ShaderOverrideFix]\nhash = 5773acbe4d2a8c46\nfilter_index = 1000\n[TextureOverrideSingerFaceIB]\nhash = ddf4efa6\n{ARM}\n{SWAP}[ResourceTexture7]\nfilename = Textures/Face.dds\n");
     let read = crate::draws(&xxmi_frameworks::ZZMI, &ini);
     assert_eq!(read.components.iter().map(|c| (c.own.is_some(), c.armed.contains("resourcetexture7"))).collect::<Vec<_>>(), [(true, true)]);
 }

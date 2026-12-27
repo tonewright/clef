@@ -398,17 +398,17 @@ endif
 ";
 
 const WATER_BODY: &str = r"[Constants]
-global persist $xiong = 0
-[KeyXiong]
+global persist $waist = 0
+[KeyWaist]
 key = VK_F1
 type = cycle
-$xiong = 0,1
+$waist = 0,1
 [TextureOverrideComponent3]
 hash = aaaaaaaa
 match_first_index = 0
 match_index_count = 9
 drawindexed = 9, 0, 0
-$\Water\shape = $xiong
+$\Water\shape = $waist
 run = CommandList\Water\Route
 ";
 
@@ -416,17 +416,17 @@ run = CommandList\Water\Route
 fn a_switch_an_override_copies_into_another_ini_s_variable_before_running_its_list_decides_that_list() {
     let together = read_together_beside(&WWMI, &[&Registry::default()], &[(r"Mods\M\mod.ini", WATER_BODY)], &[(r"Mods\M\Water\core.ini", WATER_CORE), (r"Mods\M\Water\routes.ini", WATER_ROUTES)], &Seen::default(), &Default::default());
     let calls = &together.draws[0].calls;
-    let drawn = |first: u32, xiong: i32| calls.iter().any(|c| c.first_index == first && c.count != 9 && c.condition.holds(&state(&[("xiong", xiong)])));
+    let drawn = |first: u32, waist: i32| calls.iter().any(|c| c.first_index == first && c.count != 9 && c.condition.holds(&state(&[("waist", waist)])));
     assert!(drawn(0, 0) && !drawn(0, 1) && drawn(3, 1) && !drawn(3, 0), "{calls:?}");
     assert!(!calls.iter().any(|c| c.condition.variables().iter().any(|v| v.eq_ignore_ascii_case(r"\water\shape"))), "{calls:?}");
 }
 
 #[test]
 fn two_overrides_copying_different_switches_into_one_list_s_variable_each_draw_that_list_under_their_own() {
-    let body = format!("{WATER_BODY}[KeyWet]\nkey = VK_F2\ntype = cycle\n$wet = 0,1\n[TextureOverrideComponent4]\nhash = aaaaaaaa\nmatch_first_index = 9\nmatch_index_count = 9\ndrawindexed = 9, 9, 0\n$\\Water\\shape = $wet\nrun = CommandList\\Water\\Route\n").replace("global persist $xiong = 0\n", "global persist $xiong = 0\nglobal persist $wet = 0\n");
+    let body = format!("{WATER_BODY}[KeyWet]\nkey = VK_F2\ntype = cycle\n$wet = 0,1\n[TextureOverrideComponent4]\nhash = aaaaaaaa\nmatch_first_index = 9\nmatch_index_count = 9\ndrawindexed = 9, 9, 0\n$\\Water\\shape = $wet\nrun = CommandList\\Water\\Route\n").replace("global persist $waist = 0\n", "global persist $waist = 0\nglobal persist $wet = 0\n");
     let together = read_together_beside(&WWMI, &[&Registry::default()], &[(r"Mods\M\mod.ini", &body)], &[(r"Mods\M\Water\core.ini", WATER_CORE), (r"Mods\M\Water\routes.ini", WATER_ROUTES)], &Seen::default(), &Default::default());
     let calls = &together.draws[0].calls;
-    let drawn = |component: u32, (xiong, wet): (i32, i32)| calls.iter().any(|c| c.component == component && (c.first_index, c.count) == (0, 3) && c.condition.holds(&state(&[("xiong", xiong), ("wet", wet)])));
+    let drawn = |component: u32, (waist, wet): (i32, i32)| calls.iter().any(|c| c.component == component && (c.first_index, c.count) == (0, 3) && c.condition.holds(&state(&[("waist", waist), ("wet", wet)])));
     assert!(drawn(3, (0, 1)) && !drawn(3, (1, 0)), "{calls:?}");
     assert!(drawn(4, (1, 0)) && !drawn(4, (0, 1)), "{calls:?}");
 }

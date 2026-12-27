@@ -9,7 +9,7 @@ use xxmi_syntax::link::Registry;
 const FACE: &str = "[Constants]
 global persist $hair = 0
 
-[TextureOverrideEvelynFaceIB]
+[TextureOverrideSingerFaceIB]
 hash = ddf4efa6
 match_priority = 0
 if $hair == 0
@@ -25,13 +25,13 @@ filename = FaceDiffuse.dds
 filename = FaceDiffuse21.dds
 ";
 
-const BODY: &str = "[TextureOverrideEvelynBodyIB]
+const BODY: &str = "[TextureOverrideSingerBodyIB]
 hash = 11111111
 match_first_index = 0
 match_index_count = 12
 drawindexed = 12, 0, 0
 
-[TextureOverrideEvelynHairIB]
+[TextureOverrideSingerHairIB]
 hash = 22222222
 Resource\\ZZMI\\Diffuse = ref ResourceHair
 

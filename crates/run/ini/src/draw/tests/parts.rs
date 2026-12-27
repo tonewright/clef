@@ -188,9 +188,9 @@ hash = not-an-override
 }
 
 #[test]
-#[ignore = "walks a real mod library from TIMBRE_LIBRARY"]
+#[ignore = "walks a real mod library from CLEF_MODS"]
 fn every_draw_names_the_line_it_was_read_from() {
-    let root = std::env::var("TIMBRE_LIBRARY").expect("set TIMBRE_LIBRARY");
+    let root = std::env::var("CLEF_MODS").expect("set CLEF_MODS");
 
     let mut files = 0;
     let mut calls = 0;

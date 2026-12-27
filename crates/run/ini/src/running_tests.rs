@@ -191,10 +191,10 @@ fn running_the_exporter_s_shape_agrees_with_reading_it() {
 }
 
 #[test]
-#[ignore = "walks a real mod library from TIMBRE_LIBRARY"]
+#[ignore = "walks a real mod library from CLEF_MODS"]
 fn running_a_real_library_agrees_with_reading_it() {
-    let Ok(root) = std::env::var("TIMBRE_LIBRARY") else {
-        panic!("set TIMBRE_LIBRARY");
+    let Ok(root) = std::env::var("CLEF_MODS") else {
+        panic!("set CLEF_MODS");
     };
     let mut found = Parity::default();
     let mut inis = 0;

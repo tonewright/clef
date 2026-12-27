@@ -7,12 +7,12 @@ use super::*;
 fn a_draw_a_component_hands_to_a_shader_by_variables_is_the_components_under_its_condition() {
     let ini = "\
 [Constants]
-global persist $panties = 0
+global persist $coat = 0
 
 [TextureOverrideComponent4]
 hash = afa1587c
 drawindexed = 26217, 299307, 0
-if $panties == 0
+if $coat == 0
     $_1 = 1419
     $_2 = 297300
     run = CustomShaderCullNone

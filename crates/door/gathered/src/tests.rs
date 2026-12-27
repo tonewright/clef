@@ -76,13 +76,13 @@ fn a_mod_sharing_a_namespace_with_its_pack_reads_the_ini_declaring_what_it_names
 
 #[test]
 fn a_mod_wants_the_namespaces_it_names_that_nothing_declares_and_what_a_host_states_of_one_answers_it() {
-    let mine = "namespace = mine\n[Constants]\nglobal $x = 0\n[Present]\nif $\\iuno\\Master\\swapvar == 1 && $\\mine\\x == 0 && $\\WWMIv1\\vg_count == 0\nendif\n; $\\commented\\out = 1\n$x = $\\iuno\\master\\other\nrun = CommandList\\Head\\Bind\n";
+    let mine = "namespace = mine\n[Constants]\nglobal $x = 0\n[Present]\nif $\\someone\\Master\\swapvar == 1 && $\\mine\\x == 0 && $\\WWMIv1\\vg_count == 0\nendif\n; $\\commented\\out = 1\n$x = $\\someone\\master\\other\nrun = CommandList\\Head\\Bind\n";
     let own = || Ini::own(r"Mods\A\mod.ini", mine);
     let names = |of: &[&str]| of.iter().map(|name| name.to_string()).collect::<BTreeSet<_>>();
     let want = |variables: &[&str], used: bool| Wanted { variables: names(variables), used };
-    let alone = BTreeMap::from([(String::from("head"), want(&[], true)), (String::from(r"iuno\master"), want(&["other", "swapvar"], false))]);
+    let alone = BTreeMap::from([(String::from("head"), want(&[], true)), (String::from(r"someone\master"), want(&["other", "swapvar"], false))]);
     assert_eq!([Gathered::of(&WWMI, vec![own()]).wants(), wanted(&WWMI, &[own()]).unwrap()], [alone.clone(), alone]);
-    let stated = Gathered::of(&WWMI, vec![own(), Ini::stating(r"iuno\master", ["other", "swapvar"])]);
+    let stated = Gathered::of(&WWMI, vec![own(), Ini::stating(r"someone\master", ["other", "swapvar"])]);
     assert_eq!(stated.wants().into_keys().collect::<Vec<_>>(), ["head"]);
 }
 

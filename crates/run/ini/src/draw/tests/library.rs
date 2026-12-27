@@ -4,10 +4,10 @@
 use super::*;
 
 #[test]
-#[ignore = "walks a real mod library from TIMBRE_LIBRARY"]
+#[ignore = "walks a real mod library from CLEF_MODS"]
 fn no_two_visible_draws_in_a_real_library_overlap() {
-    let Ok(root) = std::env::var("TIMBRE_LIBRARY") else {
-        panic!("set TIMBRE_LIBRARY to a mods folder");
+    let Ok(root) = std::env::var("CLEF_MODS") else {
+        panic!("set CLEF_MODS to a mods folder");
     };
 
     let (mut inis, mut declared_overlap, mut visible_overlap) = (0usize, 0usize, 0usize);
@@ -107,10 +107,10 @@ fn no_two_visible_draws_in_a_real_library_overlap() {
 }
 
 #[test]
-#[ignore = "walks a real mod library from TIMBRE_LIBRARY"]
+#[ignore = "walks a real mod library from CLEF_MODS"]
 fn renaming_every_section_a_library_declares_reads_the_same_mods() {
-    let Ok(root) = std::env::var("TIMBRE_LIBRARY") else {
-        panic!("set TIMBRE_LIBRARY to a mods folder");
+    let Ok(root) = std::env::var("CLEF_MODS") else {
+        panic!("set CLEF_MODS to a mods folder");
     };
     let (mut files, mut renamed, mut apart) = (0usize, 0usize, Vec::new());
     for path in xxmi_syntax::link::fixture::inis_under(std::path::Path::new(&root)) {

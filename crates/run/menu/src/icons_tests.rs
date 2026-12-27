@@ -14,18 +14,18 @@ fn named(names: &[&str]) -> Vec<String> {
 fn an_icon_is_a_resource_bound_to_a_texture_slot_once_with_every_test_it_is_bound_under_outside_the_game_s_draws() {
     let program = Program::read(
         "[Present]\nif $count > 0\n    $current = $count\nendif\nif $open == 1\n    if $count == 2 && $hair == 1\n        ps-t100 = resourcemenutop\n        vb0 = ResourceMenuSkirt\n    endif\nendif\n\
-         if $lang == 1\n    ps-t100 = ResourceMenuBra\nelse\n    ps-t101 = ResourceMenuBraEn\nendif\nps-t102 = ResourceFrame\n\
+         if $lang == 1\n    ps-t100 = ResourceMenuVest\nelse\n    ps-t101 = ResourceMenuVestEn\nendif\nps-t102 = ResourceFrame\n\
          [TextureOverrideBody]\nhash = abcdef01\nif $hair == 1\n    ps-t0 = ResourceMenuTop\nendif\nrun = CommandListSkin\n\
          [CommandListSkin]\nrun = CommandListTan\n[CommandListTan]\nif $hair == 2\n    ps-t1 = ResourceMenuSkirt\nendif\n\
-         [ResourceMenuTop]\n[ResourceMenuSkirt]\n[ResourceMenuBra]\n[ResourceMenuBraEn]\n[ResourceFrame]\n",
+         [ResourceMenuTop]\n[ResourceMenuSkirt]\n[ResourceMenuVest]\n[ResourceMenuVestEn]\n[ResourceFrame]\n",
     );
     let beside = vec![(named(&["count", "current"]), 2.0), (named(&["hair"]), 1.0)];
     let top = Icon { resource: String::from("MenuTop"), slot: String::from("ps-t100"), equal: [vec![(named(&["open"]), 1.0)], beside.clone()].concat(), beside, apart: Vec::new(), reads: named(&["count", "open", "hair"]), stands: Vec::new() };
-    let bra = Icon { resource: String::from("MenuBra"), slot: String::from("ps-t100"), equal: vec![(named(&["lang"]), 1.0)], beside: Vec::new(), apart: Vec::new(), reads: named(&["lang"]), stands: Vec::new() };
-    let english = Icon { resource: String::from("MenuBraEn"), slot: String::from("ps-t101"), equal: Vec::new(), beside: Vec::new(), apart: vec![(named(&["lang"]), 1.0)], reads: named(&["lang"]), stands: Vec::new() };
+    let vest = Icon { resource: String::from("MenuVest"), slot: String::from("ps-t100"), equal: vec![(named(&["lang"]), 1.0)], beside: Vec::new(), apart: Vec::new(), reads: named(&["lang"]), stands: Vec::new() };
+    let english = Icon { resource: String::from("MenuVestEn"), slot: String::from("ps-t101"), equal: Vec::new(), beside: Vec::new(), apart: vec![(named(&["lang"]), 1.0)], reads: named(&["lang"]), stands: Vec::new() };
     let mut icons = all(&program);
     icons.iter_mut().for_each(|icon| icon.reads.sort_by_key(|name| ["count", "open", "hair", "lang"].iter().position(|had| had == name)));
-    assert_eq!(icons, [top, bra, english]);
+    assert_eq!(icons, [top, vest, english]);
 }
 
 #[test]

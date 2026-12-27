@@ -16,7 +16,7 @@ fn per_call(name: &str, mut work: impl FnMut() -> bool) {
 }
 
 #[test]
-#[ignore = "times building blocks; run under --profile measure"]
+#[ignore = "times building blocks; run under --profile profiling"]
 fn building_blocks_are_timed_per_call() {
     println!("size: Node {}", std::mem::size_of::<crate::Node>());
     let one = std::hint::black_box(b"1".as_slice());
@@ -47,7 +47,7 @@ fn building_blocks_are_timed_per_call() {
 }
 
 #[test]
-#[ignore = "times single expressions; run under --profile measure"]
+#[ignore = "times single expressions; run under --profile profiling"]
 fn one_expression_is_timed_by_shape() {
     let scopes = Scopes::default();
     for text in ["1", "$a", "$a == 1", r"$\WWMIv1\active == 1 && $b != 2", "vs-cb4", "resourcefoo", "ps-t0 === -0.0"] {

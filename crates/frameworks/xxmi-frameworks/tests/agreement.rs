@@ -6,9 +6,9 @@ use xxmi_frameworks::WWMI;
 use xxmi_syntax::link::fixture::inis_under;
 
 #[test]
-#[ignore = "walks a real mod library from TIMBRE_LIBRARY"]
+#[ignore = "walks a real mod library from CLEF_MODS"]
 fn the_symbolic_run_of_every_ini_of_a_real_library_draws_what_a_concrete_run_draws() {
-    let root = std::env::var("TIMBRE_LIBRARY").expect("set TIMBRE_LIBRARY to a mods folder");
+    let root = std::env::var("CLEF_MODS").expect("set CLEF_MODS to a mods folder");
     let mut found: Vec<String> = Vec::new();
     let mut inis = 0;
     for path in inis_under(std::path::Path::new(&root)) {

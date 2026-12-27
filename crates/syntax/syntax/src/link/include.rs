@@ -288,7 +288,7 @@ mod tests {
         assert!(excluded("DISABLED Coat"));
         assert!(!excluded("~DISABLED Coat"));
         assert!(!excluded("Disable"));
-        assert!(!excluded("Disabler - Yhan"));
+        assert!(!excluded("Disabler - Coat"));
     }
 
     #[test]

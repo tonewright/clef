@@ -23,7 +23,7 @@ fn best(mut work: impl FnMut() -> usize) -> (Duration, usize) {
 }
 
 #[test]
-#[ignore = "splits the cost of reading a real library by stage; run under --profile measure"]
+#[ignore = "splits the cost of reading a real library by stage; run under --profile profiling"]
 fn every_stage_of_a_read_is_timed_on_its_own() {
     println!(
         "sizes: Statement {} Line {} Flow {} document::Line {}",
@@ -32,7 +32,7 @@ fn every_stage_of_a_read_is_timed_on_its_own() {
         std::mem::size_of::<crate::flow::Flow>(),
         std::mem::size_of::<crate::document::Line>()
     );
-    let Ok(root) = std::env::var("TIMBRE_LIBRARY") else { return };
+    let Ok(root) = std::env::var("CLEF_MODS") else { return };
     let paths = inis_under(Path::new(&root));
     let sources: Vec<Vec<u8>> = paths.iter().filter_map(|p| std::fs::read(p).ok()).collect();
     let documents: Vec<Document> = sources.iter().map(|s| Document::parse(s, Origin::Included)).collect();
@@ -165,7 +165,7 @@ fn every_stage_of_a_read_is_timed_on_its_own() {
 #[test]
 #[ignore = "reads a real library serially for a sampling profiler; run under --profile profiling"]
 fn a_library_is_read_over_and_over_for_a_profiler() {
-    let Ok(root) = std::env::var("TIMBRE_LIBRARY") else { return };
+    let Ok(root) = std::env::var("CLEF_MODS") else { return };
     let paths = inis_under(Path::new(&root));
     let sources: Vec<Vec<u8>> = paths.iter().filter_map(|p| std::fs::read(p).ok()).collect();
     let mut list = statement::List::default();

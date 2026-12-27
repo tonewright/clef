@@ -293,13 +293,13 @@ endif
 fn a_key_nothing_reads_is_a_key_that_decides_nothing() {
     let found = of(&[r"
 [Constants]
-global persist $panties = 0
+global persist $coat = 0
 global persist $main = 0
 
-[KeyPanties]
+[KeyCoat]
 type = cycle
 key = P
-$panties = 0,1,2
+$coat = 0,1,2
 
 [KeyMain]
 type = cycle
@@ -312,7 +312,7 @@ if $main == 1
     drawindexed = 10, 0, 0
 endif
 "]);
-    assert!(!named(&found, "panties").visible);
+    assert!(!named(&found, "coat").visible);
     assert!(named(&found, "main").visible);
 }
 

@@ -189,13 +189,13 @@ fn a_file_read_beside_a_registry_names_what_the_loader_registered_and_nothing_el
 fn a_file_reaches_the_files_holding_the_sections_and_globals_its_statements_name_where_the_loader_finds_them() {
     let file = |path: &str, text: &str| Loaded { path: path.to_string(), bytes: text.as_bytes().to_vec(), origin: Origin::Included };
     let files = [
-        file(r"Mods\A\mod.ini", "namespace = Suoming\n[TextureOverrideA]\nhash = aa\nif $x\n    run = CommandListDraw\nendif\nps-t0 = ResourceBody\nrun = CommandList\\Suoming\\Extra\nrun = CommandListOwn\n[CommandListOwn]\n"),
-        file(r"Mods\A\Main\draw.ini", "namespace = Suoming\n[CommandListDraw]\n"),
-        file(r"Mods\A\Main\again.ini", "namespace = Suoming\n[CommandListDraw]\n"),
+        file(r"Mods\A\mod.ini", "namespace = Mine\n[TextureOverrideA]\nhash = aa\nif $x\n    run = CommandListDraw\nendif\nps-t0 = ResourceBody\nrun = CommandList\\Mine\\Extra\nrun = CommandListOwn\n[CommandListOwn]\n"),
+        file(r"Mods\A\Main\draw.ini", "namespace = Mine\n[CommandListDraw]\n"),
+        file(r"Mods\A\Main\again.ini", "namespace = Mine\n[CommandListDraw]\n"),
         file(r"Mods\A\Other\body.ini", "namespace = Other\n[ResourceBody]\n"),
-        file(r"Mods\A\Main\body.ini", "namespace = Suoming\n[ResourceBody]\n"),
-        file(r"Mods\A\Main\consts.ini", "namespace = Suoming\n[Constants]\nglobal $x = 0\n"),
-        file(r"Mods\A\Main\extra.ini", "namespace = Suoming\n[CommandListExtra]\n"),
+        file(r"Mods\A\Main\body.ini", "namespace = Mine\n[ResourceBody]\n"),
+        file(r"Mods\A\Main\consts.ini", "namespace = Mine\n[Constants]\nglobal $x = 0\n"),
+        file(r"Mods\A\Main\extra.ini", "namespace = Mine\n[CommandListExtra]\n"),
     ];
     let reached = linked(&files).reaches(0);
     assert_eq!(reached.sections.into_iter().collect::<Vec<_>>(), [0, 1, 4, 6]);

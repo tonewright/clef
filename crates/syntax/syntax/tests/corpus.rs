@@ -10,7 +10,7 @@ use xxmi_syntax::statement::{self, Statement};
 use xxmi_syntax::{Document, Dropped, Fate, Kind, Optimistic, Origin, Stop};
 
 fn library() -> Option<Vec<(PathBuf, Vec<u8>)>> {
-    let root = std::env::var("TIMBRE_LIBRARY").ok()?;
+    let root = std::env::var("CLEF_MODS").ok()?;
     let mut paths = inis_under(Path::new(&root));
     paths.extend(Path::new(&root).parent().into_iter().flat_map(|above| inis_under(&above.join("Core"))));
     paths.sort();
@@ -53,7 +53,7 @@ fn statement_name(statement: &Statement) -> &'static str {
 }
 
 #[test]
-#[ignore = "walks a real mod library from TIMBRE_LIBRARY; run under --profile measure"]
+#[ignore = "walks a real mod library from CLEF_MODS; run under --profile profiling"]
 fn every_ini_in_the_library_reads_without_panicking() {
     let Some(files) = library() else { return };
     let bytes: usize = files.iter().map(|(_, b)| b.len()).sum();

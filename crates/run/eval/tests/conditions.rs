@@ -203,11 +203,11 @@ fn a_variable_another_ini_declares_reads_as_itself() {
     let variant = r"
 [TextureOverrideComponent0]
 hash = 12345678
-if $\chixia\master\swapvar == 2
+if $\someone\master\swapvar == 2
     drawindexed = 3, 0, 0
 endif
 ";
-    assert_eq!(anywhere(&[variant], 0, "drawindexed = 3, 0, 0"), Condition::term(r"\chixia\master\swapvar", Compare::Eq, 2));
+    assert_eq!(anywhere(&[variant], 0, "drawindexed = 3, 0, 0"), Condition::term(r"\someone\master\swapvar", Compare::Eq, 2));
 }
 
 #[test]
@@ -393,17 +393,17 @@ fn a_keys_guard_on_a_kept_variant_detection_stays() {
 namespace = fll\Master
 [Constants]
 global persist $swapvar = 1
-global persist $bikini = 0
-[KeyBikini]
+global persist $scarf = 0
+[KeyScarf]
 condition = $swapvar == 2
 key = 3
 type = cycle
-$bikini = 0,1
+$scarf = 0,1
 [TextureOverrideComponentDa]
 hash = 703ef664
 $swapvar = 2
 ";
-    assert_eq!(key(source, "KeyBikini"), Condition::term(r"\fll\master\swapvar", Compare::Eq, 2));
+    assert_eq!(key(source, "KeyScarf"), Condition::term(r"\fll\master\swapvar", Compare::Eq, 2));
 }
 
 #[test]

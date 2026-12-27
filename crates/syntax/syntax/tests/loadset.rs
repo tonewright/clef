@@ -9,9 +9,9 @@ use xxmi_syntax::link::{load, File, Include, Linked, LoadSet};
 use xxmi_syntax::statement::Statement;
 
 #[test]
-#[ignore = "reads the loader's folder above TIMBRE_LIBRARY; run under --profile measure"]
+#[ignore = "reads the loader's folder above CLEF_MODS; run under --profile profiling"]
 fn the_installed_load_set_links_without_panicking() {
-    let Some(root) = std::env::var("TIMBRE_LIBRARY").ok().and_then(|l| PathBuf::from(l).parent().map(PathBuf::from)) else {
+    let Some(root) = std::env::var("CLEF_MODS").ok().and_then(|l| PathBuf::from(l).parent().map(PathBuf::from)) else {
         return;
     };
     let started = Instant::now();

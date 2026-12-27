@@ -45,9 +45,9 @@ fn wwmi_kind(kind: xxmi_answer::key::ToggleKind) -> &'static str {
 }
 
 #[test]
-#[ignore = "reads the loader's folder above TIMBRE_LIBRARY; run under --profile measure"]
+#[ignore = "reads the loader's folder above CLEF_MODS; run under --profile profiling"]
 fn xxmi_ini_and_the_loader_read_the_installed_mods_alike() {
-    let Some(root) = std::env::var("TIMBRE_LIBRARY").ok().and_then(|l| PathBuf::from(l).parent().map(PathBuf::from)) else {
+    let Some(root) = std::env::var("CLEF_MODS").ok().and_then(|l| PathBuf::from(l).parent().map(PathBuf::from)) else {
         return;
     };
     let (files, _) = load(&xxmi_syntax::link::fixture::Disk, &root, "d3dx.ini");

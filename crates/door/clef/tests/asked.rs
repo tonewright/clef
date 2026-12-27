@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use clef::{Click, Clicked, Draws, Held, Ini, Key, Mod, Pressed, Question, Refused, Reply, Replying, Silent, Texture, Whole};
+use clef::{Click, Clicked, Draws, Held, Ini, Key, Mod, Pressed, Question, Refused, Reply, Replying, Shape, Silent, Texture, Whole};
 use xxmi_frameworks::WWMI;
 
 const BODY: &str = r"Mods\A\z\body.ini";
@@ -74,6 +74,15 @@ fn a_call_is_drawn_at_the_values_held() {
     let of = both();
     let states = [BTreeMap::new(), BTreeMap::from([(String::from(r"\m\top"), 1.0)]), BTreeMap::from([(String::from(r"\m\hat"), 0.0)])];
     assert_eq!(of.ask(&Held { ini: BODY, states: &states }, &Silent).unwrap().said, [BTreeSet::from([1]), BTreeSet::from([0, 1]), BTreeSet::new()]);
+    assert_eq!(of.ask(&Shape { ini: BODY }, &Silent).unwrap().said.calls.iter().map(|call| call.count).collect::<Vec<_>>(), [10, 20]);
+}
+
+#[test]
+fn a_mod_s_inis_are_handed_back_in_the_order_they_are_named_and_as_they_were_given() {
+    let of = both();
+    let texts = |paths: &[&str]| of.sources(paths).unwrap().into_iter().map(|ini| (ini.path.clone(), ini.text.clone())).collect::<Vec<_>>();
+    let [body, menu] = [(BODY, PART), (MENU, CLICKS)].map(|(path, text)| (path.to_string(), text.to_string()));
+    assert_eq!([texts(&[BODY, MENU]), texts(&[&MENU.to_uppercase(), BODY])], [vec![body.clone(), menu.clone()], vec![menu, body]]);
 }
 
 #[test]
@@ -176,6 +185,16 @@ fn a_probe_tests_the_original_constant_without_editing_the_source() {
         (probe.declared("gate"), probe.draws(None), probe.draws(Some(("gate", 1))))
     }).unwrap();
     assert_eq!(result, (Some(0.0), false, true));
+}
+
+#[test]
+fn a_probe_tells_a_part_by_what_its_section_claims_whatever_it_is_called_and_a_call_of_nothing_draws_nothing() {
+    let draws = |name: &str, count: u32| {
+        let source = format!("[TextureOverride{name}]\nhash = 12345678\nmatch_first_index = 0\nmatch_index_count = 30\nhandling = skip\ndrawindexed = {count}, 0, 0\n");
+        let of = Mod::open(&WWMI, vec![Ini::own(BODY, &source)]).unwrap();
+        of.with_probes(&[BODY], |probes| (probes[0].has_calls(), probes[0].draws(None))).unwrap()
+    };
+    assert_eq!([draws("Component0", 30), draws("Body", 30), draws("Component0", 0)], [(true, true), (true, true), (true, false)]);
 }
 
 #[test]

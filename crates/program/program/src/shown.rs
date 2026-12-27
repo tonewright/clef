@@ -6,13 +6,35 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use fx_hash::FxSet;
-use xxmi_logic::expr::{eval, Expr, Value};
+use xxmi_logic::expr::{self, eval, Expr, Value};
 
 use crate::program::{Lowered, Stmt};
 use crate::tree::presence;
 use crate::DEPTH;
 
 impl Lowered {
+    /// The variables tested where something shown hangs by the test: a draw, a texture bound or a key.
+    pub fn deciding(&self) -> Vec<usize> {
+        let (mut slots, mut atoms) = (Vec::new(), Vec::new());
+        let mut tested = |when: Expr| expr::reads(&self.nodes, when, &mut slots, &mut atoms);
+        let shows = |stmt: &Stmt| match stmt {
+            Stmt::Line { shows, .. } => *shows,
+            Stmt::Run { to: Some(to), .. } => self.sections[*to].shows,
+            _ => false,
+        };
+        for section in &self.sections {
+            Stmt::each(&section.body, &mut |stmt| if let Stmt::If(arms) = stmt {
+                if arms.iter().any(|(_, body)| Stmt::any(body, &shows)) {
+                    arms.iter().filter_map(|(when, _)| *when).for_each(&mut tested);
+                }
+            });
+        }
+        self.keys.iter().flat_map(|key| key.conditions.iter().flatten()).for_each(|&when| tested(when));
+        slots.sort_unstable();
+        slots.dedup();
+        slots
+    }
+
     /// The hashes, lowercased, of the game textures every override of which binds a file only where the ini's own
     /// presence flag is set, the flag set by its draws alone and cleared each frame: what the loader swaps only in a
     /// frame one of the ini's own draws has set it in.

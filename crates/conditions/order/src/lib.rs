@@ -142,3 +142,18 @@ fn tangled(after: &[Vec<usize>]) -> Vec<usize> {
     }
     group
 }
+
+#[cfg(test)]
+mod tests {
+    use xxmi_logic::Condition;
+
+    use super::ordered;
+
+    #[test]
+    fn an_object_reached_on_both_sides_of_another_goes_together_with_it_and_not_before_it() {
+        let reached = |order: &[usize]| order.iter().map(|&at| (at, Condition::always())).collect::<Vec<_>>();
+        assert_eq!(ordered(&[0, 0], &reached(&[1, 0])), [1, 0]);
+        assert_eq!(ordered(&[0, 0], &reached(&[1, 0, 1])), [0, 1]);
+        assert_eq!(ordered(&[0, 1], &reached(&[1, 0])), [0, 1], "parts of their own");
+    }
+}

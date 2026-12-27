@@ -1,3 +1,1 @@
 # Known faults: `rule count path`. This list only shrinks.
-doc-size 31664 docs/LOADER.md
-doc-lines 243 docs/LOADER.md

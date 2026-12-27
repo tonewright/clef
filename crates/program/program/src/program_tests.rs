@@ -135,3 +135,21 @@ fn a_key_s_condition_is_read_to_the_length_the_loader_holds_and_a_cycle_s_whole(
     };
     assert_eq!([read("hold"), read("cycle")], [false, true]);
 }
+
+#[test]
+fn a_draw_s_overrides_run_by_priority_then_by_name_and_only_those_after_the_part_follow_it() {
+    let part = "[TextureOverrideM]\nhash = aa\nmatch_first_index = 0\nmatch_index_count = 30\nmatch_priority = 2\n";
+    let followed = |name: &str, priority: &str| {
+        let program = Program::read(&format!("{part}[TextureOverride{name}]\nhash = AA\n{priority}\ndrawindexed = auto\n"));
+        !program.index.followed().is_empty()
+    };
+    assert_eq!([followed("A", "match_priority = 3"), followed("Z", "match_priority = 1"), followed("Z", "")], [true, false, false]);
+    assert_eq!([followed("A", "match_priority = 2"), followed("Z", "match_priority = 2")], [false, true]);
+}
+
+#[test]
+fn a_run_reaches_the_first_loaded_of_the_sections_registered_by_one_name() {
+    let [part, list] = ["namespace = m\n[Present]\nrun = CommandListX\n", "namespace = m\n[CommandListX]\n$a = 1\n"].map(Program::read);
+    let reached = |programs: [&Program; 3], from: usize| crate::reaching(&programs)[from].reached().collect::<Vec<_>>();
+    assert_eq!([reached([&part, &list, &list], 0), reached([&list, &list, &part], 2)], [[1], [0]]);
+}

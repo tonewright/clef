@@ -87,5 +87,5 @@ a ceiling today is listed in `tools/checks/over.txt`, and that list only shrinks
 - A doc opens with `**Status:**`, one of built, partly built, design or record, a date and what it covers,
   under 300 characters. It has at most 24,000 characters of text outside code blocks and 200 lines, and a row in
   DECISIONS.
-- What took runs or debugging to learn of the loader is a rule of LOADER, with its source and a case. Anything else hard
+- What took runs or debugging to learn of the loader is a rule of LOADER, EXPRESSIONS or KEYS, with its source and a case. Anything else hard
   won is a record, with its cause and a check.

@@ -3,16 +3,6 @@
 **Status:** partly built, 2026-12-27. Steps 1 to 4 and 6 of [the steps](#steps) are built, 5 in part. What Clef is, the
 interface it is moving to, how its answers are kept, held right and made fast.
 
-## Key bindings and texture names
-
-Clef and Stave both need the same texture names and keyboard chords. Keeping them in Clef
-forced description editors to fetch the evaluator repository. Copies could diverge.
-[Lexicon](BOUNDARIES.md#where-a-change-belongs) now owns the names and their spellings.
-
-Clef enables the `xxmi` feature of `key-chord` for INI bindings. `xxmi-press` owns `Fit`,
-`fires` and `fired` because held keys and forward priority are loader behavior.
-Bindings are spelled by `key_chord::xxmi`. A draw reader has no key API.
-
 ## Today
 
 The crates here began as Overtone's evaluator. They read a mod right, as measured by the tests they came with, behind the
@@ -43,7 +33,7 @@ one door below, and one thing about them is wrong:
    A mod may name what only another mod holds. `Mod::wants` says so after opening and `clef::wanted` before.
    `xxmi_syntax::namespace::ran_in` reads the namespaces a document runs lists or shaders in. Both grouping and
    the evaluator use that scanner. A caller that needs controls beside a complete answer asks `Mod::interactive`.
-   It can replay them together or query constants with `Mod::with_probes` without receiving a program.
+   It can replay them together ([KEYS](KEYS.md)) or query constants with `Mod::with_probes` without receiving a program.
 
 3. **What an answer rests on is the inis and questions with recorded replies.** `World` is one method over one closed
    enum: a texture's format, size, target or picture at a register, what a shader's pass writes at rest, which ini
@@ -159,10 +149,11 @@ selection. Independent test oracles still compare programs directly. The host wr
 A host can join independently opened folders later. Mod::interactive returns the Whole answer and one opaque
 Control per selected ini. Mod::sources resolves the same paths for source facts beside a kept answer.
 The first declaration and last assignment of a shared constant follow loader order, even when requested
-backwards. Sequence applies keys by their registered names. clicks tries menu paths from rest.
+backwards. Sequence and the asks Pressed and Clicked press keys by one rule, so they leave the same. What no run
+can tell of a press is State::unsaid, and a replay past the limits is none. clicks tries menu paths from rest.
 The programs stay private to Clef. A stored Whole needs only linking for replay. A cold read shares its programs.
-Mod::with_probes tests numbered component sections under held constants using names from the original selection.
-This differs from Held, which follows any matching section of one ini. Neither API changes stored answer bytes.
+Mod::with_probes asks whether any part draws with a constant held, by the names of the original selection. It and Held
+tell the calls a run reaches by one rule. Neither API changes stored answer bytes.
 
 ## Source analysis
 
@@ -193,4 +184,14 @@ its own result, with no second API for the types, the interpreter or the key rea
   missed: that another ini nulled a resource, what a variable held in the first frames alone, and what a second ini's
   `[Constants]` set a variable to that a third writes while it runs the lists of the ini declaring it. The inis made at
   random keep clear of those three.
-- **What the evaluator does not run**, a `[Preset*]` or a `store`, writes nothing.
+- **What the evaluator does not run**, a `[Preset*]`, a `store`, a `[Clear*]` section or a list copied into another,
+  writes nothing. A slot written by an expression or as a range binds nothing, and a `handling = abort` stops nothing.
+  No real mod known uses them but `store`.
+- **A timer that stops by itself**, `if $t < 5` then `$t = $t + 1`, stands where it starts, as a counter does: what it
+  shows once it has run out is not told. No real mod known has one.
+- **A test between two whole numbers.** A condition is over whole numbers, so a switch that holds fractions, where a draw
+  or a key hangs by it, is named among what was given up.
+- **A layer drawn twice at one state**, once with a sheet of the mod's and once with the game's, is said to read the
+  mod's.
+- **A global spelled by the path of an ini that declares no namespace** is read as another variable.
+- **A list that runs itself** is followed 16 deep, where the loader goes on to 256.

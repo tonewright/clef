@@ -154,3 +154,16 @@ fn controls_reopened_from_a_stored_answer_follow_the_same_keys() {
     assert_eq!(cold, replay());
     assert_eq!(store.writes(), 0);
 }
+
+#[test]
+fn an_answer_is_named_by_the_framework_and_by_each_ini_s_path_and_whose_it_is() {
+    let store = Kept::default();
+    let beside = r"Mods\A\beside.ini";
+    let ask = |framework, other: Ini| {
+        Mod::open(framework, vec![Ini::own(AT, INI), other]).unwrap().ask_kept(&Draws { inis: &[AT] }, &Silent, &store).unwrap();
+        store.writes()
+    };
+    let (wwmi, zzmi) = (&xxmi_frameworks::WWMI, &xxmi_frameworks::ZZMI);
+    assert_eq!([ask(wwmi, Ini::own(beside, "")), ask(wwmi, Ini::own(beside, ""))], [2, 0]);
+    assert_eq!([ask(zzmi, Ini::own(beside, "")), ask(wwmi, Ini::lent(beside, "")), ask(wwmi, Ini::own(r"Mods\A\other.ini", ""))], [2; 3]);
+}

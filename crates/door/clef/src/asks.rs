@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock, PoisonError};
 
 use key_chord::Key;
+use crate::ranges::Ranges;
 use crate::replay::{Control, Kept, Sequence, State};
 use xxmi_host::Scene;
 use xxmi_program::Program;
@@ -194,17 +195,8 @@ impl Ask for Held<'_> {
         let facts = asking.facts(xxmi_program::foreseen(&programs, gathered.framework().tags()));
         let program = programs.into_iter().next().unwrap_or_default().seeing(facts);
         let scene = Scene::drawing(gathered.framework(), &program);
-        let lines = xxmi_syntax::draw_line_numbers(text);
-        let shape = xxmi_ini::shape(gathered.framework(), text);
-        let drawn = |state: &BTreeMap<String, f64>| {
-            let settled = xxmi_settle::settle(&program, &scene, state);
-            let ran = |call: &answer::call::DrawCall| {
-                let sections = shape.parts.iter().filter(|(_, part)| **part == call.component);
-                let at: Vec<usize> = call.ordinal.iter().chain(&call.ordinals).filter_map(|o| lines.get(*o).copied()).collect();
-                sections.flat_map(|(section, _)| at.iter().map(move |line| (section, *line))).any(|(section, line)| settled.ran(section, line))
-            };
-            shape.calls.iter().enumerate().filter(|(_, call)| ran(call)).map(|(k, _)| k).collect()
-        };
+        let ranges = Ranges::of(gathered.framework(), text);
+        let drawn = |state| ranges.drawn(&xxmi_settle::settle(&program, &scene, state)).collect();
         Ok(self.states.iter().map(drawn).collect())
     }
 }

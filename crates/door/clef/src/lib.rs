@@ -25,6 +25,7 @@ mod asks;
 mod kept;
 mod replay;
 mod probe;
+mod ranges;
 pub use probe::Probe;
 
 pub use replay::{clicks, Control, Sequence, State};

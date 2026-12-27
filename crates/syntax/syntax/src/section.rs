@@ -123,7 +123,7 @@ impl SectionKind {
     }
 
     /// Whether a section of this kind runs when the game binds or draws what it matches: a texture's, a draw's or a
-    /// shader's (LOADER §7).
+    /// shader's (EXPRESSIONS).
     pub fn is_override(self) -> bool {
         matches!(self, Self::TextureOverride | Self::ShaderOverride | Self::ShaderRegex)
     }

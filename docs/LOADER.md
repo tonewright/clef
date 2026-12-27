@@ -1,6 +1,6 @@
 # The XXMI Loader's Grammar
 
-**Status:** built, 2026-09-18. How the XXMI loader reads an ini, rule by rule with the source it comes from, and where `xxmi-syntax` departs from it.
+**Status:** built, 2026-09-18. How the XXMI loader reads an ini, rule by rule with its source, but for its expressions ([EXPRESSIONS](EXPRESSIONS.md)) and keys ([KEYS](KEYS.md)).
 
 Read in the XXMI build of 3DMigoto, `SpectrumQT/XXMI-Libs-Package` at `6bf6a74` (tag v1.1.7). `IH` is `DirectX11/IniHandler.cpp`, `CL` is `DirectX11/CommandList.cpp`, `CH` is `DirectX11/CommandList.h`, `OV` is `DirectX11/Override.cpp`, `RH` is `DirectX11/ResourceHash.cpp`, `UT` is `util.h`; numbers are lines at that commit, but §6.5's and §5's `run`, at `a7847ea` (tag v1.2.2). Decoding is MSVC STL's `codecvt` (`microsoft/STL`, `stl/inc/codecvt`). A rule marked *inferred* follows from the C++ runtime the loader calls rather than from its own code.
 
@@ -63,7 +63,7 @@ Every accepted line of a command-list section, in order:
 
 - The text is the key, or the raw line when there is no `=`.
 - **`local`**: the text starts with the five letters `local`. Its first word is skipped, whitespace must follow, and the name is the rest up to a comma. The name must be `$[a-z_][a-z0-9_]*`, must not be a local of any enclosing scope, and masks a global of the same name with a notice. Without a value it is a declaration; with one, the assignment below follows.
-- **Assignment**: the text starts with `$`. The target is the text up to the first comma, trimmed; a target ending in `]` is a pool variable and left to §6.5. The target resolves through the local scopes, then `$\<namespace>\name`, then the literal name; a `locked` global is a syntax error. The value must parse as an expression (§7).
+- **Assignment**: the text starts with `$`. The target is the text up to the first comma, trimmed; a target ending in `]` is a pool variable and left to §6.5. The target resolves through the local scopes, then `$\<namespace>\name`, then the literal name; a `locked` global is a syntax error. The value must parse as an expression (EXPRESSIONS).
 - Any failure, `locked` included, passes the line to the next parser; `locked` also warns.
 
 ### 6.2 Flow control (CL `ParseCommandListFlowControl` 8970, `ParseIfCommand` 8840, `ParseElseIfCommand` 8859, `ParseElseCommand` 8882, `_ParseEndIfCommand` 8891, `ParseEndIfCommand` 8957)
@@ -132,42 +132,9 @@ The key is one character `x`, `y`, `z` or `w` (any case), then optionally an uns
   - A pool source needs a pool destination, and takes `ref` or `copy_desc`, not `copy`; a pool variable is never a copy's source. A pool destination, whole or `[*]`, takes any other source as a copy (9209, `parse_pool_copy_operation` 8709).
   - Every other destination takes any source; a `ref` of a custom resource whose bind flags cannot join the destination's refuses (`parse_resource_copy_operation` 8811).
 
-## 7. Expressions (CL `tokenise` 4681, `group_parenthesis`, `transform_operators_visit`, `CommandListExpression::parse` 5371, `CommandListSyntaxTree::finalise` 5503)
+## 7 and 8. Expressions and keys
 
-The text is lowercased before it arrives. Tokens are read left to right, skipping spaces and tabs:
-
-1. **Operators**, longest first: `===` `!==` `<<` `>>` `==` `!=` `//` `<=` `>=` `&&` `||` `**` `(` `)` `!` `~` `&` `|` `^` `*` `/` `%` `+` `-` `<` `>`.
-2. **Functions** immediately followed by `(`: `countbits`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `abs`, `sign`, `ceil`, `floor`, `trunc`, `round`, `frac`, `sqrt`, `rsqrt`, `exp`, `exp2`, `log`, `log2`, `saturate`, `random`.
-3. **A digit or `.`**: a number. `0b` is binary; anything else goes through `wcstof` (decimal, exponent, `0x` hex, hex float). Overflow reads as infinity; a failure is an error (CL `ParseFloatToken` 4105).
-4. **`$`**: a `$pool…` token first tries the loose scan of step 6 as a pool target; otherwise the variable token is `$`, an optional namespace, then `[a-z0-9_]*`. The namespace opens with `\`, its first segment takes any character up to the next `\`, and later segments take `[a-z0-9_.]` (CL `NamespaceScanner`, `FindVariableTokenEnd` 3997). It must resolve as in §6.1.
-5. **An identifier** `[a-z0-9_]+` not followed by `->` is tried as a pipeline slot, an ini param, a keyword, `inf`/`nan`, then `scissor<N>_left|top|right|bottom`. Keywords (CH 1346–1387): `rt_width`, `rt_height`, `res_width`, `res_height`, `window_width`, `window_height`, `vertex_count`, `index_count`, `instance_count`, `first_vertex`, `first_index`, `first_instance`, `thread_group_count_x|y|z`, `indirect_offset`, `draw_type`, `cursor_showing`, `cursor_screen_x|y`, `cursor_window_x|y`, `cursor_x`, `cursor_y`, `cursor_hotspot_x|y`, `time`, `scissor_left|top|right|bottom`, `hunting`, `frame_analysis`, `effective_dpi`, `sli`, `stereo_active`, `stereo_available`, `frame_number`, `draw_number`, `dispatch_number`, `frame_time`, `fps`; and `dxgi_format_*` and `d3d11_bind_*` literals.
-6. **Otherwise a loose token**: an optional `@` or `#`, then everything up to whitespace or an operator character other than `-`, keeping `->`, balanced `(…)` and `[…]`, and a namespace (CL `FindResourceCopyTargetTokenEnd` 4020). It is tried as a target (§6.5), then, unprefixed, as a shader. `resourcefoo-1` is one token and fails.
-7. Anything else is an error, and so are two operands in a row.
-
-Outside a command list (a `[Key*]` `condition`, a preamble `condition`), only numbers, ini params, variables, `res_width`, `res_height`, `time`, `frame_number`, `hunting`, `effective_dpi`, `sli`, `stereo_active` and `stereo_available` are allowed (CL `operand_allowed_in_context` 5675).
-
-Structure:
-
-- Each `)` pairs with the nearest `(` before it; an unmatched one, or a group with nothing in it, is an error.
-- Operators fold in passes, tightest first. A pass folds an operator only where its neighbours are already operands: an operand, a group, or an operator folded by an earlier pass.
-  1. Unary `!`, `~`, `-`, `+` and functions, right to left, only where the left neighbour is not an operand; so `-2**2` is `(-2)**2`.
-  2. `**`, right to left.
-  3. `*`, `/`, `//`, `%`, then 4. `+`, `-`, then 5. `<<`, `>>`, then 6. `<`, `<=`, `>`, `>=`, then 7. `==`, `!=`, `===`, `!==`, then 8. `&`, 9. `^`, 10. `|`, 11. `&&`, 12. `||`, each left to right.
-- What does not reduce to one operand is an error.
-- Values: bitwise and shift operators truncate to `int32`; `===` and `!==` compare the bits of the float (CL 4980–5063).
-- `ps-tN`, `ps` and the other shader operands read a `filter_index`: the tag of the `[TextureOverride*]` that matched the texture bound there, of the `[ShaderOverride*]` or `[ShaderRegex*]` that matched the shader, and 0 where none did. A texture override tags each texture its match keys describe: within its draw where it names one by `match_first_index` and `match_index_count`, else wherever it is bound. `ps-tN->format` is the DXGI format there. `xxmi-eval` reads them as in FACTS §6.
-
-## 8. `[Key*]` sections (IH `RegisterPresetKeyBindings` 1632, OV `Override::ParseIniSection` 24, `KeyOverrideCycle::ParseIniSection` 230)
-
-- `key` and `back` take every value written for them. A section with neither warns "Missing Key=" and is ignored.
-- A key value is first read whole as one name, so `Num 1` is the keypad's 1 (input.cpp `RegisterKeyBinding` 431). Otherwise it is split on spaces into words, every one a button held at once, each a name or `no_` and a name that must be up; `no_modifiers` is `no_ctrl no_alt no_shift no_lwin no_rwin`. One word that is neither a key nor a gamepad button drops the binding with "UNABLE TO PARSE KEY BINDING" (`InputButtonList` 351).
-- A name is a single letter or digit, `0x` and hex, or, with any `VK_` prefix gone, an entry of the name table, case ignored (vkeys.h `ParseVKey` 170). The table names punctuation by its character and its shifted one (`_` and `-`'s key are both 0xBD as `_`), and a bare `-`, `+`, `*` are the keypad's.
-- `type` is `activate`, `hold`, `toggle` or `cycle`; `delay` and `release_delay` are ints.
-- A line whose key is an ini param or begins with `$` sets it; a variable must exist.
-- `transition`, `release_transition`, `transition_type`, `release_transition_type`, `condition` and `run` are single values; `condition` is an expression with the restricted operands of §7 and is cut at 259 characters; `run` names a CommandList section.
-- In a `cycle` every one of those, and every param and variable, is a comma-separated list stepped together; `wrap` and `smart` are bools.
-- A cycle has as many positions as its longest list (`KeyOverrideCycle::ParseIniSection`). A shorter list holds its last entry at every later position, since `KeyOverrideCycleParam::next` leaves the entry it stopped on.
-- Every setting is read from the first-wins map of §4.
+[EXPRESSIONS](EXPRESSIONS.md) and [KEYS](KEYS.md).
 
 ## 9. Setting values (IH `GetIniString` 883 and 940, `GetIniHash` 1295)
 
@@ -191,41 +158,25 @@ Structure:
 
 ## Approximations
 
-Where `xxmi-syntax` does not follow the loader exactly:
+Where `xxmi-syntax` does not follow the loader exactly, an expression's in [EXPRESSIONS](EXPRESSIONS.md):
 
 - Case folding is ASCII only; the loader's `towlower` may fold more.
 - `iswspace` is taken as the ASCII whitespace set.
 - A character above U+FFFF whose low 16 bits land on ASCII (U+1005B on `[`) is not read as that ASCII character.
 - CRLF and CTRL+Z follow the C runtime's documented text mode, not a run of the loader.
 - `dump` takes the first word that parses as a target; the loader's option names are not in the table.
-- A pool index is always parsed as an expression; the loader reads a static pool's index with `wcstof`.
-- `dxgi_format_*` and `d3d11_bind_*` literals are accepted without checking the name.
-- A target nested more than 32 brackets deep is refused, where the loader recurses until its stack overflows.
 - A `ref` copy of a custom resource is not checked for bind flags the destination cannot share.
 - A custom resource whose file does not load holds nothing, and a copy from it clears its target, as `= null` does, unless `unless_null` is among its options (CL `ResourceCopyOperation::run`).
-- `hunting` and `frame_analysis` are taken as evaluable at load, as they are with hunting off.
-- A preamble `condition` whose value cannot be known here (`random`, a format literal) is taken to hold.
 - The pre and post lists are one structure. They differ only when an `endif` closes an `elif` that has no `if` before it: the loader then leaves the post list open, and `xxmi-syntax` closes both.
 - A `CommandListA = CommandListB` copy into a non-empty list of another namespace is not refused.
 - `exclude_recursive` globs support `*`, `?` and `[…]` without case; PCRE2's full glob conversion is not reproduced.
 - `d3dx_user.ini` (`user_config`) is not loaded.
-- Which namespaces a file's variables read in is taken from each line up to its first `;`, though a `;` past a line's start is content: such a line's expression fails and reads nothing, while `namespace = mine ; kept` declares `mine ; kept` (`xxmi_syntax::namespace::read_in`).
-- A texture tag matched by `hash` is read only where a test names its value, as no hash of the game's textures is computed here. A shader operand reads the framework's shader tag, else 0, where no section of the ini tags one.
-- A tag is read from the ini's own `[TextureOverride*]` sections and its framework's, where the loader matches every loaded ini's, so a filter another mod declares at a higher priority is not seen; a list of another ini a part's run reaches reads that part's settled registers by the part's tags.
 - A `ShaderRegex` group with a missing or failing sub-section is disabled whole by the loader; its main section is still read as a list here.
 
 ## Traps
 
-1. An inline `; comment` breaks expressions, `run`, `hash`, `handling`, a draw-call match and `endif`, and becomes part of a `namespace`. A copy still binds its source past one, its first word passed over silently and any more with "Unknown option" (§6.5), unless a comma follows it or it is written onto the source's name.
-2. A rejected `if` restructures the blocks after it.
-3. Whether a line counts depends on what else is loaded. A mod is read beside the inis its host gives, no more.
-4. `if` + tab fails; `else` and `endif` must stand alone.
-5. `key =` with nothing after it is dropped, in any section.
-6. Duplicate sections: namespaced ones are dropped, global ones merge with last-wins keys.
-7. `[Include]` keys and the `.ini` extension are case-sensitive.
-8. `ResourceFoo-1` is one target name and fails; subtraction needs spaces.
-9. Non-ASCII in `std::string` settings such as `data` loses its high bytes.
-10. `1e3` and `0x10` are numbers.
+- An inline `; comment` breaks expressions, `run`, `hash`, `handling`, a draw-call match and `endif`, and becomes part of a `namespace`. A copy still binds its source past one, its first word passed over silently and any more with "Unknown option" (§6.5), unless a comma follows it or it is written onto the source's name.
+- Whether a line counts depends on what else is loaded. A mod is read beside the inis its host gives, no more.
 
 ## Versions
 
@@ -240,4 +191,4 @@ the latest on 2026-10-13; nothing pins them.
 
 ## Code
 
-`crates/syntax/syntax` follows these rules, one named test each in its `tests/`. What `reset_per_frame_limits` accepts is in its `src/statement/general.rs`. A reader that walks an ini's lines rather than its command lists takes a `hash` and a copy's source from `src/value.rs`, the slot a key names from `slot` (`src/slot.rs`), and what a section is by its name, an override or what a `run` names, from `SectionKind` (`src/section.rs`).
+`crates/syntax/syntax` follows these rules, one named test each in its `tests/`.

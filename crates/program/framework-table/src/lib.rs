@@ -12,11 +12,8 @@ use xxmi_tags::Filters;
 use xxmi_syntax::link::Registry;
 use xxmi_syntax::namespace::within;
 
-mod exporter;
 #[cfg(any(test, feature = "fixture"))]
 pub mod fixture;
-
-pub use exporter::{Exporter, Extracted, Extraction};
 
 /// A loader's facts no mod's ini can state.
 #[derive(Debug)]
@@ -54,8 +51,6 @@ pub struct Framework {
     /// How many pixel texture registers from `t0` the game's draws bind, where measured: a register past them is read
     /// only by a shader a mod patches.
     pub pixel_registers: Option<u32>,
-    /// The Blender add-on its mods are exported with, where a copy of a model can be laid for it.
-    pub exporter: Option<&'static Exporter>,
 }
 
 /// What writing a framework's variable does with the value written.
@@ -295,13 +290,11 @@ impl Framework {
         composites: &[],
         dresses: false,
         pixel_registers: None,
-        exporter: None,
     };
 
-    /// Everything of it an answer may rest on, as text: two that spell alike read every mod the same. What reads its
-    /// exporter's files is left out, as no answer does.
+    /// Everything of it an answer may rest on, as text: two that spell alike read every mod the same.
     pub fn spelled(&self) -> String {
-        let Framework { names, filters, namespaces, flags, enabled, constants, drives, importers, merger, remapper, libraries, composites, dresses, pixel_registers, exporter: _ } = self;
+        let Framework { names, filters, namespaces, flags, enabled, constants, drives, importers, merger, remapper, libraries, composites, dresses, pixel_registers } = self;
         let filters = filters.map(|filters| filters());
         format!("{:?}", ((names().listed(), filters, namespaces, flags, enabled, constants, drives), (importers, merger, remapper, libraries, composites, dresses, pixel_registers)))
     }

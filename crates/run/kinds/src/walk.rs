@@ -427,4 +427,5 @@ fn comparisons(nodes: &[Node], expr: Expr, out: &mut Vec<(usize, f64)>) {
     }
 }
 
+mod assignments;
 mod write;

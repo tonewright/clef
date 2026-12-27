@@ -21,7 +21,7 @@ impl Gathered {
         let of = self.reading(places);
         let named = |path: &str, variable: &str| self.named(path, variable);
         let read = xxmi_ini::read_together_named(self.framework(), &self.beside(), (&of.own, &self.texts(&self.around(&of.at))), (asking, self.drawn()), &named, worked, &self.theirs());
-        Together { draws: of.as_asked(read.draws), keys: of.as_asked(read.keys), programs: of.as_asked(read.programs), menus: of.as_asked(read.menus), ..read }
+        Together { assignments: of.as_asked(read.assignments), draws: of.as_asked(read.draws), keys: of.as_asked(read.keys), programs: of.as_asked(read.programs), menus: of.as_asked(read.menus), ..read }
     }
 
     /// What they draw alone, without the work the keys and menus take.

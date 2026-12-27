@@ -56,12 +56,13 @@ one door below, and one thing about them is wrong:
 
 ## Kept answers
 
-6. **An answer is kept under what it was read from.** `Mod::ask_kept` names it by `READING`, the framework's table, every
-   ini by name and bytes, and the ask. Under that name lie the lists of questions its answers rested on; under the name,
-   the questions and today's replies together lies the answer. So a lookup asks the questions, and finds the answer where
-   every reply is the same or finds none: nothing is ever read and then judged stale, and a mod's answers for several
-   pipelines stand side by side. Today a test of one part's register is asked of every part its inis draw; it is asked of
-   its own part alone first, or an answer is thrown away for a part it never tested.
+Framework tables describe evaluation. Exporter contracts live in Libretto because changing how an
+authoring tool names objects or reads metadata has no effect on a cached answer.
+
+6. **An answer is kept under what it was read from.** `Mod::ask_kept` keys each ask by `READING`, the framework
+   table and every INI's name and bytes. It stores the questions each answer used and returns an answer when
+   today's replies match. Several pipelines can share a cache. Ask about the part being drawn first so a
+   change to another part cannot invalidate an answer that never tested it.
 7. **`READING` is this library's own number.** It moves with a case's expected answer or with how an answer is spelled,
    and only with them. A test pins the bytes of one answer beside it.
 8. **The host keeps the bytes.** `Store` is two methods, read and write by name. A name says all its bytes rest on, so a
@@ -160,6 +161,9 @@ Libretto takes the identity scanner and grouping by buffer set. Neither is used 
 effects and conditional texture bindings here, where evaluation needs them. Libretto can present those results
 without loading a second program. Its data comes from xxmi-answer. The draw reader exports operations and
 its own result, with no second API for the types, the interpreter or the key reader. A consumer needing declarations reads Stated from Whole in request order.
+From reading 9, `Stated::assignments` uses resolved slots and held constants in place of text matching.
+Only consistent, unconditional writes give a fixed mesh scale. Flips and resets suggest bounds of up to
+64 positions by qualified name. These hints stay separate from the values the evaluator finds.
 
 ## Why not
 

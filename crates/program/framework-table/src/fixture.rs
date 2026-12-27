@@ -45,7 +45,6 @@ pub const LOADER: Framework = Framework {
     composites: &[],
     dresses: false,
     pixel_registers: None,
-    exporter: None,
 };
 
 /// An ult ring's ini: a flag its own override sets while it draws and `[Present]` clears.

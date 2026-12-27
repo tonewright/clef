@@ -11,6 +11,7 @@
 use std::collections::BTreeSet;
 
 use fx_hash::FxMap;
+use xxmi_answer::stated::Assignments;
 use xxmi_fate::Read;
 use xxmi_program::{is_local, is_parameter, Program};
 use xxmi_menu::Clicks;
@@ -92,16 +93,17 @@ pub fn kinds(framework: &Framework, programs: &[&Program]) -> Vec<Variable> {
 /// [`kinds`], and beside it what of each program is a click's: the hit tests of the mod's own menu, a click's writes
 /// and the keys a click presses. The cursor is read here and nowhere else.
 pub fn clicked(framework: &Framework, programs: &[&Program]) -> (Vec<Variable>, Vec<Clicks>) {
-    kinds_beside(programs, &Scene::at_rest(framework), &BTreeSet::new())
+    kinds_beside(programs, &Scene::at_rest(framework), &BTreeSet::new(), &mut [])
 }
 
 /// [`clicked`] with each ini param of a lane of `lanes` a write of a key of the mod's own pass ([`Drive::OwnKey`]), and
 /// each variable of a namespace of `theirs`, lowercased, another mod's: the host's, whatever a program declaring it does.
-pub fn clicked_laned(framework: &Framework, programs: &[&Program], lanes: &[(String, Weighs)], theirs: &BTreeSet<String>) -> (Vec<Variable>, Vec<Clicks>) {
-    kinds_beside(programs, &Scene::laned(framework, lanes), theirs)
+/// Fill `assignments` for the requested prefix of programs. Pass an empty slice for draws alone.
+pub fn clicked_laned(framework: &Framework, programs: &[&Program], lanes: &[(String, Weighs)], theirs: &BTreeSet<String>, assignments: &mut [Assignments]) -> (Vec<Variable>, Vec<Clicks>) {
+    kinds_beside(programs, &Scene::laned(framework, lanes), theirs, assignments)
 }
 
-fn kinds_beside(programs: &[&Program], host: &dyn Host, theirs: &BTreeSet<String>) -> (Vec<Variable>, Vec<Clicks>) {
+fn kinds_beside(programs: &[&Program], host: &dyn Host, theirs: &BTreeSet<String>, assignments: &mut [Assignments]) -> (Vec<Variable>, Vec<Clicks>) {
     let mut epochs = 0;
     let mut ids: FxMap<String, u32> = FxMap::default();
     let mut facts: Vec<Facts> = Vec::new();
@@ -142,10 +144,14 @@ fn kinds_beside(programs: &[&Program], host: &dyn Host, theirs: &BTreeSet<String
     }
     let read = xxmi_fate::read_first(&LoadSet { programs, maps: &maps, reach: &reach }, programs.len(), names.len());
     facts.iter_mut().zip(read).for_each(|(facts, read)| facts.reading = read);
-    let held = walk::held::held(programs, &maps, names.len());
+    let held = walk::held::held(programs, &maps, &names, theirs);
     let (cursor_locals, clicks) = walk::clicks::mark(programs, &reach, &maps, &mut facts);
     for (at, (((program, pressed), map), locals)) in programs.iter().zip(&pressed).zip(&maps).zip(cursor_locals).enumerate() {
-        epochs = walk::Walk::new((at, program), (map, pressed, &held), locals, &mut facts, epochs, host).run();
+        let walk = walk::Walk::new((at, program), (map, pressed, &held), locals, &mut facts, epochs, host);
+        if let Some(out) = assignments.get_mut(at) {
+            *out = walk.assignments();
+        }
+        epochs = walk.run();
     }
     let namespaces: Vec<String> = programs.iter().filter_map(|p| p.namespace()).filter(|ns| !theirs.contains(*ns)).map(str::to_string).collect();
     let mut variables = decide::decide(names, facts, (&namespaces, programs), &|name| host.framework().owns(name));

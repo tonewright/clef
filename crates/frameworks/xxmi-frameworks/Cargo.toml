@@ -20,9 +20,6 @@ xxmi-tags = { workspace = true }
 xxmi-syntax = { workspace = true }
 # The closed set a role's word is one of.
 texture-words = { workspace = true }
-# An extraction's listing, which WWMI-Tools writes as JSON.
-serde.workspace = true
-serde_json.workspace = true
 
 [dev-dependencies]
 # A mod read under the tables.

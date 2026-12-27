@@ -102,8 +102,9 @@ impl Mod {
 
     fn whole(&self, inis: &[&str], asking: &Asking<'_>) -> Result<(Read, Vec<Program>), Refused> {
         let read = self.gathered.together(&self.places(inis)?, asking, &self.worked);
-        let xxmi_ini::Together { draws, keys, programs, variables, menus, tagged } = read;
-        let stated = programs.iter().zip(&menus).map(|(program, menu)| xxmi_stated::stated(self.gathered.framework(), program, menu)).collect();
+        let xxmi_ini::Together { assignments, draws, keys, programs, variables, menus, tagged } = read;
+        let stated = programs.iter().zip(&menus).zip(assignments)
+            .map(|((program, menu), writes)| xxmi_stated::stated(self.gathered.framework(), program, menu, writes)).collect();
         Ok((Read { draws, keys, stated, menus, variables, tagged }, programs))
     }
 

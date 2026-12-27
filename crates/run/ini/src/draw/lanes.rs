@@ -16,7 +16,7 @@ use xxmi_shaded::Param;
 use super::loaded::Loaded;
 use super::Draws;
 
-pub(super) fn clicked(Loaded { framework, documents, paths, asking, theirs, .. }: Loaded, programs: &[&Program]) -> (Vec<xxmi_kinds::Variable>, Vec<xxmi_menu::Clicks>) {
+pub(super) fn clicked(Loaded { framework, documents, paths, asking, theirs, .. }: Loaded, programs: &[&Program], assignments: &mut [xxmi_answer::stated::Assignments]) -> (Vec<xxmi_kinds::Variable>, Vec<xxmi_menu::Clicks>) {
     let mut lanes: Vec<(String, Weighs)> = Vec::new();
     let mut stated: BTreeMap<u32, (usize, &str)> = BTreeMap::new();
     let mut apart = true;
@@ -37,7 +37,7 @@ pub(super) fn clicked(Loaded { framework, documents, paths, asking, theirs, .. }
     if !apart || lanes.iter().any(|(_, weighs)| !weighs.within) {
         lanes.retain(|(_, weighs)| !weighs.within);
     }
-    xxmi_kinds::clicked_laned(framework, programs, &lanes, theirs)
+    xxmi_kinds::clicked_laned(framework, programs, &lanes, theirs, assignments)
 }
 
 pub(super) fn read(replays: &xxmi_settle::Replays<'_>, home: usize, mut out: Draws) -> Draws {

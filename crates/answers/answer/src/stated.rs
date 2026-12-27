@@ -3,7 +3,7 @@
 
 //! What an ini states that no run of it says.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -12,9 +12,19 @@ use crate::layout::LayoutOverride;
 use crate::menu::Icon;
 use crate::texture::Unmatched;
 
+/// Assignments in a single program, with names and constants resolved across the load set.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Assignments {
+    /// One positive scale across unconditional writes to the framework's mesh scale, if known.
+    pub mesh_scale: Option<f32>,
+    /// Upper bounds suggested by resets and flips, by resolved name. These do not prove reachability.
+    pub menu_limits: BTreeMap<String, i32>,
+}
+
 /// What one ini states, its variables named as the mod reads them.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Stated {
+    pub assignments: Assignments,
     /// The namespace it declares, as the loader keys it.
     pub namespace: Option<String>,
     /// Each variable `[Constants]` starts at a number, once, in file order.

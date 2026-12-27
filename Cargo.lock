@@ -403,6 +403,7 @@ name = "xxmi-ini"
 version = "0.1.0"
 dependencies = [
  "dxgi-family",
+ "fx-hash",
  "side-by-side",
  "xxmi-answer",
  "xxmi-blend",

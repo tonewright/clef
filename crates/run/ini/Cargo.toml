@@ -7,6 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+fx-hash.workspace = true
 xxmi-syntax = { workspace = true }
 xxmi-eval = { workspace = true }
 # A library's draws worked side by side on the hands its caller lent.

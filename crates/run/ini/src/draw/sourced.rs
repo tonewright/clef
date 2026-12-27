@@ -58,6 +58,7 @@ pub(super) fn sourced(walked: Vec<Walked>, earlier: &BTreeMap<usize, Vec<usize>>
     (out, redraws.done(), (reader.waiting(), remapped))
 }
 
+mod alike;
 mod gathered;
 mod layered;
 mod left;

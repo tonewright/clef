@@ -7,7 +7,7 @@ use xxmi_eval::{Binding, Run};
 
 use super::super::buffers::Buffers;
 use super::super::ini::Ini;
-use super::super::{Buffer, Slot};
+use super::super::{Buffer, DrawSource, Slot, STREAMS};
 
 pub(super) struct Known<'a> {
     pub(super) ini: Ini<'a>,
@@ -17,6 +17,22 @@ pub(super) struct Known<'a> {
     positions: Option<u32>,
     pub(super) rests: rest::Rests,
     waiting: std::sync::Mutex<std::collections::BTreeSet<String>>,
+}
+
+pub(super) struct Streams {
+    pub(super) index: Slot,
+    pub(super) vertex: [Slot; STREAMS],
+    pub(super) beside: DrawSource,
+}
+
+impl Streams {
+    pub(super) fn game(&self) -> bool {
+        self.vertex.iter().all(|held| *held == Slot::Game)
+    }
+
+    pub(super) fn computed(&self) -> bool {
+        self.vertex.iter().any(|held| matches!(held, Slot::Computed(_)))
+    }
 }
 
 impl<'a> Known<'a> {
@@ -38,7 +54,12 @@ impl<'a> Known<'a> {
         }
     }
 
-    pub(super) fn beside(&self, run: &Run, slot: Option<u32>) -> Option<Buffer> {
+    pub(super) fn streams(&self, run: &Run, index: Option<u32>, vertex: &[Option<u32>; STREAMS]) -> Streams {
+        let beside = DrawSource { index: self.beside(run, index), vertex: vertex.map(|at| self.beside(run, at)) };
+        Streams { index: self.held(run, index), vertex: vertex.map(|at| self.held(run, at)), beside }
+    }
+
+    fn beside(&self, run: &Run, slot: Option<u32>) -> Option<Buffer> {
         let Some(Binding::Resource(name)) = slot.and_then(|slot| run.bound.iter().find(|(had, _)| *had == slot)).map(|(_, held)| held) else { return None };
         match self.buffers.declared(name) {
             Some(_) => None,

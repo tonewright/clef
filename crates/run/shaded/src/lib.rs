@@ -193,12 +193,19 @@ fn read(run: &Run, conditions: &Conditions, host: &dyn Host, beside: &Beside, (s
         }
     }
     out.unstated.extend(lines);
+    let (vertex, pixel, geometry) = (out.vertex.is_some(), out.pixel.is_some(), out.geometry.is_some());
+    let stages = |stage: Stage| match stage {
+        Stage::Vertex => vertex,
+        Stage::Pixel => pixel,
+        Stage::Geometry => geometry,
+        _ => false,
+    };
     let tracked = |slot: u32| tracked.get(slot as usize).is_some_and(Option::is_some);
     let bound = run.bound.iter().map(|(slot, held)| (slot, held, tracked(*slot))).chain(agreed.iter().map(|(slot, held)| (slot, held, false)));
     let mut outside = Vec::new();
     for (slot, held, tracked) in bound {
         let Some(register) = conditions.named(*slot) else { continue };
-        match input(register, held, (&out, tracked), host, (beside, skins)) {
+        match input(register, held, (&stages, tracked), host, (beside, skins)) {
             Some(Held::Stated(input)) => out.inputs.push((register.to_string(), input)),
             Some(Held::Outside(why)) => {
                 outside.push((register.to_string(), why));
@@ -217,7 +224,7 @@ fn read(run: &Run, conditions: &Conditions, host: &dyn Host, beside: &Beside, (s
             out.differs.push(register.clone());
             continue;
         };
-        let held = rows.map(|held| input(register, held, (&out, false), host, (beside, skins)));
+        let held = rows.map(|held| input(register, held, (&stages, false), host, (beside, skins)));
         if let [(_, Some(Held::Outside(why)))] = held.rows() {
             outside.push((register.clone(), *why));
             if *why == Left::Library {
@@ -351,17 +358,17 @@ enum Held {
     Outside(Left),
 }
 
-fn input(register: &str, held: &Binding, (shaded, tracked): (&Shaded, bool), host: &dyn Host, (beside, skins): (&Beside, &BTreeSet<String>)) -> Option<Held> {
+/// Whether the shaders of a draw, whichever stages they name, read nothing of the sheet `held` puts at the pixel texture
+/// `register`, where the draw's own reading follows that slot.
+pub fn unread_sheet(register: &str, held: &Binding, host: &dyn Host, (beside, skins): (&Beside, &BTreeSet<String>)) -> bool {
+    matches!(held, Binding::Resource(_)) && input(register, held, (&|_| true, true), host, (beside, skins)).is_none()
+}
+
+fn input(register: &str, held: &Binding, (named, tracked): (&dyn Fn(Stage) -> bool, bool), host: &dyn Host, (beside, skins): (&Beside, &BTreeSet<String>)) -> Option<Held> {
     let (kind, Some(_)) = xxmi_syntax::slot(register)? else { return None };
     if host.framework().merger.as_ref().is_some_and(|merger| merger.read_at == register) {
         return None;
     }
-    let named = |stage: Stage| match stage {
-        Stage::Vertex => shaded.vertex.is_some(),
-        Stage::Pixel => shaded.pixel.is_some(),
-        Stage::Geometry => shaded.geometry.is_some(),
-        _ => false,
-    };
     if !matches!(kind, Register::Texture(stage) | Register::Constants(stage) if named(stage)) {
         return None;
     }

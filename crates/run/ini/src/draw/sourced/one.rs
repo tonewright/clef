@@ -6,8 +6,9 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
+use fx_hash::FxMap;
 use xxmi_eval::{Binding, Run};
-use xxmi_logic::symbolic::Memo;
+use xxmi_logic::{symbolic::Memo, Diagram};
 use xxmi_program::{PictureFilter, Role, Target};
 use xxmi_remaps::Reading;
 use xxmi_shaded::Beside;
@@ -17,7 +18,7 @@ use super::super::ini::Ini;
 use super::super::walked::{self, Entered, Walked};
 use super::super::{Bound, Buffer, Condition, DrawCall, DrawSource, Shaded, Skeleton, Slot, Slots, STREAMS};
 use super::super::buffers::Buffers;
-use super::{gathered::Gathered, layered, pictured, redraws, slots::Known, stood, swapped, Palettes, Read, Registers, Roles, Sheets, Worn};
+use super::{alike::{Alike, Held}, gathered::Gathered, layered, pictured, redraws, slots::{Known, Streams}, stood, swapped, Palettes, Read, Registers, Roles, Sheets, Worn};
 
 pub(super) struct Reader<'a> {
     ini: Ini<'a>,
@@ -38,14 +39,14 @@ pub(super) struct Reader<'a> {
 #[derive(Default)]
 pub(super) struct Told {
     pub(super) into: Option<Target>,
-    pub(super) ways: Vec<Way>,
+    pub(super) ways: Vec<Share>,
     pub(super) redrawn: Vec<redraws::Pending>,
     pub(super) remapped: BTreeSet<usize>,
     pub(super) game: Option<bool>,
     pub(super) alone: bool,
 }
 
-pub(super) struct Way {
+pub(super) struct Share {
     source: DrawSource,
     slots: Vec<Slots>,
     condition: Option<Condition>,
@@ -60,13 +61,40 @@ pub(super) struct Way {
     lent: Option<walked::Besides>,
 }
 
-impl Way {
+impl Share {
     pub(super) fn of(self, one: Walked) -> Walked {
-        let Way { source, slots, condition, bound, cut, skeleton, palettes, written_by, remapped, shaded, beside, lent } = self;
+        let Share { source, slots, condition, bound, cut, skeleton, palettes, written_by, remapped, shaded, beside, lent } = self;
         let condition = condition.unwrap_or_else(|| one.call.condition.clone());
         let call = DrawCall { source, slots, condition, bound, cut, skeleton, palettes, written_by, remapped, shaded, ..one.call };
         Walked { call, beside, lent, ..one }
     }
+}
+
+enum Found {
+    Elsewhere,
+    Redrawn(redraws::Pending),
+    Drawn(Drawn),
+}
+
+struct Drawn {
+    way: usize,
+    game: bool,
+    empty: bool,
+    buffers: usize,
+    lent: Option<usize>,
+    own: bool,
+}
+
+struct Buffered {
+    streams: Streams,
+    beside: usize,
+    sources: [(usize, Option<usize>); 2],
+}
+
+#[derive(Default)]
+struct Skeletons {
+    writers: BTreeMap<String, BTreeSet<String>>,
+    through: BTreeMap<(String, Option<String>), Option<bool>>,
 }
 
 struct Ran<'c, 'n> {
@@ -141,85 +169,127 @@ impl<'a> Reader<'a> {
         group.iter().enumerate().map(ran).collect()
     }
 
-    fn told(&self, one: &Walked, Ran { runs, read, sheets, roles, layers }: Ran, memo: &Memo) -> Told {
+    fn told<'c>(&self, one: &Walked, Ran { runs, read, sheets, roles, layers }: Ran<'c, '_>, memo: &Memo) -> Told {
         let Ini { conditions, host, .. } = self.ini;
         let (known, wearing, index, vertex, skeleton_at) = (&self.known, self.wearing, self.index, &self.vertex, self.skeleton_at);
         let (call, entry) = (&one.call, one.entered.entry);
         let mut told = Told { into: conditions.target_of(&runs), ..Told::default() };
         let mut gathered = Gathered::default();
-        let mut only: Vec<bool> = Vec::new();
-        let mut writers: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        let mut through: BTreeMap<(String, Option<String>), Option<bool>> = BTreeMap::new();
-        let ids = |source: &DrawSource| source.vertex.get(wearing.ids? as usize)?.as_ref().map(|blend| blend.file.clone());
+        let Skeletons { mut writers, mut through } = Skeletons::default();
+        let always = |run: &Run| conditions.condition(&run.when).is_always();
+        let mut sheets_read: FxMap<(u32, &str), bool> = FxMap::default();
+        let mut sheet = |slot: u32, held: &Binding<'c>| {
+            let (Some(Some(_)), Binding::Resource(name)) = (sheets.get(slot as usize), held) else { return false };
+            *sheets_read.entry((slot, name)).or_insert_with(|| conditions.named(slot).is_some_and(|register| xxmi_shaded::unread_sheet(register, held, host, (self.shading, &self.skins))))
+        };
+        let stream = |slot: u32| Some(slot) == index || vertex.contains(&Some(slot));
+        let follows = |slot: u32| sheets.get(slot as usize).is_some_and(Option::is_some) || roles.get(slot as usize).is_some_and(Option::is_some) || self.pictures.get(slot as usize).is_some_and(Option::is_some);
+        let (mut found, mut buffers, mut shades, mut worn) = (Alike::new(), Alike::new(), Alike::new(), Alike::new());
         let followed = !runs.is_empty();
         let (mut bare, mut into_own, mut game) = (false, false, Some(true));
-        for (run, (read, writer)) in runs.into_iter().zip(read) {
-            let own = told.into.is_none() && xxmi_shaded::lands_elsewhere(&run, conditions);
-            into_own |= own;
-            if own && !xxmi_shaded::apart(&run, conditions) {
-                continue;
+        for (run, (read, writer)) in runs.iter().zip(read) {
+            let at = found.once(Held::whole(run, &mut sheet), || {
+                let own = told.into.is_none() && xxmi_shaded::lands_elsewhere(run, conditions);
+                into_own |= own;
+                if own && !xxmi_shaded::apart(run, conditions) {
+                    return Found::Elsewhere;
+                }
+                let at = buffers.once(Held::streams(run, &stream), || self.buffers_of(run, &mut gathered));
+                let Buffered { streams, sources, .. } = &buffers[at];
+                if let Some(redrawn) = redraws::read(known, run, call, (entry, index, streams)) {
+                    return Found::Redrawn(redrawn);
+                }
+                told.remapped.extend(wearing.remap(run, skeleton_at));
+                if let Skeleton::Mod(name) = &read.0 {
+                    writers.entry(name.clone()).or_default().insert(writer.unwrap_or_default());
+                }
+                let shade = shades.once(Held::shaded(run, &stream, &mut sheet), || {
+                    let shaded = xxmi_shaded::shaded(run, conditions, host, self.shading, (&self.skins, &sheets), layered::of(&layers, run));
+                    (shaded.as_ref().is_some_and(Shaded::ships), gathered.shade(shaded))
+                });
+                let (own, shade) = shades[shade];
+                let (source, lent) = sources[usize::from(own)];
+                if let Skeleton::Mod(name) = &read.0 {
+                    wearing.through(run, skeleton_at, through.entry((name.clone(), self.ids(gathered.source(source)))));
+                }
+                let slots = Slots { index: streams.index.clone(), position: streams.vertex[0].clone() };
+                let fills = |slot: &Slot| !matches!(slot, Slot::Nothing | Slot::Unread);
+                let empty = !fills(&slots.index) || !fills(&slots.position) || matches!(slots.index, Slot::Computed(_));
+                let way = gathered.way(source, read, shade);
+                slots.add_to(&mut gathered.at(way).slots);
+                Found::Drawn(Drawn { way, game: redraws::game_drawn(run, call, (index, streams)), empty, buffers: at, lent, own })
+            });
+            let drawn = match &found[at] {
+                Found::Elsewhere => continue,
+                Found::Redrawn(redrawn) => {
+                    told.redrawn.push(redrawn.under(|| always(run)));
+                    continue;
+                }
+                Found::Drawn(drawn) => drawn,
+            };
+            let Buffered { streams, beside, .. } = &buffers[drawn.buffers];
+            game = game.filter(|_| drawn.game).map(|all| all && always(run));
+            let rested = match streams.computed() {
+                true => known.rested(run, (entry, call), (index, vertex), &streams.beside, memo).map(|ways| ways.into_iter().map(|(beside, when)| (gathered.placed(beside), when)).collect()),
+                false => Some(vec![(*beside, run.when.clone().into_owned())]),
+            };
+            let rested: Vec<(usize, Diagram<bool>)> = rested.filter(|_| !drawn.empty).unwrap_or_else(|| {
+                bare = true;
+                Vec::new()
+            });
+            let wears = worn.once(Held::worn(run, &follows, drawn.own), || gathered.worn(self.worn(run, drawn.own, (&sheets, &roles))));
+            let way = gathered.at(drawn.way);
+            way.only &= run.tested;
+            rested.into_iter().for_each(|(beside, when)| way.besides.add(beside, &when));
+            if let Some(lent) = drawn.lent {
+                way.lent.add(lent, &run.when);
             }
-            if let Some(redrawn) = redraws::read(known, &run, call, (entry, index, vertex)) {
-                told.redrawn.push(redrawn);
-                continue;
-            }
-            game = game.zip(redraws::game_drawn(known, &run, call, (index, vertex))).map(|(all, now)| all && now);
-            told.remapped.extend(wearing.remap(&run, skeleton_at));
-            if let Skeleton::Mod(name) = &read.0 {
-                writers.entry(name.clone()).or_default().insert(writer.unwrap_or_default());
-            }
-            let slots = Slots { index: known.held(&run, index), position: known.held(&run, vertex[0]) };
-            let beside = DrawSource { index: known.beside(&run, index), vertex: vertex.map(|at| known.beside(&run, at)) };
-            let rested = known.rested(&run, (entry, call), (index, vertex), &beside, memo);
-            let fills = |slot: &Slot| !matches!(slot, Slot::Nothing | Slot::Unread);
-            let empty = !fills(&slots.index) || !fills(&slots.position) || matches!(slots.index, Slot::Computed(_)) || rested.is_none();
-            bare |= empty;
-            let shaded = xxmi_shaded::shaded(&run, conditions, host, self.shading, (&self.skins, &sheets), layered::of(&layers, &run));
-            let own = shaded.as_ref().is_some_and(Shaded::ships);
-            let source = (DrawSource { index: self.file(&run, index, own), vertex: vertex.map(|at| self.file(&run, at, own)) }, read, shaded);
-            if let Skeleton::Mod(name) = &source.1 .0 {
-                wearing.through(&run, skeleton_at, through.entry((name.clone(), ids(&source.0))));
-            }
-            let registers = self.worn(&run, own, (&sheets, &roles));
-            let theirs = (!own).then(|| DrawSource { index: beside.index.clone().filter(|_| source.0.index.is_none()), vertex: std::array::from_fn(|at| beside.vertex[at].clone().filter(|_| source.0.vertex[at].is_none())) }).filter(|theirs| *theirs != DrawSource::default());
-            let (at, way) = gathered.way(source);
-            if at == only.len() {
-                only.push(true);
-            }
-            only[at] &= run.tested;
-            slots.add_to(&mut way.slots);
-            rested.into_iter().flatten().filter(|_| !empty).for_each(|(beside, when)| way.besides.add(beside, &when));
-            if let Some(theirs) = theirs {
-                way.lent.add(theirs, &run.when);
-            }
-            way.worn.add(registers, &run.when);
+            way.worn.add(worn[wears], &run.when);
         }
         let mut ways = gathered.ways();
         told.alone = ways.is_empty();
         if told.alone && (into_own || !told.redrawn.is_empty()) {
             return told;
         }
-        ways.iter_mut().zip(&only).for_each(|(((_, _, shaded), ..), only)| shaded.iter_mut().filter(|shaded| shaded.ships()).for_each(|shaded| shaded.only = *only));
         super::shaded_alike(&mut ways);
         told.game = game.filter(|_| followed && !told.alone);
+        let skeletons = Skeletons { writers, through };
+        told.ways = self.shares(ways, call, (&skeletons, bare, followed));
+        told
+    }
+
+    fn shares(&self, mut ways: super::Ways, call: &DrawCall, (skeletons, bare, followed): (&Skeletons, bool, bool)) -> Vec<Share> {
+        let Ini { conditions, host, .. } = self.ini;
         // Each run's condition is its path through the branches and the case of each binding, so it already lies inside the
         // draw's; and-ing the two again only spells contradictions a condition cannot absorb.
         let split = ways.len() > 1;
         if ways.is_empty() {
             ways.push(Default::default());
         }
-        let way = |((source, (skeleton, palettes), shaded), by, slots, (besides, lent)): super::One| {
-            let written_by = super::written_by(&writers, &skeleton);
-            let remapped = skeleton.as_deref().and_then(|name| *through.get(&(name.to_string(), ids(&source)))?);
+        let share = |((source, (skeleton, palettes), shaded), by, slots, (besides, lent)): super::One| {
+            let written_by = super::written_by(&skeletons.writers, &skeleton);
+            let remapped = skeleton.as_deref().and_then(|name| *skeletons.through.get(&(name.to_string(), self.ids(&source)))?);
             let own = split.then(|| conditions.condition(&super::either(&by)));
             let condition = own.as_ref().unwrap_or(&call.condition);
             let (beside, lent) = (super::drawing(super::settled(besides, conditions), bare), super::drawing(super::settled(super::rest_own(lent, &by), conditions), false));
             let cut = super::cut(&by, condition, conditions, host);
             let bound = followed.then(|| super::bound_of(by, condition, conditions));
-            Way { source, slots, condition: own, bound, cut, skeleton, palettes, written_by, remapped, shaded, beside, lent }
+            Share { source, slots, condition: own, bound, cut, skeleton, palettes, written_by, remapped, shaded, beside, lent }
         };
-        told.ways = ways.into_iter().map(way).collect();
-        told
+        ways.into_iter().map(share).collect()
+    }
+
+    fn ids(&self, source: &DrawSource) -> Option<String> {
+        source.vertex.get(self.wearing.ids? as usize)?.as_ref().map(|blend| blend.file.clone())
+    }
+
+    fn buffers_of(&self, run: &Run, gathered: &mut Gathered) -> Buffered {
+        let streams = self.known.streams(run, self.index, &self.vertex);
+        let source = |own: bool| DrawSource { index: self.file(run, self.index, own), vertex: self.vertex.map(|at| self.file(run, at, own)) };
+        let (mods, beside) = (source(false), &streams.beside);
+        let lent = DrawSource { index: beside.index.clone().filter(|_| mods.index.is_none()), vertex: std::array::from_fn(|at| beside.vertex[at].clone().filter(|_| mods.vertex[at].is_none())) };
+        let lent = (lent != DrawSource::default()).then(|| gathered.placed(lent));
+        Buffered { beside: gathered.placed(beside.clone()), sources: [(gathered.placed(mods), lent), (gathered.placed(source(true)), None)], streams }
     }
 
     fn file(&self, run: &Run, slot: Option<u32>, own_shader: bool) -> Option<Buffer> {

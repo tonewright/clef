@@ -9,13 +9,12 @@ use xxmi_eval::{Binding, Run};
 
 use super::super::buffers::Buffers;
 use super::super::walked::{self, Walked};
-use super::super::{ComponentInfo, DrawCall, GameRange, Redrawn, Slot, Trim, STREAMS};
-use super::slots::Known;
-
-type Read<'a> = (Option<usize>, Option<u32>, &'a [Option<u32>; STREAMS]);
+use super::super::{ComponentInfo, DrawCall, GameRange, Redrawn, Slot, Trim};
+use super::slots::{Known, Streams};
 
 const COPIED: &str = "from a copy of its index buffer, through a pass that is not run";
 
+#[derive(Clone)]
 pub(super) enum Pending {
     Trim(String, u32, u32, bool),
     Left(String),
@@ -26,6 +25,15 @@ struct Tentative {
     base: Option<i32>,
     always: bool,
     at: std::ops::Range<usize>,
+}
+
+impl Pending {
+    pub(super) fn under(&self, always: impl FnOnce() -> bool) -> Self {
+        match self {
+            Pending::Trim(pass, register, count, _) => Pending::Trim(pass.clone(), *register, *count, always()),
+            Pending::Left(how) => Pending::Left(how.clone()),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -91,25 +99,23 @@ impl Redraws {
     }
 }
 
-pub(super) fn read(known: &Known<'_>, run: &Run<'_>, call: &DrawCall, (entry, index, vertex): Read<'_>) -> Option<Pending> {
-    let written = match known.held(run, index) {
-        Slot::Computed(link) => known.writer_of(entry, &link),
+pub(super) fn read(known: &Known<'_>, run: &Run<'_>, call: &DrawCall, (entry, index, streams): (Option<usize>, Option<u32>, &Streams)) -> Option<Pending> {
+    let written = match &streams.index {
+        Slot::Computed(link) => known.writer_of(entry, link),
         _ => None,
     };
-    let game = || vertex.iter().all(|&at| matches!(known.held(run, at), Slot::Game));
     match written {
-        Some((pass, register)) if game() => match apart(run, call, index) {
+        Some((pass, register)) if streams.game() => match apart(run, call, index) {
             Some(how) => Some(Pending::Left(how)),
-            None => Some(Pending::Trim(pass, register, call.count, known.ini.conditions.condition(&run.when).is_always())),
+            None => Some(Pending::Trim(pass, register, call.count, true)),
         },
         _ if copied_from_game(run, index, known.buffers) => Some(Pending::Left(String::from(COPIED))),
         _ => None,
     }
 }
 
-pub(super) fn game_drawn(known: &Known<'_>, run: &Run<'_>, call: &DrawCall, (index, vertex): (Option<u32>, &[Option<u32>; STREAMS])) -> Option<bool> {
-    let game = !call.whole && call.count != 0 && matches!(known.held(run, index), Slot::Game) && vertex.iter().all(|&at| matches!(known.held(run, at), Slot::Game));
-    (game && !dressed(run, index)).then(|| known.ini.conditions.condition(&run.when).is_always())
+pub(super) fn game_drawn(run: &Run<'_>, call: &DrawCall, (index, streams): (Option<u32>, &Streams)) -> bool {
+    !call.whole && call.count != 0 && streams.index == Slot::Game && streams.game() && !dressed(run, index)
 }
 
 pub(in super::super) fn claimed(redrawn: &mut Redrawn, components: &[ComponentInfo]) {

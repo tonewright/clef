@@ -17,10 +17,6 @@ fn state(pairs: &[(&str, i32)]) -> BTreeMap<String, i32> {
     pairs.iter().map(|(k, v)| ((*k).into(), *v)).collect()
 }
 
-/// The wiring every export writes: a file, and the game texture it stands in
-/// for. `body` goes inside the override section.
-/// The component section every export opens with, which sets `$object_detected`
-/// in the draw its texture overrides then run in.
 const DETECTOR: &str = "[Constants]\n\
                         global $managed_slot_id = 1\n\
                         global $object_detected = 0\n\n\

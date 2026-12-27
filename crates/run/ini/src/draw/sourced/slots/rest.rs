@@ -32,7 +32,7 @@ impl Known<'_> {
         for (at, slot) in vertex.iter().enumerate() {
             let Slot::Computed(link) = self.held(run, *slot) else { continue };
             let by = run.wrote.iter().find(|(had, _)| Some(*had) == *slot).map(|&(_, by)| by);
-            let shape = self.ini.elsewhere.shape(&self.ini.across(&link));
+            let shape = self.ini.elsewhere.resources.shape(&self.ini.across(&link));
             let dressed = |stream: &Stream<Buffer>| match &stream.whole {
                 Some(buffer) if stream.laid.is_empty() => Some(shape.map_or_else(|| buffer.clone(), |shape| Buffer { file: buffer.file.clone(), format: shape.format.clone(), stride: shape.stride, kind: buffer.kind.clone() })),
                 _ => self.laid(run, call, index, (stream, shape?)),

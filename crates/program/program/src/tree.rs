@@ -10,8 +10,8 @@ use xxmi_syntax::{statement::{self, Draw, Part, Phase, Statement}, Document, Fat
 
 use xxmi_logic::expr::{self, Expr, Names as _, Node};
 use super::names::{plain, Namer};
-use super::program::{finish, Index, Key, Lowered, Program, Section, Source, Stmt};
-use crate::{ToggleKind, NESTED};
+use super::program::{finish, Index, Lowered, Program, Section, Source, Stmt};
+use crate::NESTED;
 
 mod pictured;
 
@@ -29,13 +29,11 @@ impl Program {
     }
 }
 
-/// Read one ini the way the loader reads it, with `names` answering what else is loaded beside it.
 pub(super) fn read(source: &str, names: &dyn Names) -> Program {
     let source = source.strip_prefix('\u{feff}').unwrap_or(source);
     read_document(source, &Document::parse(source.as_bytes(), Origin::Included), names)
 }
 
-/// See [`Program::read_beside`].
 pub(super) fn read_beside(registries: &[&xxmi_syntax::link::Registry], inis: &[(&str, &str)]) -> Vec<Program> {
     use xxmi_syntax::link::{Beside, File, LoadSet};
     let sources: Vec<&str> = inis.iter().map(|(_, text)| text.strip_prefix('\u{feff}').unwrap_or(text)).collect();
@@ -135,7 +133,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
             }
         }
         namer.section.clone_from(&name);
-        namer.range = crate::filters::range(source, document, at);
+        namer.range = xxmi_tags::range(source, document, at);
         namer.has_locals = !locals.is_empty();
         if namer.has_locals {
             namer.locals.insert(name.clone(), locals.iter().cloned().collect());
@@ -179,52 +177,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
         program.sections.push(Section { name, kind, body, shows, geometry, shaped, computes, shading, locals, range: namer.range, matched, spelled, described, cleared });
     }
     for at in keys {
-        let name = text(document.sections()[at as usize].name).to_ascii_lowercase();
-        namer.section.clone_from(&name);
-        namer.range = None;
-        namer.has_locals = false;
-        let mut key = Key {
-            name: text(document.sections()[at as usize].name).to_string(),
-            section: name,
-            keys: Vec::new(),
-            back: Vec::new(),
-            kind: ToggleKind::default(),
-            wrap: true,
-            smart: true,
-            conditions: Vec::new(),
-            lists: Vec::new(),
-            unread: Vec::new(),
-            glides: false,
-            runs: Vec::new(),
-            away: Vec::new(),
-            targets: Vec::new(),
-            timed: 0,
-        };
-        let entries: Vec<(Span, Span)> = document
-            .body(at)
-            .filter_map(|(_, line)| match line.kind {
-                Kind::Entry { key: left, value } => Some((left, value)),
-                _ => None,
-            })
-            .collect();
-        let spelled: Vec<(&str, &str)> = entries.iter().map(|(left, value)| (text(*left), text(*value))).collect();
-        super::program::key_settings(&mut key, &spelled);
-        let mut stated = false;
-        for &(left, value) in &entries {
-            if !text(left).trim().eq_ignore_ascii_case("condition") {
-                let written = text(left).trim().starts_with('$') || xxmi_syntax::ini_param(text(left).trim().as_bytes());
-                let single = (written && key.kind != ToggleKind::Cycle).then(|| float_setting(document.source(), value, names, &mut namer, &mut scratch)).flatten();
-                super::program::key_line(&mut key, text(left), text(value), single, &mut namer);
-            } else if !stated {
-                stated = true;
-                let spans = match key.kind {
-                    ToggleKind::Cycle => xxmi_cycle::entries(text(value)).into_iter().map(|one| within(value, text(value), one)).collect(),
-                    _ => vec![Span { to: text(value).char_indices().nth(CONDITION).map_or(value.to, |(cut, _)| value.from + cut as u32), ..value }],
-                };
-                key.conditions = spans.into_iter().map(|span| (span.from < span.to).then(|| key_condition(document.source(), span, names, &mut namer, &mut scratch)).flatten()).collect();
-            }
-        }
-        program.keys.push(key);
+        program.keys.push(crate::keys::read(document, at, names, (&mut namer, &mut scratch)));
     }
     // Every pass after this one reads a held identity only in its rewritten form.
     crate::identities::held(&program, &mut namer);
@@ -233,7 +186,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
     crate::tested::tested(&mut program, &mut namer);
     crate::gated::gated(&mut program, &namer);
     crate::latched::latched(&mut program, &mut namer);
-    program.tags = crate::filters::Tags::of(source, document);
+    program.tags = xxmi_tags::Tags::of(source, document);
     let empty = |name: &str| xxmi_syntax::resource_named(document, name).is_some_and(|declared| declared == xxmi_syntax::Resource::default());
     let mut program = finish(program, index, namer, &targets, persist, &empty);
     crate::instance::pooled(&mut program, document);
@@ -242,10 +195,10 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
     crate::rendered::unbound(&mut program);
     crate::composed::read(&mut program);
     program.pictures = crate::pictures::read(source, document, &program);
-    program.tags.tested = crate::filters::tested(&program.nodes, &program.index.atoms);
+    program.tags.tested = xxmi_tags::tested(&program.nodes, &program.index.atoms);
     program.starts = crate::starts::started(program.section("constants").map_or(&[][..], |at| &program.sections[at].body[..]), &program.nodes);
     program.checks = crate::checked::checks(&program);
-    program.into()
+    Program::of(program)
 }
 
 fn sets_presence(source: &str, document: &Document) -> bool {
@@ -262,38 +215,6 @@ pub fn presence(variable: &str) -> bool {
     xxmi_syntax::namespace::bare(variable).trim_start_matches('$').eq_ignore_ascii_case("object_detected")
 }
 
-fn float_setting(source: &[u8], value: Span, names: &dyn Names, namer: &mut Namer, scratch: &mut Nodes) -> Option<f64> {
-    let whole = std::str::from_utf8(&source[value.from as usize..value.to as usize]).ok()?.trim();
-    if let Some(number) = whole.parse::<f64>().ok().filter(|n| n.is_finite()) {
-        return Some(number);
-    }
-    let expr = key_condition(source, value, names, namer, scratch)?;
-    let atoms = vec![xxmi_logic::expr::Value::Unknown; namer.atom_names.len()];
-    match xxmi_logic::expr::eval(&namer.nodes, expr, &|_| xxmi_logic::expr::Value::Unknown, &atoms) {
-        xxmi_logic::expr::Value::Num(n) if n.is_finite() => Some(n),
-        _ => None,
-    }
-}
-
-/// Where `part`, a slice of `whole`, the text of `span`, lies in the source.
-fn within(span: Span, whole: &str, part: &str) -> Span {
-    let from = span.from + (part.as_ptr() as usize - whole.as_ptr() as usize) as u32;
-    Span { from, to: from + part.len() as u32 }
-}
-
-// The loader reads a condition that is not a cycle's into a buffer of MAX_PATH.
-const CONDITION: usize = 259;
-
-/// A `[Key*]` section's `condition`, parsed as the loader parses it; `None` where it refuses the expression.
-pub(super) fn key_condition(source: &[u8], value: Span, names: &dyn Names, namer: &mut Namer, scratch: &mut Nodes) -> Option<Expr> {
-    let context = xxmi_syntax::Context { source, names, locals: None };
-    let root = xxmi_syntax::expr::parse(&context, value, scratch).ok()?;
-    Some(lower(scratch, root, source, namer, 0))
-}
-
-/// Whether a copy destination holds what a draw reads or writes as content: the index buffer, a vertex buffer, a
-/// texture or unordered-access register of any stage, a render target, or a custom resource. `Lower::bind` reads
-/// `this`, a check's target, and a constant buffer a resource of the mod's is bound at.
 fn carries_content(destination: &str, held: Option<(Register, Option<u32>)>) -> bool {
     match held {
         Some((held, Some(_))) => matches!(held, Register::Index | Register::Vertex | Register::Texture(_) | Register::Unordered(_) | Register::Output | Register::Depth),
@@ -302,7 +223,6 @@ fn carries_content(destination: &str, held: Option<(Register, Option<u32>)>) -> 
     }
 }
 
-/// A declared name, lowercased, without its `$` and past nothing but letters, digits and `_`.
 fn bare(name: &str) -> String {
     name.trim_start_matches('$').bytes().take_while(|b| b.is_ascii_alphanumeric() || *b == b'_').map(|b| char::from(b.to_ascii_lowercase())).collect()
 }
@@ -315,9 +235,7 @@ struct Lower<'a, 's> {
     index: &'a mut Index,
     targets: &'a mut Vec<Option<String>>,
     persist: &'a mut FxMap<usize, bool>,
-    /// Where a `[Constants]` initialiser is parsed, the loader having found it static.
     scratch: &'a mut Nodes,
-    /// The globals, which the loader declares before it runs a line, a repeat dropped.
     declared: Vec<Stmt>,
     level: usize,
 }
@@ -327,7 +245,6 @@ impl<'s> Lower<'_, 's> {
         &self.source[span.from as usize..span.to as usize]
     }
 
-    /// `count` entries of the flow from `at`, as the statements they hold.
     fn block(&mut self, at: &mut usize, count: usize) -> Vec<Stmt> {
         let end = *at + count;
         let mut body = Vec::new();
@@ -353,7 +270,6 @@ impl<'s> Lower<'_, 's> {
         body
     }
 
-    /// An `if` and its arms, an `elif` chain flattened into the arms of the `if` it continues.
     fn branch(&mut self, head: u32, then: u32, otherwise: u32, end: u32, at: &mut usize) -> Stmt {
         self.level += 1;
         if self.level > NESTED {
@@ -491,8 +407,6 @@ impl<'s> Lower<'_, 's> {
         })
     }
 
-    /// A copy into a slot or a resource, as what it binds. A `copy_desc` takes a description and no content, so it
-    /// binds nothing.
     fn bind(&mut self, at: u32) -> Option<Stmt> {
         const UNLESS_NULL: u16 = 0b100;
         let line = self.list.lines[at as usize];
@@ -519,7 +433,6 @@ impl<'s> Lower<'_, 's> {
         Some(Stmt::Bind { to, from, unless_null: options & UNLESS_NULL != 0, post: line.phase == Phase::Post })
     }
 
-    /// A line's text past the `pre` or `post` it opens with.
     fn unphased(&self, at: u32) -> &'s str {
         let line = self.list.lines[at as usize];
         xxmi_syntax::statement::unphased(self.text(self.document.lines()[line.line as usize].text))
@@ -529,7 +442,6 @@ impl<'s> Lower<'_, 's> {
         self.namer.named(self.text(name).trim_start_matches('$'), local)
     }
 
-    /// A `[Constants]` initialiser, which the loader has already found static.
     fn initialiser(&mut self, span: Span) -> Expr {
         let context = xxmi_syntax::Context { source: self.document.source(), names: &xxmi_syntax::Optimistic, locals: None };
         match xxmi_syntax::expr::parse(&context, span, self.scratch) {
@@ -543,9 +455,9 @@ impl<'s> Lower<'_, 's> {
     }
 }
 
-/// A syntax expression as the evaluator's nodes, every operator the loader's own. A number keeps the text it was
-/// written as, so a value written back reads as written; the operators compute in the loader's f32.
-fn lower(nodes: &Nodes, root: xxmi_syntax::Expr, source: &[u8], namer: &mut Namer, level: usize) -> Expr {
+// A syntax expression as the evaluator's nodes, every operator the loader's own. A number keeps the text it was
+// written as, so a value written back reads as written; the operators compute in the loader's f32.
+pub(super) fn lower(nodes: &Nodes, root: xxmi_syntax::Expr, source: &[u8], namer: &mut Namer, level: usize) -> Expr {
     if level > NESTED {
         xxmi_logic::give_up();
     }

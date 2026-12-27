@@ -40,7 +40,7 @@ pub(crate) fn read(program: &mut Lowered) {
         let Some(mut targets) = pass.writes.iter().map(target).collect::<Option<Vec<_>>>().filter(|targets| !targets.is_empty()) else { continue };
         targets.sort_unstable();
         let mut draws = Vec::new();
-        crate::rendered::found(&section.body, &mut |stmt| draws.extend(if let Stmt::Line { id, draws: true, ranged: false, .. } = stmt { Some(*id) } else { None }));
+        Stmt::each(&section.body, &mut |stmt| draws.extend(if let Stmt::Line { id, draws: true, ranged: false, .. } = stmt { Some(*id) } else { None }));
         if targets.windows(2).any(|two| two[0].0 == two[1].0) || draws.is_empty() || draws.iter().any(|id| !index.unbuffered.contains(&(*id as u32))) {
             continue;
         }
@@ -153,11 +153,8 @@ impl Reach {
 }
 
 fn bound(body: &mut [Stmt], targets: &FxSet<u32>, marks: &FxMap<u32, u32>) {
-    for stmt in body {
-        match stmt {
-            Stmt::If(arms) => arms.iter_mut().for_each(|(_, arm)| bound(arm, targets, marks)),
-            Stmt::Bind { to, from: Source::Binding(at), .. } if targets.contains(at) => *to = marks.get(to).copied().unwrap_or(*to),
-            _ => {}
-        }
-    }
+    Stmt::each_mut(body, &mut |stmt| match stmt {
+        Stmt::Bind { to, from: Source::Binding(at), .. } if targets.contains(at) => *to = marks.get(to).copied().unwrap_or(*to),
+        _ => {}
+    });
 }

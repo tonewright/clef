@@ -64,6 +64,7 @@ xxmi-shaded = { path = "crates/run/shaded" }
 xxmi-stated = { path = "crates/run/stated" }
 xxmi-swapped = { path = "crates/run/swapped" }
 xxmi-syntax = { path = "crates/syntax/syntax" }
+xxmi-tags = { path = "crates/program/tags" }
 xxmi-world = { path = "crates/run/world" }
 xxmi-texture = { path = "crates/run/texture" }
 xxmi-tried = { path = "crates/run/tried" }

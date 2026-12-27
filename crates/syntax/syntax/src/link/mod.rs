@@ -96,15 +96,15 @@ fn spelled_name(name: &[u8], namespace: &[u8]) -> Vec<u8> {
     }
 }
 
-/// [`spelled_name`] lowercased, as names are compared: a `run` names a section so in its own namespace first, then as
-/// written.
+/// The name a section `name` of an ini in `namespace` is registered by, lowercased as names are compared: a `run` names
+/// a section so in its own namespace first, then as written.
 pub fn registered_name(name: &[u8], namespace: &[u8]) -> Vec<u8> {
     let mut key = spelled_name(name, namespace);
     key.make_ascii_lowercase();
     key
 }
 
-/// [`spelled_name`] of text: what a hash's TextureOverride sections are ordered by.
+/// [`registered_name`] of text, its case kept: what a hash's TextureOverride sections are ordered by.
 pub fn spelled(name: &str, namespace: &str) -> String {
     String::from_utf8(spelled_name(name.as_bytes(), namespace.as_bytes())).unwrap_or_else(|bad| String::from_utf8_lossy(bad.as_bytes()).into_owned())
 }

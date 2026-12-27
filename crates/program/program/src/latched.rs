@@ -232,13 +232,10 @@ fn outcome(nodes: &[Node], test: Expr, slot: usize, written: &Written, clock: Op
 }
 
 fn lower(body: &mut [Stmt], lowered: &[bool], to: Expr) {
-    for stmt in body {
-        match stmt {
-            Stmt::If(arms) => arms.iter_mut().for_each(|(_, inner)| lower(inner, lowered, to)),
-            Stmt::Set { slot, value, .. } if lowered[*slot] => *value = Some(to),
-            _ => {}
-        }
-    }
+    Stmt::each_mut(body, &mut |stmt| match stmt {
+        Stmt::Set { slot, value, .. } if lowered[*slot] => *value = Some(to),
+        _ => {}
+    });
 }
 
 fn reads(nodes: &[Node], test: Expr, clock: Option<usize>) -> bool {

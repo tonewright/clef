@@ -18,8 +18,8 @@ pub struct Declared {
     pub target: String,
 }
 
-/// The binding a library's list sets a role into, `<namespace>\<role>`: one no line of an ini binds, so the copy never
-/// meets a slot a mod binds itself.
+// The binding a library's list sets a role into, `<namespace>\<role>`: one no line of an ini binds, so the copy never
+// meets a slot a mod binds itself.
 pub(crate) fn set_into(namespace: &str, spelled: &str) -> String {
     format!("{namespace}\\{spelled}")
 }
@@ -57,7 +57,7 @@ pub(crate) fn declared_role(line: &str) -> Option<Declared> {
     declared_role_of((&line[key.from as usize..key.to as usize], &line[value.from as usize..value.to as usize]))
 }
 
-/// [`declared_role`], of a line already read as its key and its value.
+/// The role a line binds, already read as its key and its value.
 pub fn declared_role_of((key, value): (&str, &str)) -> Option<Declared> {
     if !key.as_bytes().get(..9).is_some_and(|head| head.eq_ignore_ascii_case(b"resource\\")) {
         return None;

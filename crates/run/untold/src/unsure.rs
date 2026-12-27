@@ -14,16 +14,13 @@ pub struct Unsure {
     tests: FxMap<(usize, u32), Test>,
 }
 
-/// A test that reads what a run may not know, with what its arms and those after it may do.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Test {
     pub(crate) reads: Vec<usize>,
-    /// The cells they write themselves, in order; `None` where they run a list or a check's sections, which may write any.
     pub(crate) writes: Option<Vec<usize>>,
     pub(crate) enters: Vec<Entered>,
 }
 
-/// A draw a line is, by its program and statement, or the section it runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum Entered {
     Draw(usize, usize),
@@ -50,10 +47,8 @@ struct Lines<'a> {
     reach: &'a [Reach],
     home: usize,
     place: &'a dyn Fn(usize, usize) -> Option<usize>,
-    /// What each holds the value or the running of, and whether a check that runs the reader's own sections tells it.
     follow: FxMap<Node, Vec<(Node, bool)>>,
     arms: usize,
-    /// The ini parameters a line of any of the inis writes, by the name a line reads one by.
     parameters: FxMap<&'a str, usize>,
 }
 

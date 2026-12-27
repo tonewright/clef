@@ -7,7 +7,8 @@
 //! The loader's rules are the crates' that run an ini, and a framework only fills them in; a second framework is a
 //! second table and no change there.
 
-use xxmi_program::{Filters, Role};
+use xxmi_program::Role;
+use xxmi_tags::Filters;
 use xxmi_syntax::link::Registry;
 use xxmi_syntax::namespace::within;
 

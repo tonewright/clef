@@ -14,10 +14,10 @@ use super::settle;
 
 type Following = (usize, Vec<usize>);
 
-/// Values past which a key's weights are not worked out: each is two runs of the program.
+// Values past which a key's weights are not worked out: each is two runs of the program.
 const WEIGHED: usize = 16;
 
-/// Runs past which the keys a shape key follows are not weighed together: one for each set of their values.
+// Runs past which the keys a shape key follows are not weighed together: one for each set of their values.
 const TOGETHER: usize = 256;
 
 /// Each key's [`Variable::weights`]: for a shape key or the mesh scale a computed variable sends, or a key of the mod's

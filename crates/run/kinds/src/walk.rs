@@ -17,11 +17,9 @@ pub(super) mod clicks;
 pub(super) mod held;
 pub(super) mod within;
 
-/// What writing a name does with the value written.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Target {
     Nothing,
-    /// A section's `local`, which stands for what it was computed from.
     Local,
     ShapeKeyId,
     Drives(Option<Drive>),
@@ -51,44 +49,31 @@ pub(super) struct Walk<'a> {
     map: &'a [u32],
     pressed: &'a [usize],
     facts: &'a mut Vec<Facts>,
-    /// By atom: whether it is the cursor.
     cursor: Vec<bool>,
     clock: Option<usize>,
     looked: bool,
-    /// By slot: what writing it does with the value.
     targets: Vec<Target>,
-    /// By section: the ini params only it weighs a key of the mod's own pass by, each with the key.
     own: Vec<Vec<(usize, u32)>>,
     here: usize,
     slots: Vec<usize>,
     atoms: Vec<usize>,
     epochs: u32,
-    /// The `shapekey_id` last set to a number, or to what comes to one over `held`, which a `shapekey_value` after it
-    /// moves.
     shapekey: Option<u32>,
-    /// By variable, the number it holds for good.
     held: &'a [Option<f64>],
-    /// By atom: nothing known of it.
     unknown: Vec<Value>,
-    /// By a local's slot, the variables it was computed from and the guards it was set under: reading it reads them.
     locals: FxMap<usize, Local>,
-    /// The locals computed from the cursor anywhere in the file, from the pre-pass that runs before `locals` is filled.
     cursor_locals: FxSet<usize>,
 }
 
 #[derive(Default)]
 struct Local {
     from: Vec<u32>,
-    /// Only the section's own: a caller's guards are on the stack of every write that reads it already.
     guards: Vec<u32>,
-    /// Computed from the cursor, or set under a test of it.
     cursor: bool,
-    /// Holds a number no integer step takes.
     fraction: bool,
 }
 
 impl<'a> Walk<'a> {
-    /// A walk of `program`, its names mapped to the mod's variables by `map`, those holding one number for good at `held`.
     pub(super) fn new(
         (at, program): (usize, &'a Program),
         (map, pressed, held): (&'a [u32], &'a [usize], &'a [Option<f64>]),
@@ -130,7 +115,6 @@ impl<'a> Walk<'a> {
         xxmi_syntax::namespace::foreign(&self.program.index.names[slot], self.program.namespace().into_iter())
     }
 
-    /// Every fact the program states, and the epoch the next program's blocks start from.
     pub(super) fn run(mut self) -> u32 {
         let program = self.program;
         let mut contexts = vec![Context::default(); program.sections.len()];
@@ -340,7 +324,6 @@ impl<'a> Walk<'a> {
         }
     }
 
-    /// The variables `slots` read, a local standing for what it was computed from.
     fn ids_of(&self, slots: &[usize], out: &mut Vec<u32>) {
         for &slot in slots {
             match self.map[slot] {
@@ -355,9 +338,6 @@ impl<'a> Walk<'a> {
             }
         }
     }
-    /// Every variable a condition reads onto `guards`, every one it compares
-    /// against a number onto `compared`, and whether it asks about the cursor;
-    /// whether the game's looks answer it apart.
     fn condition(&mut self, condition: Expr, guards: &mut Vec<u32>, compared: &mut Vec<(u32, f64)>, cursor: &mut bool) -> bool {
         let nodes = &self.program.nodes;
         let (mut slots, mut atoms) = (std::mem::take(&mut self.slots), std::mem::take(&mut self.atoms));
@@ -377,13 +357,11 @@ impl<'a> Walk<'a> {
 
 struct Stack<'a> {
     guards: Vec<u32>,
-    /// How many of `guards` came from what runs the section, and those of them on every path that does.
     called: usize,
     every: Vec<u32>,
     compared: Vec<u32>,
     cursor: bool,
     looked: bool,
-    /// Which block the guards are for; bumped whenever they change.
     epoch: u32,
     blind: Vec<Blind>,
     within: Vec<within::Arm<'a>>,
@@ -431,7 +409,6 @@ fn numbers(nodes: &[Node], expr: Expr, out: &mut Vec<f64>) {
     }
 }
 
-/// Every `$x op number` and `number op $x` in a condition.
 fn comparisons(nodes: &[Node], expr: Expr, out: &mut Vec<(usize, f64)>) {
     if let Node::Binary(op, l, r) = nodes[expr.0 as usize] {
         match op {

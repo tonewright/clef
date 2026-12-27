@@ -25,7 +25,6 @@ pub fn ranges(bytes: &[u8]) -> Vec<(u32, Option<u32>, Option<u32>)> {
     }).collect()
 }
 
-/// What a `[TextureOverride*]` section claims of the draws it matches: the buffer's hash and the range of its indices.
 #[derive(Default)]
 pub(super) struct Settings<'s> {
     hash: Option<&'s str>,

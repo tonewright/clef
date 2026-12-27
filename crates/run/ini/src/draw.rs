@@ -5,34 +5,12 @@
 //!
 //! Apart from what a scan reads of a mod, which every ini of a library pays for and none of what is here is needed in.
 //!
-//! Three things come out:
+//! Three things come out: the buffers its `[Resource*]` sections declare ([`BufferSet`]), whatever their files are called;
+//! every `drawindexed` of a component, with the condition it hangs under ([`DrawCall`]); and the `[Constants]` globals
+//! with their declared values ([`xxmi_answer::draws::Constant`]), so that a caller can seed a state.
 //!
-//! - **[`BufferSet`]** — the `[Resource*Buffer]` declarations. Resolve buffers
-//!   from these rather than from `Meshes/<Name>.buf`: one mod in a real library
-//!   ships its buffers as GUID-named `.assets` files, and the conventional path
-//!   misses 43 meshes in 912.
-//! - **[`DrawCall`]** — every `drawindexed`, the component it belongs to, and
-//!   the condition it hangs under.
-//! - **[`xxmi_answer::draws::Constant`]** — the `[Constants]` globals with their declared values,
-//!   so a caller can seed a variable state correctly. 179 mods declare a
-//!   non-zero default and drawing them as if it were zero shows the wrong
-//!   variant.
-//!
-//! # Why the conditions matter
-//!
-//! They are not a toggles feature. 159 of 909 mods in a real library declare
-//! `drawindexed` ranges that **overlap** — the worst covering 5.28 times its own
-//! index buffer — because each branch of `if $skirt == 0 / elif … / else` draws
-//! over the same geometry and only one branch runs. Anything that draws every
-//! range it finds draws some triangles five times over.
-//!
-//! # What this deliberately does not collect
-//!
-//! `drawindexed` outside a `[TextureOverrideComponent*]` section. In a real
-//! library that is 191 calls, every one of them in a `[CustomShader*]` section
-//! re-drawing already-drawn geometry with alpha blending. They are an effect
-//! applied to a component, not a component, and collecting them would
-//! double-draw the parts that have one.
+//! The conditions are no feature of toggles: the branches of one `if` draw over the same triangles, so whoever draws every
+//! range it finds draws some of them several times.
 
 mod component;
 #[cfg(test)]
@@ -155,17 +133,13 @@ fn draws_with(framework: &Framework, source: &str, conditions: &xxmi_eval::Condi
     draws_in(source, &document, conditions, &xxmi_host::Scene::at_rest(framework), (&lists::Elsewhere::default(), 0), &BTreeSet::new())
 }
 
-/// What one override section says about being a part of the mesh. See [`parts`].
 #[derive(Debug)]
 pub(crate) struct Claimed {
     name: String,
     spelled: String,
-    /// The number the mod wrote in the section's name, where it wrote one.
     numbered: Option<u32>,
     first: Option<u32>,
-    /// Whether it states a range of the game's mesh it stands in for.
     claims: bool,
-    /// Whether it skips the game's draw (`handling = skip`).
     skips: bool,
     hides: Option<bool>,
     draws: bool,
@@ -173,7 +147,6 @@ pub(crate) struct Claimed {
     binds: bool,
     blocks: bool,
     swaps: bool,
-    /// The sections it runs, which may draw on its behalf.
     runs: Vec<String>,
 }
 
@@ -246,6 +219,7 @@ mod overrides;
 pub use overrides::ranges;
 mod preceding;
 mod repeated;
+mod resources;
 mod primary;
 use importer::Pass;
 pub use preceding::claims;
@@ -281,9 +255,7 @@ impl Section {
 }
 
 fn binding((key, value): (&str, &str)) -> Option<((Register, u32), String)> {
-    // The first byte before anything else: this runs on every line of every ini that holds an `=`, and `hash`,
-    // `filename` and `drawindexed` are rejected without reading a slot. A lowercase copy of every key here was 143 ms
-    // of a real library's 877.
+    // Every line of every ini runs this: the first byte tells most of them without a copy.
     if !matches!(key.as_bytes().first().map(u8::to_ascii_lowercase), Some(b'i' | b'v')) {
         return None;
     }
@@ -294,16 +266,6 @@ fn binding((key, value): (&str, &str)) -> Option<((Register, u32), String)> {
     Some((slot, copy_source(value)?.to_ascii_lowercase()))
 }
 
-/// The part name out of a `; Draw Component …` comment.
-///
-/// The comment repeats the component number and then, usually, says something:
-/// of 16,877 in a real library, 11,370 carry a real name (`0.原前发`,
-/// `1.后脑勺.大长发` — much of the scene writes in Chinese), 2,866 are a bare
-/// Blender duplicate suffix (`1.002`) and 2,641 are the number alone.
-///
-/// So: the name after the component number and its dot, else the whole text, which is the object's name
-/// as the author sees it. `1.002` is kept whole: Blender's duplicate suffix is the only thing telling four
-/// draws of component 1 apart, and `1` alone is the object called `Component 1`.
 pub(super) fn part_label(rest: &str) -> Option<String> {
     let rest = rest.trim();
     let digits = rest.len() - rest.trim_start_matches(|c: char| c.is_ascii_digit()).len();

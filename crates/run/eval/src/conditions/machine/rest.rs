@@ -28,8 +28,6 @@ impl Machine<'_> {
         }
     }
 
-    /// A key is pressed in any frame of the round it rests in, so what differs between its `frames` is unknown to one, but
-    /// for the `counted`, past every test in each.
     pub(super) fn turning(&mut self, frames: &[Vec<Option<Sym>>], counted: &[usize]) {
         for cell in (0..self.values.len()).filter(|cell| !counted.contains(cell)) {
             if frames.iter().any(|values| values[cell] != frames[0][cell]) {
@@ -38,9 +36,6 @@ impl Machine<'_> {
         }
     }
 
-    /// Gives up what still moves after the frames of `history`, but, while `patient`, what goes round in a few of them
-    /// and a counter past its tests. It is unknown in every frame after, so less moves each time and the program comes
-    /// to rest.
     pub(super) fn loosen(&mut self, history: &[Vec<Option<Sym>>], patient: bool) {
         let of = |back: usize, cell: usize| &history[history.len() - 1 - back][cell];
         let round = |cell: usize| (1..=(history.len() / 2).min(CYCLE)).any(|by| (0..by).all(|at| of(at, cell) == of(at + by, cell)));

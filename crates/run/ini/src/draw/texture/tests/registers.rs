@@ -3,11 +3,6 @@
 
 use super::*;
 
-/// A `ps-tN` states a register for the component whose section it sits in, and
-/// says nothing about any other. Joining it to the hash binding -- whose
-/// components come from the *filename* -- stated five body registers,
-/// written inside component 3, for components 0, 2 and 6 as well, and painted
-/// the hair and face with the legs.
 #[test]
 fn a_slot_states_its_own_component_and_no_other() {
     let ini = format!(
@@ -47,7 +42,6 @@ endif
     assert_eq!(by_slot.hash, None);
 }
 
-/// One file bound in two components states two registers, not one.
 #[test]
 fn a_file_bound_in_two_components_states_both() {
     let ini = "[ResourceTexture0]
@@ -76,10 +70,6 @@ match_first_index = 3
     assert_eq!(seen, vec![(Some(1), vec![1]), (Some(2), vec![4])]);
 }
 
-/// A trailing comment is optional and usually absent -- 46,226 of 46,244
-/// `ps-tN`/`this` values in a real library are bare -- so every form has to
-/// read the same. Taking the whole value named a resource no ini declares,
-/// and the texture silently vanished.
 #[test]
 fn a_slot_bound_with_a_trailing_comment_still_names_its_resource() {
     let ini = "[TextureOverrideComponent4]
@@ -111,8 +101,6 @@ filename = Textures/diffuse.dds
     );
 }
 
-/// RabbitFX's stable-slot wiring writes no `[TextureOverrideTexture*]` at all,
-/// so the resource's only file is the one its own section names.
 #[test]
 fn a_register_stated_on_a_resource_no_override_claims_still_places() {
     const STATED: &str = r"

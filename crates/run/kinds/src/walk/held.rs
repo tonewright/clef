@@ -6,8 +6,6 @@
 use xxmi_program::{Program, Stmt};
 use xxmi_logic::expr::{self, Value};
 
-/// By variable, the number `[Constants]` gives it where nothing else writes it, no key moves it and it is not `persist`,
-/// in any of `programs`.
 pub(in super::super) fn held(programs: &[&Program], maps: &[Vec<u32>], variables: usize) -> Vec<Option<f64>> {
     let mut moved = vec![false; variables];
     for (program, map) in programs.iter().zip(maps) {
@@ -38,7 +36,6 @@ pub(in super::super) fn held(programs: &[&Program], maps: &[Vec<u32>], variables
     held
 }
 
-/// What `value` comes to over the numbers `held`, where it reads nothing else.
 pub(super) fn number(program: &Program, value: expr::Expr, map: &[u32], held: &[Option<f64>], unknown: &[Value]) -> Option<f64> {
     let look = |slot: usize| held.get(map[slot] as usize).copied().flatten().map_or(Value::Unknown, Value::Num);
     match expr::eval(&program.nodes, value, &look, unknown) {

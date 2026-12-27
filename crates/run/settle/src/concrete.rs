@@ -180,9 +180,7 @@ struct Machine<'a> {
     held: Vec<bool>,
     fallback: Vec<Value>,
     values: Vec<Option<Value>>,
-    /// What the variables held once the last frame's overrides and `[Present]` lines had run and its `post` lines had not.
     felt: Vec<Option<Value>>,
-    /// By the program entered, each program's atoms with no part entered, then in each of its parts' draws.
     atoms: Vec<Vec<&'a [Vec<Value>]>>,
     set: usize,
     bound: Vec<Option<Value>>,
@@ -200,7 +198,6 @@ struct Machine<'a> {
     log: Vec<(usize, Option<Value>)>,
     stamp: Vec<u32>,
     epoch: u32,
-    /// The `[Key*]` section a press runs now, by its program and place, and each variable the presses of a frame wrote with it.
     pressing: Option<(usize, usize)>,
     wrote: BTreeSet<(usize, (usize, usize))>,
     home: usize,
@@ -222,8 +219,8 @@ enum Phase {
 }
 
 impl Machine<'_> {
-    /// Every `[Present]` is one list the loader merged across the files, so each one's `pre` lines run before any
-    /// one's `post` lines: an ini's `post $active = 0` has not yet run when the next ini's `[Present]` reads it.
+    // Every `[Present]` is one list the loader merged across the files, so each one's `pre` lines run before any
+    // one's `post` lines: an ini's `post $active = 0` has not yet run when the next ini's `[Present]` reads it.
     fn frame(&mut self, sections: &[(usize, usize, bool)], present: usize) {
         self.sure.fill(0);
         self.seen.fill(0);
@@ -456,8 +453,7 @@ impl Machine<'_> {
         }
     }
 
-    /// **An unknown condition takes both ways.** The arm runs and so does the rest of the chain, each from the same state,
-    /// and a variable they leave different is unknown after; taking the arm alone can switch a whole mod off.
+    // An unknown condition takes both ways, as taking its arm alone can switch a whole mod off.
     fn branch(&mut self, arms: &[(Option<expr::Expr>, Vec<Stmt>)], phase: Phase, depth: usize) {
         for (at, (condition, body)) in arms.iter().enumerate() {
             let truth = match condition {

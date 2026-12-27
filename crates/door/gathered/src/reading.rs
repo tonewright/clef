@@ -15,8 +15,6 @@ struct Reading<'g> {
     order: Vec<usize>,
 }
 
-/// Inis of the mod's own, by their places among [`Self::inis`], read together beside the mod's others as the loader
-/// loads them, and answered in the order they are named.
 impl Gathered {
     /// Everything they do.
     pub fn together(&self, places: &[usize], asking: &Asking<'_>, worked: &Worked) -> Together {

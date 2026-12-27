@@ -16,9 +16,6 @@ fn a_declared_role_is_read_onto_the_binding_that_names_the_same_resource() {
     assert_eq!(textures[0].hash.as_deref(), Some("00abc123"));
 }
 
-/// The whole point. A converted mod states what a texture is *instead of*
-/// naming what it replaces, and 236 of 855 library-bound resources in a real
-/// library have no override at all — so requiring one loses them.
 #[test]
 fn a_resource_bound_only_through_a_library_is_still_a_texture() {
     let ini = "\
@@ -40,8 +37,6 @@ drawindexed = 2544, 69171, 0
     assert_eq!(textures[0].components, [3]);
 }
 
-/// The mesh hash on the component section is not the texture's. Reading it as
-/// one would file every texture of a component into a single slot.
 #[test]
 fn the_component_sections_own_hash_is_not_taken_as_the_textures() {
     let ini = "\
@@ -65,9 +60,6 @@ drawindexed = 10, 0, 0
     );
 }
 
-/// Both paths live on one resource is the ordinary case — 80 of 85 converted
-/// files in a real library kept their hash overrides — and it must not read as
-/// two slots holding one file.
 #[test]
 fn a_resource_with_both_a_hash_and_a_role_is_one_slot() {
     let ini = format!(
@@ -81,8 +73,6 @@ fn a_resource_with_both_a_hash_and_a_role_is_one_slot() {
     assert_eq!(grouped[0].hash.as_deref(), Some("00abc123"));
 }
 
-/// The library's own ini clears these between draws. Reading a clear as a
-/// declaration would file every role against a resource that does not exist.
 #[test]
 fn clearing_a_library_resource_declares_nothing() {
     let ini = "\
@@ -96,8 +86,6 @@ ResourceDiffuse = null
     assert!(draws(ini).textures.is_empty());
 }
 
-/// Vendor-neutral on purpose: what carries the meaning is the resource name,
-/// not whose namespace it sits in. See `draw::declared_role`.
 #[test]
 fn any_namespace_offering_the_same_names_reads_the_same_way() {
     let ini = "\
@@ -125,14 +113,6 @@ fn a_role_is_read_whatever_its_case() {
     }
 }
 
-/// The bug this section exists for. A conversion renames the files, so the
-/// exporter's `Components-N` prefix and its `t=` hash are both gone and the
-/// section is the only thing left saying which part the file paints.
-///
-/// Measured by the unpainted spike over a real library, before and
-/// after, against an identical 3,938 components: **895 drew grey and 862 do**,
-/// and the components whose own section named them went from 35 to 1. Ten mods
-/// that a preview painted nothing at all on now paint.
 #[test]
 fn a_role_bound_inside_a_component_section_claims_that_component() {
     let ini = "\
@@ -187,9 +167,6 @@ Resource\\RabbitFX\\Diffuse = ref ResourceTexture0
     assert_eq!(textures[0].components, [1, 4, 5]);
 }
 
-/// `[TextureOverrideComponent3BC7_UNORM]` narrows a *format*, not a part. Its
-/// trailing word is what makes it a different section, and reading the 3 out of
-/// it would file a mod's whole texture class against one component.
 #[test]
 fn a_format_filter_that_starts_like_a_component_section_claims_nothing() {
     let ini = "\
@@ -221,16 +198,6 @@ Resource\\RabbitFX\\Diffuse = ref ResourceTexture0
     assert!(textures[0].components.is_empty());
 }
 
-/// The section outranks the exporter's prefix, and only where there is one.
-///
-/// An assignment written inside `[TextureOverrideComponentN]` binds for *that
-/// draw*: a mod may give components 0, 1 and 2 a different light map each,
-/// its component-0 sheet named `Components-0-1-2-3-4-5`. Reading the
-/// name put it on all six and overwrote what 1 through 5 assign for
-/// themselves. Measured over a real library: of 158 assignments, 81 name
-/// exactly their own component, 31 name it and others, 3 name it not at all --
-/// and 43 name no component, which is where the prefix is still the only thing
-/// that speaks.
 #[test]
 fn the_section_outranks_the_filename_prefix_that_disagrees() {
     let ini = "[ResourceTexture0]
@@ -254,8 +221,6 @@ Resource\\RabbitFX\\Diffuse = ref ResourceTexture0
     assert_eq!(draws(loose).textures[0].components, [0, 2]);
 }
 
-/// A clear declares nothing, so it cannot declare a component either — the
-/// section it sits in must not become a claim on the resource it names.
 #[test]
 fn clearing_a_library_resource_inside_a_component_section_claims_nothing() {
     let ini = "\

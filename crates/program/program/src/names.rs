@@ -15,25 +15,20 @@ use xxmi_logic::{expr::{Names, Node}};
 pub(super) struct Namer {
     pub(super) slots: FxMap<String, usize>,
     pub(super) names: Vec<String>,
-    /// By the name's hash; see [`Namer::intern_hashed`].
     pub(super) atoms: FxMap<u64, usize>,
     pub(super) atom_names: Vec<String>,
     pub(super) declared: FxSet<String>,
     pub(super) pressed: FxSet<String>,
     pub(super) locals: FxMap<String, FxSet<String>>,
     pub(super) namespace: Option<String>,
-    /// The section being read, lowercased.
     pub(super) section: String,
-    /// Whether it declares any local, so most names skip the lookup.
     pub(super) has_locals: bool,
     pub(super) buffer: String,
     pub(super) key: String,
     pub(super) nodes: Vec<Node>,
-    /// Every slot or resource a command list binds or reads a binding from, lowercased, by position; keyed by hash.
     pub(super) bindings: FxMap<u64, usize>,
     pub(super) binding_names: Vec<String>,
     pub(super) range: Option<(Option<u32>, Option<u32>)>,
-    /// Whether no line of the file sets `$object_detected` to anything but 0, so a read of it is the mod drawn.
     pub(super) presence_unset: bool,
     pub(super) pools: PoolUses,
     pub(super) sighted: FxSet<usize>,
@@ -87,8 +82,6 @@ impl Namer {
         names.len() - 1
     }
 
-    /// [`Self::intern`] with one allocation per new name rather than two: the map holds the name's hash, and a
-    /// collision steps to the next key. For the names nothing outside a reading looks up by text.
     fn intern_hashed(map: &mut FxMap<u64, usize>, names: &mut Vec<String>, key: &str) -> usize {
         let mut probe = FxBuild::default().hash_one(key);
         loop {
@@ -104,7 +97,6 @@ impl Namer {
         }
     }
 
-    /// A slot (`ib`, `vb0`, `ps-t3`) or a resource (`ResourceX`), by the position a run binds it at.
     pub(super) fn binding(&mut self, raw: &str) -> u32 {
         self.key.clear();
         self.key.push_str(raw.trim());
@@ -115,7 +107,6 @@ impl Namer {
         Self::intern_hashed(&mut self.bindings, &mut self.binding_names, &self.key) as u32
     }
 
-    /// A shader parameter written as `x87 = …`, apart from `$x87`, which is a variable of the mod.
     pub(super) fn parameter(&mut self, raw: &str) -> usize {
         self.key.clear();
         self.key.push(PARAMETER);

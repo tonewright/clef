@@ -1,0 +1,22 @@
+[package]
+name = "xxmi-tags"
+version.workspace = true
+edition.workspace = true
+description = "The filter_index tags an ini's sections give textures, constant buffers and shaders, and what a test of a register reads by them"
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The sections that tag, as the loader reads them.
+xxmi-syntax = { workspace = true }
+# The conditions that read a tag.
+xxmi-logic = { workspace = true }
+# What the game binds, which settles a tag by format or size.
+xxmi-facts.workspace = true
+# The length a constant buffer's hash gives.
+crc32c.workspace = true
+# A texture's format family, which a format filter's `match_format` and the game's bound view are compared by.
+dxgi-family = { workspace = true }
+
+[lints]
+workspace = true

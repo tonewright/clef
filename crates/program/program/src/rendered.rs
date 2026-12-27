@@ -52,7 +52,7 @@ pub(crate) fn unbound(program: &mut Lowered) {
     let read = |at: u32| matches!(xxmi_syntax::slot(named(at)), Some((Register::Texture(Stage::Pixel | Stage::Vertex), _)));
     let mut binds: FxSet<(u32, u32)> = FxSet::default();
     for section in sections.iter().filter(|s| s.kind != SectionKind::CustomShader) {
-        found(&section.body, &mut |stmt| match stmt {
+        Stmt::each(&section.body, &mut |stmt| match stmt {
             Stmt::Bind { to, from: Source::Binding(at), .. } if read(*to) && targets.contains_key(at) => {
                 binds.insert((*at, *to));
             }
@@ -86,7 +86,7 @@ pub(crate) fn unbound(program: &mut Lowered) {
 fn drawing(sections: &[Section], shader: &str) -> Vec<usize> {
     let mut draws = Vec::new();
     for section in sections.iter().filter(|section| section.name == shader) {
-        found(&section.body, &mut |stmt| draws.extend(if let Stmt::Line { id, draws: true, ranged: false, .. } = stmt { Some(*id) } else { None }));
+        Stmt::each(&section.body, &mut |stmt| draws.extend(if let Stmt::Line { id, draws: true, ranged: false, .. } = stmt { Some(*id) } else { None }));
     }
     draws
 }
@@ -95,7 +95,7 @@ pub(crate) fn writers<'n>(sections: &[Section], named: &dyn Fn(u32) -> &'n str, 
     let writes = |at: u32| xxmi_syntax::slot(named(at)).is_some_and(|(register, _)| register.writes());
     let mut writers: FxMap<u32, FxSet<usize>> = FxMap::default();
     for (at, section) in sections.iter().enumerate() {
-        found(&section.body, &mut |stmt| match stmt {
+        Stmt::each(&section.body, &mut |stmt| match stmt {
             Stmt::Bind { to, .. } if targets.contains(to) => {
                 writers.entry(*to).or_default().insert(at);
             }
@@ -108,21 +108,9 @@ pub(crate) fn writers<'n>(sections: &[Section], named: &dyn Fn(u32) -> &'n str, 
     writers
 }
 
-pub(crate) fn found(body: &[Stmt], visit: &mut dyn FnMut(&Stmt)) {
-    for stmt in body {
-        match stmt {
-            Stmt::If(arms) => arms.iter().for_each(|(_, arm)| found(arm, visit)),
-            other => visit(other),
-        }
-    }
-}
-
 fn marked(body: &mut [Stmt], binds: &FxSet<(u32, u32)>, worn: &FxMap<u32, u32>) {
-    for stmt in body {
-        match stmt {
-            Stmt::If(arms) => arms.iter_mut().for_each(|(_, arm)| marked(arm, binds, worn)),
-            Stmt::Bind { to, from: Source::Binding(at), .. } if binds.contains(&(*at, *to)) => *to = worn[to],
-            _ => {}
-        }
-    }
+    Stmt::each_mut(body, &mut |stmt| match stmt {
+        Stmt::Bind { to, from: Source::Binding(at), .. } if binds.contains(&(*at, *to)) => *to = worn[to],
+        _ => {}
+    });
 }

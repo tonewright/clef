@@ -13,18 +13,12 @@ use crate::Unsure;
 #[derive(Debug, Clone, Default)]
 pub struct Untold {
     unsure: Unsure,
-    /// The `run` lines that went into another ini's list, and the program they are of.
     went: FxMap<usize, usize>,
-    /// Each draw reached that no way was kept of, or that may have been: its `run` line, its program and its own line.
     reached: FxSet<(usize, u32, u32)>,
-    /// What a `run` line may have come to, had a test it met been of what the run knows.
     open: FxSet<(usize, Entered)>,
-    /// The cells the entry has written from what it knows since it began.
     known: FxSet<usize>,
-    /// Each change of them that a way not yet joined made, with what it was before.
     changed: Vec<(usize, bool)>,
     ways: Vec<Way>,
-    /// How many tests of what it does not know the run is under.
     under: u32,
 }
 

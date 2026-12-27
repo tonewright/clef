@@ -22,12 +22,12 @@ impl xxmi_shaded::Place for Placed<'_> {
     }
 
     fn buffer(&self, resource: &str) -> Option<xxmi_shaded::ShaderBuffer> {
-        let declared = self.buffers.links(resource).find_map(|at| self.buffers.named(at).or_else(|| self.ini.elsewhere.declared(at, self.ini.namespace)))?;
+        let declared = self.buffers.links(resource).find_map(|at| self.buffers.named(at).or_else(|| self.ini.elsewhere.resources.declared(at, self.ini.namespace)))?;
         xxmi_shaded::ShaderBuffer::of(&declared.kind, &declared.format)
     }
 
     fn file_in(&self, program: usize, file: &str) -> String {
-        self.ini.elsewhere.moved_here(program, self.ini.here, file)
+        self.ini.elsewhere.resources.moved_here(program, self.ini.here, file)
     }
 
     fn own_of(&self, program: usize) -> Option<&xxmi_shaded::Own> {

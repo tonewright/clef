@@ -17,7 +17,6 @@ use super::{binding, Buffer, DrawCall};
 use xxmi_syntax::{Register, SectionKind};
 pub(super) use xxmi_answer::draws::{BoundApart, VertexSet};
 
-/// What the walk of an ini gathers for [`VertexSet`]s and for pairing them.
 #[derive(Default)]
 pub(super) struct Sets {
     bound: BTreeMap<String, Vec<(u32, String)>>,
@@ -27,7 +26,6 @@ pub(super) struct Sets {
 }
 
 impl Sets {
-    /// A line of an override that is no part: the vertex buffers it binds.
     pub(super) fn line(&mut self, section: &str, assign: Option<(&str, &str)>) {
         let Some((slot, target)) = assign.and_then(binding) else { return };
         if let (Register::Vertex, slot) = slot {
@@ -38,14 +36,12 @@ impl Sets {
         }
     }
 
-    /// A line that runs a command list: what the list binds is what the override that runs it does.
     pub(super) fn run(&mut self, section: &str, assign: Option<(&str, &str)>) {
         if let Some((_, target)) = assign.filter(|(key, _)| xxmi_syntax::statement::run_phase(key.trim().as_bytes()).is_some()) {
             self.runs.entry(target.trim().to_ascii_lowercase()).or_insert_with(|| section.to_string());
         }
     }
 
-    /// A line of a part's section: the index buffer it binds, the first of them.
     pub(super) fn part_line(&mut self, part: u32, assign: Option<(&str, &str)>) {
         if let Some(((Register::Index, _), target)) = assign.and_then(binding) {
             self.index_line(assign);
@@ -53,7 +49,6 @@ impl Sets {
         }
     }
 
-    /// A line of any section: an index buffer a draw may be bound to.
     pub(super) fn index_line(&mut self, assign: Option<(&str, &str)>) {
         if let Some(((Register::Index, _), target)) = assign.and_then(binding) {
             if !self.indexes.contains(&target) {
@@ -67,7 +62,6 @@ impl Sets {
         callers.take(xxmi_program::DEPTH + 1).last().unwrap_or(section).to_string()
     }
 
-    /// Every vertex buffer an override binds apart from the draws, a file's, each once at its slot.
     pub(super) fn apart(&self, hashes: &BTreeMap<String, String>, declared: &Buffers) -> Vec<BoundApart> {
         let mut out: Vec<BoundApart> = Vec::new();
         for (section, (slot, resource)) in self.bound.iter().flat_map(|(section, slots)| slots.iter().map(move |one| (section, one))) {
@@ -80,12 +74,6 @@ impl Sets {
         out
     }
 
-    /// Each call takes, at every vertex slot it leaves unbound, the buffer whose resource shares the longest name
-    /// with the resource of the index buffer it draws, case and punctuation aside: what an exporter files an object's buffers under starts with what
-    /// it files the object's index buffers under. Of resources that share as much, the one with the least left over is the object's own (`11Position` before `11wbPosition` for `11AIB`); a slot where two stand equal is left unbound. A call that binds some slots itself is paired only where its own agree with the names. A name ending in `.0`, `.1` and so on is of that variant and pairs only with those of its own.
-    ///
-    /// The sets this made, one for each distinct set of resources: the section that binds the first of them, its
-    /// hash, and the buffers by slot.
     pub(super) fn pair(&self, walked: &mut [Walked], hashes: &BTreeMap<String, String>, declared: &Buffers) -> Vec<VertexSet> {
         let mut by_slot: BTreeMap<u32, Vec<(&String, &String)>> = BTreeMap::new();
         for (section, slots) in &self.bound {

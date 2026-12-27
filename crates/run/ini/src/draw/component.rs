@@ -15,7 +15,6 @@ use xxmi_syntax::namespace::bare;
 use super::ini::Ini;
 pub(super) use xxmi_answer::component::{ComponentInfo, Held, Merge, Params};
 
-/// One line of a component section, as a claim about the component.
 pub(super) fn claim((key, value): (&str, &str), merger: Option<&Merger>, info: &mut ComponentInfo, unconditioned: impl FnOnce() -> bool) {
     let assigns = |to: fn(&Merger) -> &'static str| merger.is_some_and(|merger| bare(key).trim_start_matches('$').eq_ignore_ascii_case(bare(to(merger))));
     if assigns(|merger| merger.offset) {

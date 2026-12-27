@@ -30,15 +30,8 @@
 //! without knowing which slot is which — and the condition on each says which
 //! member of the group is live.
 //!
-//! That is how a mod draws one body part several ways. Bare legs, stockings and
-//! fishnets each need their own diffuse, and 212 of 512 mods in a real library
-//! say so exactly like this: 2,709 texture-override sections branching on
-//! `$hair`, `$skin`, `$stockings`, `$makeup`. The conditions are over the same
-//! variables as the draw calls, so geometry and texture stay in step by
-//! construction rather than by being kept in step.
-//!
-//! The other way a mod does it is with geometry alone — one atlas, different
-//! draw ranges into it, chosen by the same toggle. Both already work.
+//! That is how a mod draws one body part several ways: a diffuse each for bare legs, stockings and fishnets, chosen by the
+//! variables its draws are, or one atlas and different draw ranges into it.
 
 use std::collections::BTreeMap;
 
@@ -194,7 +187,6 @@ fn own(slot: &TextureSlot, statement: &Statement) -> Option<usize> {
     chosen.then_some(at)
 }
 
-/// Which slots each resource is a variant of, the hashed slot first.
 fn reach(grouped: &[TextureSlot]) -> BTreeMap<&str, Vec<&TextureSlot>> {
     let mut where_it_is: BTreeMap<&str, Vec<&TextureSlot>> = BTreeMap::new();
     for slot in grouped {
@@ -216,10 +208,8 @@ fn reach(grouped: &[TextureSlot]) -> BTreeMap<&str, Vec<&TextureSlot>> {
 
 /// The game textures the mod swaps by hash alone: slots keyed by a hash none of whose variants any statement names.
 ///
-/// What [`every_placement`] cannot place, because nothing in the ini says what the game texture is for -- the ini
-/// names it by a hash the runtime never computes. The slot, its files and the condition on each are all read; only
-/// the role is missing, and it is the same for every variant, so whoever gives one variant a role has given the slot
-/// one. Measured over a real library: 3,478 of 3,584 switched game-texture slots are these.
+/// What [`every_placement`] cannot place, because nothing in the ini says what the game texture is for. Only the role is missing,
+/// and it is every variant's: whoever gives one of them a role has given the slot one.
 pub fn unreached<'a>(grouped: &'a [TextureSlot], statements: &[Statement], framework: &Framework) -> Vec<&'a TextureSlot> {
     hashed(grouped, statements, framework, false)
 }
@@ -249,17 +239,10 @@ fn hashed<'a>(grouped: &'a [TextureSlot], statements: &[Statement], framework: &
         .collect()
 }
 
-/// Where a role statement about a game texture's slot still holds with the statement itself off: wherever no
-/// statement of that role is live on its components. `None` for a statement that can't reach that far.
-///
-/// **A statement says two things, and only one is conditioned.** `Resource\RabbitFX\Diffuse = ref X` under
-/// `if $color1 == 0` binds `X` itself only there, but the slot `X` is a variant of is a game texture, and what it is
-/// for doesn't change with `$color1`. Where no statement binds anything for that role, the game binds its own
-/// texture at that register, and the ini's `[TextureOverride*] hash = …` swaps in whichever variant is live:
-/// a mod may paint its `-black` sheet exactly so, and ANDing the two conditions drops it for ever.
-///
-/// Only a role, only a slot keyed by the game texture's hash, and never past a statement for the same role on the
-/// same components -- that one binds its own file, and the game's texture is not what the register reads.
+// A statement says two things, and only one is conditioned: `Resource\RabbitFX\Diffuse = ref X` under a test binds X
+// only there, but what the game texture X is a variant of is for does not change with the test. Where no statement binds
+// the role, the game binds its own texture and the hash's live variant is swapped in, so joining the two conditions
+// would drop that variant for ever.
 fn unstated(slot: &TextureSlot, statement: &Statement, statements: &[Statement], slot_of: &dyn Fn(&str) -> Option<String>) -> Option<Condition> {
     if statement.role.is_none() || statement.register.is_some() || slot.hash.is_none() || statement.condition.is_always() {
         return None;

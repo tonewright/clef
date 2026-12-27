@@ -340,6 +340,7 @@ version = "0.1.0"
 dependencies = [
  "xxmi-program",
  "xxmi-syntax",
+ "xxmi-tags",
 ]
 
 [[package]]
@@ -502,7 +503,6 @@ dependencies = [
 name = "xxmi-program"
 version = "0.1.0"
 dependencies = [
- "crc32c",
  "dxgi-family",
  "fx-hash",
  "xxmi-answer",
@@ -510,6 +510,7 @@ dependencies = [
  "xxmi-facts",
  "xxmi-logic",
  "xxmi-syntax",
+ "xxmi-tags",
 ]
 
 [[package]]
@@ -602,6 +603,17 @@ dependencies = [
  "fnv-hash",
  "xxmi-answer",
  "xxmi-expr",
+ "xxmi-syntax",
+]
+
+[[package]]
+name = "xxmi-tags"
+version = "0.1.0"
+dependencies = [
+ "crc32c",
+ "dxgi-family",
+ "xxmi-facts",
+ "xxmi-logic",
  "xxmi-syntax",
 ]
 

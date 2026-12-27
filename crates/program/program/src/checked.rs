@@ -30,7 +30,7 @@ impl Checks {
     /// The sections a check runs where the draw being entered is `entry`'s, by identity, each identity once in the order
     /// its first section runs.
     pub fn admitted(&self, program: &Lowered, entry: Option<Range>) -> Vec<(u32, Vec<usize>)> {
-        let admitted = |sections: &Vec<usize>| -> Vec<usize> { sections.iter().copied().filter(|&at| crate::filters::admits(program.sections[at].range, entry)).collect() };
+        let admitted = |sections: &Vec<usize>| -> Vec<usize> { sections.iter().copied().filter(|&at| xxmi_tags::admits(program.sections[at].range, entry)).collect() };
         self.groups.iter().map(|(identity, sections)| (*identity, admitted(sections))).filter(|(_, sections)| !sections.is_empty()).collect()
     }
 

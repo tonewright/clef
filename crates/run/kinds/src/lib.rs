@@ -21,7 +21,6 @@ pub use xxmi_answer::variable::{Kind, Variable, Sighted, Weight, Drive};
 
 const OVERRIDE: u8 = Class::Geometry as u8 | Class::Texture as u8 | Class::Watcher as u8 | Class::Unshaped as u8;
 
-/// Where a write happens.
 #[derive(Clone, Copy)]
 enum Class {
     Constants = 1,
@@ -30,11 +29,10 @@ enum Class {
     Texture = 8,
     Watcher = 16,
     Present = 32,
-    /// A `[ShaderOverride*]`, or a `[TextureOverride*]` that draws with no component or range to match by.
     Unshaped = 64,
 }
 
-/// Values past which a counter's domain is left open.
+// Values past which a counter's domain is left open.
 const DOMAIN: usize = 64;
 
 #[derive(Default)]
@@ -42,17 +40,12 @@ struct Facts {
     classes: u8,
     assigned: bool,
     read: bool,
-    /// Whether a write works out the frame of an animation from `time`, and whether another past `[Constants]` does not.
     clocked: bool,
     unclocked: bool,
     under_cursor: bool,
     clicked: bool,
-    /// Whether some write computes it from something, rather than setting a number.
     computed: bool,
-    /// Whether something the walk does not follow moves it: a key's value that is not a number, a key's `transition`, a
-    /// write in a section no ini here runs.
     open: bool,
-    /// The last block whose guards were taken.
     epoch: u32,
     key_values: Vec<f64>,
     constants: Vec<f64>,
@@ -65,7 +58,6 @@ struct Facts {
     fractional_step: bool,
     step_operands: Vec<u32>,
     guards: Vec<u32>,
-    /// Computed from the cursor, anywhere in the file.
     from_cursor: bool,
     reads: Vec<u32>,
     shows_under: bool,
@@ -88,7 +80,6 @@ struct Context {
     classes: u8,
     guards: Vec<u32>,
     cursor: bool,
-    /// The guards on every path that runs the section; `None` before one does.
     every: Option<Vec<u32>>,
     unlooked: bool,
 }

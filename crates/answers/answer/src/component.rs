@@ -35,15 +35,8 @@ pub struct ComponentInfo {
     pub ranged: bool,
     /// Its `match_priority`: the loader runs the sections claiming one draw in rising priority.
     pub priority: i32,
-    /// The `vg_offset` and `vg_count` this component assigns into the WWMI
-    /// namespace — where its bones sit in the merged skeleton the mod was
-    /// built against.
-    ///
-    /// Declared by 683 of 930 inis, and all-or-nothing: a mod either states it
-    /// for every component or for none. The other 247 have to have it read off
-    /// their own mesh, and inheriting somebody else's layout instead is what
-    /// produces noodle limbs. An ini stating none that ships its own bone tables
-    /// takes it from them.
+    /// The `vg_offset` and `vg_count` its section sets, where its bones sit in the merged skeleton; by the ini's own bone
+    /// tables where it sets none. An ini sets them for every component or for none.
     pub vg_offset: Option<u32>,
     pub vg_count: Option<u32>,
     /// Why the ini's own bone tables (`[ResourceDrawBoneMapComponentN]`) give this component no range, where it ships them.
@@ -66,36 +59,10 @@ pub struct ComponentInfo {
     /// The part whose posed vertices its draws are drawn from, where that part's section saved them and this one's
     /// bound the copy: set by a caller that gives such draws a mesh of their own.
     pub copied: Option<Copied>,
-    /// Whether *any* draw of this component is drawn with alpha blending.
-    ///
-    /// Read from the mod rather than inferred, which makes it the one material
-    /// property here that does not have to be guessed at. A component override
-    /// that runs a section setting a `blend` is declaring that part
-    /// see-through, and mod authors name those sections plainly —
-    /// `CustomShaderTransparency`, `CustomShaderTransparencyCloth`,
-    /// `CustomShaderTransparency_Glass`. Measured over a real library: 428
-    /// `blend` declarations in 235 of 1,122 inis, and **272 component
-    /// overrides across 99 inis run one**.
-    ///
-    /// Decided by following the `run`, not by the section's name. A name is a
-    /// convention and this is a fact about the draw — and the two disagree
-    /// often enough to matter, since 83 of the blending sections are called
-    /// `CustomShaderDraw` and say nothing about transparency at all.
-    ///
-    /// A summary, and not the thing to render from — see
-    /// [`DrawCall::opacity`](crate::call::DrawCall::opacity), which is per draw: a component
-    /// may have two draws of twelve see-through, and an answer for the whole
-    /// fades the legs and the shoes along with the two that asked for it.
+    /// Whether any of its draws is drawn see-through, by the sections it runs and not their names. Of the whole component:
+    /// each draw's own is [`DrawCall::opacity`](crate::call::DrawCall::opacity).
     pub translucent: bool,
-    /// How opaque, where the mod says so with a `blend_factor`.
-    ///
-    /// `None` means see-through by the source alpha rather than by a constant —
-    /// `blend = ADD SRC_ALPHA INV_SRC_ALPHA`, where the texture decides per
-    /// texel. A value means the whole draw is at that fraction, which is the
-    /// commoner form: the community's tooling writes
-    /// `blend = ADD BLEND_FACTOR INV_BLEND_FACTOR` with the opacity in
-    /// `blend_factor[0..2]`, and 281 of 428 blends in a real library are that
-    /// spelling.
+    /// How opaque, where the mod says so with a `blend_factor`; none where the source's alpha decides per texel.
     pub opacity: Option<f32>,
     /// Each number the section sets a variable to under no condition, as `(name, value)`, the name lowercased and
     /// without its `$`: what the loader writes whenever the game draws this component, whatever the mod's state.

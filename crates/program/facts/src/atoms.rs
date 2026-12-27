@@ -6,7 +6,6 @@
 
 pub use xxmi_answer::asked::{Range, Measured};
 
-/// Whether the part drawn by `count` indices from `first` is one a section matching `range` matches.
 pub(crate) fn matches(range: Range, (first, count): (u32, u32)) -> bool {
     range.0.is_none_or(|at| at == first) && range.1.is_none_or(|of| of == count)
 }

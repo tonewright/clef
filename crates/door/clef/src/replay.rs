@@ -26,13 +26,11 @@ pub struct State {
     pub stepped: BTreeMap<String, usize>,
 }
 
-/// What clicks and presses are asked of, kept from a [`Whole`](crate::Whole) with the questions it rests on.
 #[derive(Debug)]
 pub(crate) struct Kept {
     pub(crate) framework: &'static Framework,
     pub(crate) loaded: Vec<String>,
     pub(crate) programs: Vec<Program>,
-    /// The inis these are read beside, by path, once an interaction is asked for.
     pub(crate) others: OnceLock<Vec<(String, Program)>>,
     pub(crate) asked: Asked,
 }
@@ -58,8 +56,8 @@ impl Control {
     }
 }
 
-/// The inis of some controls and those they are read beside, each once, in the loader's order whatever order the
-/// controls were given in.
+// The inis of some controls and those they are read beside, each once, in the loader's order whatever order the
+// controls were given in.
 struct Joined<'a> {
     inis: Vec<(&'a str, &'a Program)>,
     asked: Vec<usize>,

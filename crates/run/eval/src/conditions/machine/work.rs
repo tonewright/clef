@@ -32,7 +32,6 @@ impl Work {
 }
 
 impl Machine<'_> {
-    /// Goes on in `section`, what was given up since the last told of the one it stood in, which this answers.
     pub(super) fn stands_in(&mut self, section: Option<usize>) -> Option<usize> {
         if self.memo.gave_up() {
             self.work.wide.extend(self.work.section.map(|at| self.program.sections[at].name.clone()));

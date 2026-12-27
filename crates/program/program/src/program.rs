@@ -15,14 +15,13 @@ use std::sync::Arc;
 use fx_hash::{FxMap, FxSet};
 
 use xxmi_answer::stated::declared_among;
-use xxmi_logic::expr::{Expr, Names, Node};
-use super::filters::Tags;
+use xxmi_logic::expr::{Expr, Node};
+use xxmi_tags::Tags;
 use super::layout::LayoutOverride;
-use xxmi_cycle::Stepping;
 use xxmi_facts::Facts;
 use super::names::{is_parameter, Namer, PARAMETER};
 use xxmi_syntax::{link::run_target, Register, SectionKind};
-pub use xxmi_answer::key::ToggleKind;
+use crate::Key;
 
 /// One ini, ready to run: what it says ([`Lowered`], which it reads as), and what the game binds in the parts it is read
 /// in. Copied for another ask, it shares what it says.
@@ -40,8 +39,8 @@ impl std::ops::Deref for Program {
     }
 }
 
-impl From<Lowered> for Program {
-    fn from(lowered: Lowered) -> Self {
+impl Program {
+    pub(crate) fn of(lowered: Lowered) -> Self {
         Program { lowered: Arc::new(lowered), seen: Facts::default() }
     }
 }
@@ -61,7 +60,6 @@ pub struct Lowered {
     pub(crate) globals: Vec<bool>,
     pub(crate) starts: Vec<(usize, f64)>,
     pub(crate) keys: Vec<Key>,
-    /// The namespace the file declares, keyed as the loader keys it.
     pub(crate) namespace: Option<String>,
     pub(crate) declared: Option<String>,
     /// Every expression's nodes.
@@ -119,7 +117,6 @@ pub struct Index {
     /// binds as.
     pub pooled: Vec<(String, String)>,
     pub(crate) instance_pools: Vec<String>,
-    /// By statement: whether it draws or binds a texture, which is what somebody sees.
     pub(crate) shows: Vec<bool>,
     /// By statement: whether it draws, rather than matching the range the game draws.
     pub draws: Vec<bool>,
@@ -205,7 +202,6 @@ pub struct Section {
     pub shading: Vec<(String, String)>,
     /// The slots of its locals, which a call starts afresh.
     pub locals: Vec<usize>,
-    /// The index range it matches, where it names one: what a register test it runs reads the draw of.
     pub(crate) range: Option<xxmi_facts::Range>,
     /// An override's match, its `hash` and `match_*` settings, or a `[ShaderRegex*]`'s model and pattern.
     pub matched: Option<String>,
@@ -305,6 +301,24 @@ impl Stmt {
         }
     }
 
+    pub(crate) fn each_mut(body: &mut [Stmt], visit: &mut dyn FnMut(&mut Stmt)) {
+        for stmt in body {
+            visit(stmt);
+            if let Stmt::If(arms) = stmt {
+                arms.iter_mut().for_each(|(_, body)| Self::each_mut(body, visit));
+            }
+        }
+    }
+
+    pub(crate) fn retain(body: &mut Vec<Stmt>, keep: &dyn Fn(&Stmt) -> bool) {
+        body.retain(keep);
+        for stmt in body {
+            if let Stmt::If(arms) = stmt {
+                arms.iter_mut().for_each(|(_, body)| Self::retain(body, keep));
+            }
+        }
+    }
+
     /// Whether `pick` takes a statement of `body`, those of an `if`'s arms among them and the `if` itself not.
     pub fn any(body: &[Stmt], pick: &dyn Fn(&Stmt) -> bool) -> bool {
         body.iter().any(|stmt| match stmt {
@@ -345,87 +359,6 @@ impl Stmt {
     /// its pre half runs there: `None` where both run at once.
     pub fn half(&self, post: bool) -> Option<bool> {
         matches!(self, Self::Run { split: true, .. }).then_some(post)
-    }
-}
-
-const KINDS: [&str; 4] = ["swap", "toggle", "key", "cycle"];
-
-/// Whether a name is a numbered slot rather than a word, as `key_8` and `swapvar_toggle_36` are: a key's kind or
-/// nothing at all before its number, once its namespace and `swapvar_` are off.
-pub fn numbered(name: &str) -> bool {
-    let word = xxmi_syntax::namespace::word(name).trim_end_matches(|c: char| c.is_ascii_digit()).trim_end_matches(['_', '-', ' ']);
-    !word.chars().any(char::is_alphabetic) || KINDS.iter().any(|k| word.eq_ignore_ascii_case(k))
-}
-
-/// One `[Key*]` section: what a press does, read as the loader reads it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Key {
-    /// Lowercased.
-    pub section: String,
-    /// As the ini spells it.
-    pub name: String,
-    /// Every `key =`, as written.
-    pub keys: Vec<String>,
-    pub back: Vec<String>,
-    pub kind: ToggleKind,
-    /// Whether a cycle goes from its last position to its first (`wrap`).
-    pub wrap: bool,
-    /// Whether a cycle finds its position from the values before it steps (`smart`).
-    pub smart: bool,
-    /// Each position's `condition`, where it states one.
-    pub conditions: Vec<Option<Expr>>,
-    /// Every variable it moves and the values it steps through; a non-cycle's one value. A value that is not a number
-    /// leaves its list out.
-    pub lists: Vec<(usize, Vec<f64>)>,
-    /// Every variable a line moves by a value that is not a number, and how many it lists.
-    pub unread: Vec<(usize, usize)>,
-    /// Whether its values move over a `transition` time, through every value between them.
-    pub glides: bool,
-    /// Each position's `run`, where the ini holds the section it names.
-    pub runs: Vec<Option<usize>>,
-    /// Each position's `run` of a list another ini holds, as the target names it.
-    pub away: Vec<Option<String>>,
-    pub(super) targets: Vec<Option<String>>,
-    pub(super) timed: usize,
-}
-
-impl Key {
-    /// The word the section goes by: its name with `KeyToggle`, `KeySwap` or `Key` off, else, for a section named for
-    /// nothing but its kind (`[KeySwap]`, `[KeyCycle]`), the first variable it steps through more than one value, without
-    /// its namespace.
-    pub fn word(&self, program: &Lowered) -> String {
-        let name = self.name.trim();
-        let bare = ["KeyToggle", "KeySwap", "Key"].iter().find_map(|p| name.get(..p.len()).filter(|head| head.eq_ignore_ascii_case(p)).map(|_| &name[p.len()..])).unwrap_or(name).trim();
-        let kind = KINDS.iter().any(|k| bare.eq_ignore_ascii_case(k));
-        match bare.chars().any(char::is_alphabetic) && !kind {
-            true => bare.to_string(),
-            false => {
-                let stepped = program.key_lists(self).into_iter().find(|(_, values)| values.len() > 1);
-                stepped.map_or_else(|| name.to_string(), |(variable, _)| xxmi_syntax::namespace::bare(variable).to_string())
-            }
-        }
-    }
-
-    /// The section a position's `run` names, lowercased; `Index::spelled` gives it as the ini writes it.
-    pub fn run(&self, at: usize) -> Option<&str> {
-        self.targets.get(at)?.as_deref()
-    }
-
-    /// Whether a position of it runs a list its own ini holds, which may write anything from anything.
-    pub fn runs_a_list(&self) -> bool {
-        self.runs.iter().any(Option::is_some)
-    }
-
-    /// How many positions a press steps through: the longest of its lists, conditions, runs and transitions, and one for a key
-    /// that is not a cycle.
-    pub fn positions(&self) -> usize {
-        let lists = self.lists.iter().map(|(_, values)| values.len());
-        lists.chain(self.unread.iter().map(|(_, count)| *count)).chain([self.conditions.len(), self.runs.len(), self.timed, 1]).max().unwrap_or(1)
-    }
-
-    /// How a cycle goes from one of its positions to the next.
-    pub fn stepping(&self) -> Stepping {
-        Stepping { positions: self.positions(), smart: self.smart, wrap: self.wrap }
     }
 }
 
@@ -508,8 +441,6 @@ impl Program {
     }
 }
 
-/// What every reading ends with: `run`s pointed at their sections, the slots that start at zero, and
-/// which statements show, through the sections they run.
 pub(super) fn finish(mut program: Lowered, mut index: Index, namer: Namer, targets: &[Option<String>], persist: FxMap<usize, bool>, empty: &dyn Fn(&str) -> bool) -> Lowered {
     let Namer { slots, names, atom_names, nodes, namespace, mut binding_names, sighted, .. } = namer;
     add_role_slots(&mut binding_names);
@@ -582,79 +513,15 @@ fn add_role_slots(bindings: &mut Vec<String>) {
     }
 }
 
-/// One line of a `[Key*]` section, as its key and its value; `single`, a non-cycle's value as the loader reads it.
-pub(super) fn key_line(key: &mut Key, left: &str, right: &str, single: Option<f64>, namer: &mut Namer) {
-    let left = left.trim();
-    let slot = match left.strip_prefix('$') {
-        Some(name) => Some(namer.variable(name)),
-        None => xxmi_syntax::ini_param(left.as_bytes()).then(|| namer.parameter(left)),
-    };
-    if let Some(slot) = slot {
-        let values: Option<Vec<f64>> = match key.kind {
-            ToggleKind::Cycle => xxmi_cycle::cycle(right).into_iter().collect(),
-            _ => single.map(|v| vec![v]),
-        };
-        match values.filter(|v| !v.is_empty()) {
-            Some(values) if !key.lists.iter().any(|(had, _)| *had == slot) => key.lists.push((slot, values)),
-            Some(_) => {}
-            None => key.unread.push((slot, if key.kind == ToggleKind::Cycle { xxmi_cycle::entries(right).len() } else { 1 })),
-        }
-        return;
-    }
-    let right = right.trim();
-    if left.eq_ignore_ascii_case("key") && !right.is_empty() {
-        key.keys.push(right.to_string());
-    } else if left.eq_ignore_ascii_case("back") && !right.is_empty() {
-        key.back.push(right.to_string());
-    } else if xxmi_syntax::statement::key_runs(left) && key.targets.is_empty() {
-        key.targets = match key.kind {
-            ToggleKind::Cycle => xxmi_cycle::entries(right).into_iter().map(|t| Some(t.to_ascii_lowercase()).filter(|t| !t.is_empty())).collect(),
-            _ => vec![Some(right.to_ascii_lowercase())],
-        };
-    }
-}
-
-pub(super) fn key_settings(key: &mut Key, entries: &[(&str, &str)]) {
-    let first = |name: &str| entries.iter().find(|(left, _)| left.trim().eq_ignore_ascii_case(name)).map(|(_, right)| right.trim());
-    key.kind = first("type").map_or(ToggleKind::Activate, kind_of);
-    key.wrap = first("wrap").and_then(boolean).unwrap_or(true);
-    key.smart = first("smart").and_then(boolean).unwrap_or(true);
-    let glides = |times: &str| match key.kind {
-        ToggleKind::Cycle => xxmi_cycle::cycle(times).into_iter().flatten().any(|time| time != 0.0),
-        _ => times.parse::<f64>().is_ok_and(|time| time != 0.0),
-    };
-    key.glides = ["transition", "release_transition"].into_iter().filter_map(first).any(glides);
-    if key.kind == ToggleKind::Cycle {
-        let timed = ["transition", "release_transition", "transition_type", "release_transition_type"];
-        key.timed = timed.into_iter().filter_map(first).map(|times| xxmi_cycle::entries(times).len()).max().unwrap_or(0);
-    }
-}
-
-fn boolean(word: &str) -> Option<bool> {
-    match word.to_ascii_lowercase().as_str() {
-        "1" | "true" | "yes" | "on" => Some(true),
-        "0" | "false" | "no" | "off" => Some(false),
-        _ => None,
-    }
-}
-
-/// Point every `run` at its section, and note which slots a statement assigns.
 fn resolve(body: &mut [Stmt], targets: &[Option<String>], sections: &FxMap<String, usize>, assigned: &mut [bool]) {
-    for stmt in body {
-        match stmt {
-            Stmt::If(arms) => arms.iter_mut().for_each(|(_, inner)| resolve(inner, targets, sections, assigned)),
-            Stmt::Run { to, id, .. } => *to = targets[*id].as_ref().and_then(|t| sections.get(t)).copied(),
-            Stmt::Set { slot, .. } => assigned[*slot] = true,
-            Stmt::Line { .. } | Stmt::Dispatch { .. } | Stmt::Bind { .. } | Stmt::Picture { .. } | Stmt::Snapshot { .. } | Stmt::Check { .. } => {}
-        }
-    }
+    Stmt::each_mut(body, &mut |stmt| match stmt {
+        Stmt::Run { to, id, .. } => *to = targets[*id].as_ref().and_then(|t| sections.get(t)).copied(),
+        Stmt::Set { slot, .. } => assigned[*slot] = true,
+        _ => {}
+    });
 }
 
-/// A `run` shows what the section it runs shows.
-///
-/// By what that section holds and not by its name: `CustomShader\WWMIv1\ShapeKeyLoader`
-/// is WWMI's compute pass, in no mod's ini, and counting every `CustomShader` as
-/// a draw called nine in ten runs of a real library a guess about a picture.
+// By what a section holds and not by its name: a framework's `CustomShader` may be a compute pass, which shows nothing.
 fn through_runs(program: &mut Lowered, index: &mut Index) {
     let calls: Vec<Vec<(usize, usize)>> = program
         .sections
@@ -688,14 +555,5 @@ fn through_runs(program: &mut Lowered, index: &mut Index) {
         if !changed {
             return;
         }
-    }
-}
-
-fn kind_of(raw: &str) -> ToggleKind {
-    match raw.trim().to_ascii_lowercase().as_str() {
-        "cycle" => ToggleKind::Cycle,
-        "hold" => ToggleKind::Hold,
-        "toggle" => ToggleKind::Toggle,
-        _ => ToggleKind::Activate,
     }
 }

@@ -180,7 +180,7 @@ pub fn key_runs(key: &str) -> bool {
     general::runs(key.trim().as_bytes())
 }
 
-/// A key's text past the `pre ` or `post ` it opens with, as [`phased`] reads it.
+/// A key's text past the `pre ` or `post ` it opens with.
 pub fn unphased(key: &str) -> &str {
     let rest = phased(key.as_bytes()).1;
     &key[key.len() - rest.len()..]

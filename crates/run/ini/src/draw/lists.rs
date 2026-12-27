@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use super::walked::{self, Runs, Walked};
 use super::arms::Arms;
-use super::{blending::Run, loaded::Loaded, overrides::Override};
+use super::{blending::Run, loaded::Loaded, overrides::Override, resources::Resources};
 use xxmi_answer::bones::{Bound, Captured};
 use xxmi_framework_table::Merger;
 use xxmi_world::{Asking, Laying};
@@ -38,12 +38,8 @@ pub(super) struct Elsewhere<'w> {
     pub(super) lists: BTreeMap<String, Blending>,
     pub(super) names: BTreeSet<String>,
     stated: Vec<Stated>,
-    files: BTreeMap<String, (usize, String)>,
-    buffers: BTreeMap<String, (usize, super::Buffer)>,
-    sizes: BTreeMap<String, super::Array>,
-    rows: BTreeMap<String, (String, xxmi_syntax::Rows)>,
+    pub(super) resources: Resources,
     passes: BTreeMap<(usize, usize), super::component::Passed>,
-    folders: Vec<String>,
     pub(super) drawn: BTreeSet<String>,
     pub(super) owns: Vec<xxmi_shaded::Own>,
     pub(super) written: BTreeSet<String>,
@@ -51,9 +47,6 @@ pub(super) struct Elsewhere<'w> {
     binds: Vec<(String, Bound)>,
     swaps: Vec<(String, String, Condition)>,
     paths: Vec<String>,
-    shapes: BTreeMap<String, super::Buffer>,
-    copies: BTreeMap<String, String>,
-    described: BTreeMap<String, String>,
     asking: Option<&'w Asking<'w>>,
     pub(super) composes: xxmi_shaded::Composes,
 }
@@ -71,15 +64,9 @@ impl<'w> Elsewhere<'w> {
         self.asking?.loses(self.paths.get(ini)?, shader, map)
     }
 
-    pub(super) fn shape(&self, resource: &str) -> Option<&super::Buffer> {
-        let stated = |name: &str| self.shapes.get(name).filter(|shape| shape.stride != 0);
-        let shape = |name: &str| stated(name).or_else(|| stated(self.described.get(name)?));
-        self.copies.get(resource).and_then(|target| shape(target)).or_else(|| shape(resource))
-    }
-
     pub(super) fn shader_away(&self, away: &xxmi_eval::Away<'_>, here: usize) -> Option<String> {
         let cs = self.passes.get(&(away.program, away.section))?.shader.as_deref()?;
-        Some(self.moved_here(away.program, here, cs))
+        Some(self.resources.moved_here(away.program, here, cs))
     }
 
     pub(super) fn pass_named(&self, pass: (usize, usize)) -> Option<&str> {
@@ -94,48 +81,17 @@ impl<'w> Elsewhere<'w> {
         self.passes.iter().find(|((file, _), passed)| *file == here && passed.pass.eq_ignore_ascii_case(pass)).and_then(|(_, passed)| passed.shader.as_deref())
     }
 
-    pub(super) fn files_into(&self, namespace: Option<&str>, here: usize, files: &mut BTreeMap<Arc<str>, String>) {
-        for (name, (at, file)) in &self.files {
-            let file = self.moved_here(*at, here, file);
-            if let Some(own) = xxmi_syntax::namespace::own_resource(namespace, name) {
-                files.entry(Arc::from(own)).or_insert_with(|| file.clone());
-            }
-            files.entry(Arc::from(name.as_str())).or_insert(file);
-        }
-    }
-
-    pub(super) fn is_beside(&self, name: &str, here: usize) -> bool {
-        self.files.get(name).is_some_and(|(at, _)| *at != here)
-    }
-
-    pub(super) fn buffer(&self, name: &str, here: usize) -> Option<super::Buffer> {
-        self.is_beside(name, here).then_some(())?;
-        let (at, buffer) = self.buffers.get(name)?;
-        Some(super::Buffer { file: self.moved_here(*at, here, &buffer.file), ..buffer.clone() })
-    }
-
-    pub(super) fn declared(&self, name: &str, namespace: Option<&str>) -> Option<&super::Buffer> {
-        self.buffers.get(name).or_else(|| self.buffers.get(&xxmi_program::across(namespace, name))).map(|(_, buffer)| buffer)
-    }
-
-    pub(super) fn moved_here(&self, at: usize, here: usize, file: &str) -> String {
-        match (self.folders.get(at), self.folders.get(here)) {
-            (Some(there), Some(here)) => xxmi_syntax::link::moved(there, here, file),
-            _ => file.to_string(),
-        }
-    }
-
     pub(super) fn pass_reached(&self, away: &xxmi_eval::Away<'_>, here: usize) -> super::Reached {
         let passed = self.passes.get(&(away.program, away.section));
-        let held = |resource: &str| self.buffers.get(resource).map(|(at, buffer)| super::Buffer { file: self.moved_here(*at, here, &buffer.file), ..buffer.clone() });
+        let held = |resource: &str| self.resources.moved(resource, here);
         super::Reached {
             pass: passed.map_or_else(String::new, |passed| passed.pass.clone()),
-            shader: passed.and_then(|passed| passed.shader.as_deref()).map(|cs| self.moved_here(away.program, here, cs)),
+            shader: passed.and_then(|passed| passed.shader.as_deref()).map(|cs| self.resources.moved_here(away.program, here, cs)),
             dispatch: passed.and_then(|passed| passed.dispatch),
             ways: away.bound.iter().map(|way| way.iter().map(|&(at, resource)| (at.to_string(), resource.to_string(), held(resource))).collect()).collect(),
             ran: Vec::new(),
             others: Vec::new(),
-            sizes: away.bound.iter().flatten().filter_map(|&(_, resource)| Some((resource.to_string(), self.sizes.get(resource)?.clone()))).collect::<BTreeMap<_, _>>().into_iter().collect(),
+            sizes: away.bound.iter().flatten().filter_map(|&(_, resource)| Some((resource.to_string(), self.resources.size(resource)?.clone()))).collect::<BTreeMap<_, _>>().into_iter().collect(),
             rows: Vec::new(),
             writes: away.writes.iter().map(|slot| slot.to_string()).collect(),
         }
@@ -145,12 +101,9 @@ impl<'w> Elsewhere<'w> {
         if !self.alone((away.program, away.section)) {
             return Vec::new();
         }
-        let spelled = |key: &str| xxmi_syntax::namespace::unqualified(key);
         let written = away.bound.iter().flatten().filter(|(at, _)| away.writes.contains(at)).filter_map(|&(at, resource)| {
-            let across = xxmi_program::across(namespace, resource);
-            let (name, rows) = self.rows.get(&across)?;
-            let one = self.shapes.keys().all(|key| *key == across || spelled(key) != spelled(&across));
-            one.then_some(((at, name), rows))
+            let (name, rows) = self.resources.rows(&xxmi_program::across(namespace, resource))?;
+            Some(((at, name), rows))
         });
         written.collect::<BTreeMap<_, _>>().into_iter().map(|((at, name), rows)| (at.to_string(), name.clone(), rows.clone())).collect()
     }
@@ -212,30 +165,12 @@ pub(super) fn declared(source: &str, document: &xxmi_syntax::Document, repeated:
 
 pub(super) fn elsewhere<'w>(loaded: Loaded<'w>, programs: &[xxmi_program::Program], found: &[xxmi_eval::Conditions]) -> Elsewhere<'w> {
     let Loaded { sources, documents, registered: linked, paths, .. } = loaded;
-    let folders = paths.iter().map(|path| path.rsplit_once(['\\', '/']).map_or("", |(folder, _)| folder).to_string()).collect();
     let written = found.iter().zip(linked).flat_map(|(found, file)| found.written().into_iter().map(|name| xxmi_program::across(file.namespace.as_deref(), name))).collect();
-    let mut out = Elsewhere { drawn: loaded.drawn.clone(), written, folders, paths: paths.iter().map(ToString::to_string).collect(), asking: Some(loaded.asking), ..Elsewhere::default() };
+    let mut out = Elsewhere { drawn: loaded.drawn.clone(), written, resources: Resources::of(loaded), paths: paths.iter().map(ToString::to_string).collect(), asking: Some(loaded.asking), ..Elsewhere::default() };
     let shades = |program: &xxmi_program::Program| program.sections.iter().any(|section| !section.shading.is_empty());
     out.composes = xxmi_shaded::Composes::of(sources, documents, programs, linked);
     out.owns = sources.iter().zip(documents).zip(programs).map(|((source, document), program)| if shades(program) { xxmi_shaded::own(source, document) } else { Default::default() }).collect();
     for ((source, document), file) in sources.iter().zip(documents).zip(linked) {
-        for (at, section) in document.sections().iter().enumerate().filter(|(_, section)| matches!(section.fate, xxmi_syntax::Fate::Kept | xxmi_syntax::Fate::Merged { .. })) {
-            let name = &source[section.name.from as usize..section.name.to as usize];
-            if matches!(SectionKind::of(name.as_bytes()), SectionKind::Resource | SectionKind::Pool) {
-                out.shapes.entry(xxmi_program::across(file.namespace.as_deref(), &name.to_ascii_lowercase())).or_insert_with(|| xxmi_world::buffer_at(document, at as u32));
-            }
-        }
-        for line in document.lines() {
-            let xxmi_syntax::Kind::Entry { key, value } = line.kind else { continue };
-            let (key, value) = (xxmi_syntax::statement::unphased(&source[key.from as usize..key.to as usize]).trim(), source[value.from as usize..value.to as usize].trim());
-            if let (SectionKind::Resource, Some(copied)) = (SectionKind::of(key.as_bytes()), xxmi_syntax::value::copied(value)) {
-                let [from, to] = [copied.source, key].map(|name| xxmi_program::across(file.namespace.as_deref(), &name.to_ascii_lowercase()));
-                match copied.hands {
-                    xxmi_syntax::statement::Hands::Description => out.described.entry(to).or_insert(from),
-                    _ => out.copies.entry(from).or_insert(to),
-                };
-            }
-        }
         let Some(namespace) = file.namespace.as_deref() else { continue };
         for name in declared(source, document, &file.repeated) {
             out.names.insert(registered(&name, namespace));
@@ -291,23 +226,6 @@ pub(super) fn elsewhere<'w>(loaded: Loaded<'w>, programs: &[xxmi_program::Progra
                 if key.trim().eq_ignore_ascii_case("this") {
                     let target = copy_source(value).unwrap_or_default().to_ascii_lowercase();
                     out.swaps.push((registered(&section, namespace), xxmi_program::across(Some(namespace), &target), conditions.line(no)));
-                }
-            } else if matches!(SectionKind::of(section.as_bytes()), SectionKind::Resource | SectionKind::Pool) && key.trim().eq_ignore_ascii_case("array") {
-                let Some(at) = document.section_holding(no as u32) else { continue };
-                if let Some(array) = super::Array::of(&xxmi_syntax::resource_at(document, at)) {
-                    out.sizes.entry(xxmi_program::across(Some(namespace), &section)).or_insert(array);
-                }
-                if let Some((name, rows)) = super::declared::named(document, at, xxmi_syntax::Resource::rows) {
-                    out.rows.entry(xxmi_program::across(Some(namespace), &section)).or_insert((name, rows));
-                }
-            } else if SectionKind::of(section.as_bytes()) == SectionKind::Resource && key.trim().eq_ignore_ascii_case("filename") {
-                let across = xxmi_program::across(Some(namespace), &section);
-                let Some(declared) = document.section_holding(no as u32).map(|at| xxmi_syntax::resource_at(document, at)) else { continue };
-                if let Some(buffer) = xxmi_world::buffer_named(document, &section) {
-                    out.buffers.entry(across.clone()).or_insert((file, buffer));
-                }
-                if let Some(named) = declared.file {
-                    out.files.entry(across).or_insert((file, named));
                 }
             }
         }

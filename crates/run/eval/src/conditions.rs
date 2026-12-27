@@ -63,19 +63,13 @@ const EARLIER: u32 = u32::MAX - 2;
 #[derive(Debug, Clone, Default)]
 pub struct Conditions {
     index: Arc<Index>,
-    /// By entry row and statement.
     ran: FxMap<usize, When>,
-    /// By statement, from any row.
     anywhere: FxMap<usize, When>,
-    /// Worked out for no line: every one reads as always.
     unconditioned: bool,
     pub(crate) met_written: bool,
     pub(crate) binds: Vec<(xxmi_facts::Range, u32, bool)>,
-    /// Each `[Key*]`'s positions, by lowercased section.
     pressed: FxMap<String, Vec<Position>>,
-    /// By entry row and statement: each way a draw was reached, and what the slots a command list bound held.
     shots: FxMap<(usize, u32, u32), Vec<Shot>>,
-    /// By entry row, the other ini's position and the pass's section: each way a pass in another ini was run.
     away: FxMap<(usize, u32, u32), Vec<Shot>>,
     merged_away: FxMap<(usize, u32, u32), Vec<Shot>>,
     left: Untold,
@@ -151,9 +145,8 @@ pub enum Param<'a> {
 
 /// One way a draw happens: when, and what each slot a command list bound holds for it.
 ///
-/// Borrowed from the conditions it came out of, and its `when` is spelled only where a caller asks for it with
-/// [`Conditions::condition`]. A real library replays 21,822 draws, and all but a few hundred bind one buffer per
-/// slot whichever branch they came through: spelling all those conditions cost more than working them out did.
+/// Borrowed from the conditions it came out of; its `when` is spelled only where a caller asks for it with
+/// [`Conditions::condition`], as spelling every way's costs more than working it out.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Run<'a> {
     /// When it happens.

@@ -68,12 +68,12 @@ impl<'a> Known<'a> {
     }
 
     pub(super) fn copied_by_pass(&self, name: &str) -> Option<Buffer> {
-        let copied = self.buffers.links(name).filter(|link| self.written(link)).find_map(|link| self.ini.elsewhere.buffer(link, self.ini.here))?;
+        let copied = self.buffers.links(name).filter(|link| self.written(link)).find_map(|link| self.ini.elsewhere.resources.buffer(link, self.ini.here))?;
         Some(self.buffers.every().find(|own| own.file.eq_ignore_ascii_case(&copied.file)).cloned().unwrap_or(copied))
     }
 
     pub(super) fn theirs(&self, name: &str) -> Option<Buffer> {
-        self.buffers.links(name).find_map(|link| self.ini.elsewhere.buffer(link, self.ini.here))
+        self.buffers.links(name).find_map(|link| self.ini.elsewhere.resources.buffer(link, self.ini.here))
     }
 
     fn written(&self, link: &str) -> bool {
@@ -85,7 +85,7 @@ impl<'a> Known<'a> {
             return Slot::File;
         }
         let links: Vec<&str> = self.buffers.links(name).collect();
-        let beside = links.iter().find(|link| self.ini.elsewhere.is_beside(link, self.ini.here)).map(|link| Slot::Beside((*link).to_string()));
+        let beside = links.iter().find(|link| self.ini.elsewhere.resources.is_beside(link, self.ini.here)).map(|link| Slot::Beside((*link).to_string()));
         let written = || links.iter().find(|link| self.written(link)).map(|link| Slot::Computed((*link).to_string()));
         beside.or_else(written).unwrap_or(Slot::Nothing)
     }

@@ -337,15 +337,12 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
 
 struct Machine<'a> {
     program: &'a Program,
-    /// The atoms' values with no part entered, then in each part's draw by the order of `Program::ranges`.
     atom_sets: Vec<Vec<Value>>,
     atom_set: usize,
     met: Option<std::rc::Rc<xxmi_tried::Met<'a>>>,
     mark: Option<mark::Mark>,
     pools: xxmi_host::pools::Pools,
-    /// What a slot reads as before anything writes it: an input as itself.
     fallback: Vec<Sym>,
-    /// Inputs, which no statement writes.
     held: Vec<bool>,
     resting: Vec<bool>,
     hosted: Vec<bool>,
@@ -366,7 +363,6 @@ struct Machine<'a> {
     under: u32,
     domains: Vec<Option<Box<[f64]>>>,
     values: Cells<Sym>,
-    /// Every write, with what the slot held before, so a way through a branch can be taken back.
     journal: Vec<(u32, Option<Sym>)>,
     forks: xxmi_logic::forks::Forks<joined::Side>,
     flags: xxmi_logic::flags::Flags,
@@ -378,10 +374,8 @@ struct Machine<'a> {
     passes_wrote: super::Wrote,
     took: laps::Took,
     memo: Memo,
-    /// Buffers a split or an undo hands back, taken again by the next: a run makes hundreds of thousands of each.
     spare: Vec<Vec<(u32, Option<Sym>)>>,
     slots: Vec<Vec<u32>>,
-    /// The positions of the slots the game binds, which every entry starts from afresh.
     engine: engine::Engine,
     pictured: xxmi_program::PictureCells,
     look: Option<u32>,
@@ -393,7 +387,6 @@ struct Machine<'a> {
     watching: shots::Watching,
     composing: xxmi_composing::Composing,
     aside: laps::Aside,
-    /// Frames run so far; 0 while `[Constants]` runs.
     frames: u32,
     rested: Vec<Vec<Option<Sym>>>,
     pressing: bool,

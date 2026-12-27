@@ -23,7 +23,6 @@ pub(crate) const LIBRARY: Library = Library {
     lists: &lists(&[60, 61, 62, 63, 64, 65], &[(17, GLOW), (18, CUTOUTMAP)]),
 };
 
-/// RabbitFX for a game whose registers it does not know: its roles and its lists, and no register a draw reads one at.
 pub(crate) const WITHOUT_REGISTERS: Library = Library { lists: &lists(&[], &[]), ..LIBRARY };
 
 const SHEETS: [Role; 6] = [DIFFUSE, LIGHTMAP, NORMALMAP, MATERIALMAP, CUTOUTMAP, SPECIALMAP];

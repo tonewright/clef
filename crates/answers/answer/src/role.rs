@@ -22,7 +22,6 @@ impl Serialize for Role {
     }
 }
 
-/// A word read is kept once for as long as the process lives.
 impl<'de> Deserialize<'de> for Role {
     fn deserialize<D: Deserializer<'de>>(read: D) -> Result<Self, D::Error> {
         let word = String::deserialize(read)?;

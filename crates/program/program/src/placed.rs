@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use xxmi_facts::atoms::{self, Held, LookTest};
 use xxmi_facts::{Foreseen, Range};
 
-use super::filters::{Filters, Tag};
+use xxmi_tags::{Filters, Tag};
 use super::{Lowered, Program};
 
 impl Lowered {
@@ -54,7 +54,7 @@ pub fn foreseen(programs: &[Program], under: &Filters) -> Foreseen {
             pictures.extend(named.filter_map(|one| Some((at, one.dhash?))));
         }
     }
-    let read_by = |program: &'_ Program| program.tags.textures.iter().chain(&under.0.textures).filter(|tag| tag.hash.is_some() && tag.read_by(&program.tags.tested.textures)).cloned().collect::<Vec<_>>();
+    let read_by = |program: &'_ Program| program.tags.textures.iter().chain(&under.tags().textures).filter(|tag| tag.hash.is_some() && tag.read_by(&program.tags.tested.textures)).cloned().collect::<Vec<_>>();
     let tagged: Vec<Tag> = programs.iter().flat_map(read_by).collect();
     let bound: BTreeSet<u32> = match programs.iter().any(|program| program.reads_registers() || !program.shader_filters().is_empty() || !program.vertex_filters().is_empty()) {
         true => programs.iter().flat_map(|program| &program.index.bindings).filter_map(|name| xxmi_syntax::pixel_texture(name)).filter(|at| !textures.contains(at)).collect(),

@@ -9,7 +9,8 @@ use xxmi_facts::atoms::{qualified, unqualified, unranged, Held, Measured};
 use xxmi_facts::{resolved, Facts, Range, Texture};
 use xxmi_logic::expr::Value;
 
-use super::filters::{Filters, Reading, Unmatched};
+use xxmi_answer::texture::Unmatched;
+use xxmi_tags::{Filters, Reading};
 use super::Program;
 
 impl Program {
@@ -53,7 +54,7 @@ impl Program {
 
     /// What a register test or `ps` named `name` reads under its own tags and `under`'s, where they settle it.
     pub fn read_atom(&self, under: &Filters, name: &str) -> Option<Value> {
-        self.tags.read(&under.0, &self.seen, name)
+        self.tags.read(under.tags(), &self.seen, name)
     }
 
     /// The format a render target test named `name` reads at its part's colour pass, where every colour pipeline the
@@ -81,7 +82,7 @@ impl Program {
         let open = |name: &String| {
             let read = resolved(name, Some((first, count)));
             let (held, ..) = unqualified(&read).filter(|(_, _, f, c, _)| (*f, *c) == (first, count))?;
-            let Reading::Among(values) = self.tags.reading(&under.0, &self.seen, &read)? else { return None };
+            let Reading::Among(values) = self.tags.reading(under.tags(), &self.seen, &read)? else { return None };
             let tested = |value: &f64| self.tags.tested.of(held).contains(value);
             let mut kept: Vec<f64> = values.iter().copied().filter(tested).collect();
             kept.extend(values.iter().copied().find(|value| !tested(value)));
@@ -108,7 +109,7 @@ impl Program {
         if read.is_empty() {
             return Vec::new();
         }
-        let under = &under.0;
+        let under = under.tags();
         let mut out = Vec::new();
         for (first, count) in self.ranges() {
             for &register in &read {

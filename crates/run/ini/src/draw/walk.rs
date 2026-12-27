@@ -117,7 +117,7 @@ impl<'a> Walk<'a> {
     fn listed(&mut self) -> BTreeMap<u32, repeated::Reach> {
         let Ini { conditions, host, elsewhere, namespace, here, .. } = self.ini;
         self.lists.state_binds(&mut self.slots, &mut self.overrides, conditions);
-        elsewhere.files_into(namespace, here, &mut self.files);
+        elsewhere.resources.files_into(namespace, here, &mut self.files);
         let reaching = self.lists.reaching(&self.part_runs);
         elsewhere.state_roles(host, &reaching, &mut self.roles);
         self.roles.reach(&reaching);

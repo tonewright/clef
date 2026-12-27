@@ -18,7 +18,6 @@ type At<K, V> = (fn(&Answers) -> &FxMap<K, V>, fn(&mut Answers) -> &mut FxMap<K,
 
 macro_rules! answers {
     ($($at:ident $field:ident: $key:ty => $value:ty;)*) => {
-        /// What one run worked out, each kind by what it was worked out from.
         #[derive(Default)]
         pub(super) struct Answers { $($field: FxMap<$key, $value>,)* }
 

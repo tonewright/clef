@@ -99,22 +99,18 @@ fn answered(nodes: &[Node], expr: Expr, held: &dyn Fn(Expr) -> Option<Value>, ou
 
 #[cfg(test)]
 mod tests {
-    use xxmi_program::Lowered;
-
     use super::*;
 
     #[test]
     fn a_condition_reads_a_pinned_atom_wherever_what_it_is_made_of_stands() {
-        let mut lowered = Lowered::clone(&Program::read("[TextureOverrideA]\nhash = 1\nif ps == 5\n    $a = 1\nendif\n"));
-        let tested = lowered.nodes.iter().position(|node| matches!(node, Node::Binary(..))).expect("the test");
-        lowered.nodes.push(lowered.nodes[tested]);
-        let last = Expr(lowered.nodes.len() as u32 - 1);
-        lowered.nodes[tested] = Node::Not(last);
-        let program = Program::from(lowered);
-        let met = Met::none(vec![&program], &BTreeSet::from(["ps"]));
-        met.meet(0, Expr(tested as u32));
-        let (asked, pins) = (met.take(), (0..program.index.atoms.len()).map(|atom| ((0, atom), 0)).collect());
-        let answers = |shader: f64| met.answers(&asked, &pins, &vec![("ps".to_string(), Value::Num(shader))]);
-        assert_eq!([5.0, 6.0, 7.0].map(answers), [1.0, 0.0, 0.0].map(|told| vec![Value::Num(told)]));
+        let nodes = [Node::Not(Expr(3)), Node::Atom(0), Node::Num(5.0), Node::Binary(Op::Eq, Expr(1), Expr(2))];
+        let read = |atom: bool| reads(&nodes, 0, &[atom], &mut [None; 4]);
+        assert_eq!([true, false].map(read), [true, false]);
+        let answers = |shader: f64| {
+            let mut out = Vec::new();
+            answered(&nodes, Expr(0), &|expr| (expr == Expr(1)).then_some(Value::Num(shader)), &mut out);
+            out
+        };
+        assert_eq!([5.0, 6.0].map(answers), [1.0, 0.0].map(|told| vec![Value::Num(told)]));
     }
 }

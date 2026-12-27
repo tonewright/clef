@@ -3,8 +3,6 @@
 
 use super::*;
 
-/// A real mod reduced to the shape that matters: one game
-/// texture, three files, and a chain over two toggles picking between them.
 const SWITCHED: &str = r"
 [ResourceBangsA]
 filename = Textures/BangsA.dds
@@ -35,8 +33,6 @@ match_index_count = 28833
     drawindexed = 28833, 0, 0
 ";
 
-/// The whole of what a `[TextureOverrideTexture*]` switch buys: the mod names
-/// its base colour once and swaps the file underneath it on a toggle.
 #[test]
 fn a_role_stated_on_one_variant_reaches_the_others() {
     let first = placed(SWITCHED, &[("hair", 0), ("haircolor", 0)]);
@@ -53,8 +49,6 @@ fn a_role_stated_on_one_variant_reaches_the_others() {
     assert_eq!(second[0].role, Some(Role::new("diffuse")));
 }
 
-/// A branch of the chain that selects nothing is the mod saying the game's own
-/// texture stands, and that is a real state rather than a failure.
 #[test]
 fn a_switch_that_selects_no_file_places_nothing() {
     assert!(placed(SWITCHED, &[("hair", 1), ("haircolor", 0)]).is_empty());
@@ -63,9 +57,6 @@ fn a_switch_that_selects_no_file_places_nothing() {
     assert_eq!(last[0].file, "Textures/BangsC.dds");
 }
 
-/// The two conditions are not the same one. A mod states `ps-t5` for a
-/// hair mask under `if $Hair == 0`; reading that as unconditional bound one
-/// variant's mask under every state of the toggle.
 #[test]
 fn a_statement_written_inside_a_branch_holds_only_there() {
     const IN_BRANCH: &str = r"
@@ -104,9 +95,6 @@ endif
     assert!(placed(IN_BRANCH, &[("hair", 1)]).is_empty());
 }
 
-/// A line written once unconditionally and once inside a branch applies
-/// unconditionally, which is what the OR of the two says and what 3DMigoto
-/// does.
 #[test]
 fn a_statement_named_in_two_branches_holds_in_both() {
     const TWICE: &str = r"
@@ -130,9 +118,6 @@ endif
     assert!(placed(TWICE, &[("top", 2)]).is_empty());
 }
 
-/// A mod that states the role on every variant states one placement several
-/// times over -- `tools/wire.py` writes exactly that -- and they resolve to the
-/// same file.
 #[test]
 fn the_same_placement_stated_twice_is_said_once() {
     let twice = concat!(
@@ -147,21 +132,12 @@ fn the_same_placement_stated_twice_is_said_once() {
     assert_eq!(out[0].file, "Textures/BangsA.dds");
 }
 
-/// A slot the mod supplies a file for and says nothing about is one nothing can
-/// place: which register it fills is the game's decision, and a guess that
-/// binds is a wrong texture rather than an unmodded one.
 #[test]
 fn a_file_no_statement_reaches_is_not_placed() {
     let bare = wired(0, "a.dds", "abc12345", "this = ResourceTexture0");
     assert!(placed(&bare, &[]).is_empty());
 }
 
-/// `every_placement` is `placements` with the state taken out of it, so putting
-/// a state back has to give the same answer -- at every state, not at one.
-///
-/// The rule that reunites them: a slot's variants are alternatives and
-/// [`TextureSlot::live`] takes the **first** whose condition holds, so among
-/// those live under one statement only the earliest counts.
 fn from_every(ini: &str, pairs: &[(&str, i32)]) -> Vec<Placement> {
     let found = draws(ini);
     let at = state(pairs);
@@ -188,8 +164,6 @@ fn from_every(ini: &str, pairs: &[(&str, i32)]) -> Vec<Placement> {
     out
 }
 
-/// Over the chain of `SWITCHED`: two toggles, three files, and a branch
-/// that selects nothing at all.
 #[test]
 fn every_placement_filtered_is_what_was_live_all_along() {
     for hair in [0, 1, 2] {

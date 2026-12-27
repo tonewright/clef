@@ -108,10 +108,5 @@ pub(super) fn settle(program: &mut Lowered, namer: &mut Namer, (index, targets):
 }
 
 fn take_out(body: &mut Vec<Stmt>, removed: &[usize]) {
-    body.retain(|stmt| !matches!(stmt, Stmt::Set { id, .. } if removed.contains(id)));
-    for stmt in body.iter_mut() {
-        if let Stmt::If(arms) = stmt {
-            arms.iter_mut().for_each(|(_, body)| take_out(body, removed));
-        }
-    }
+    Stmt::retain(body, &|stmt| !matches!(stmt, Stmt::Set { id, .. } if removed.contains(id)));
 }

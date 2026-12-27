@@ -25,8 +25,6 @@ impl Memo {
         self.past.replace(false)
     }
 
-    /// Where `above` and `region` both hold, or `above`, given up, where joining them passes [`crate::STEPS`] or takes more
-    /// than `CLAUSES` clauses to write.
     pub(crate) fn narrowed(&self, above: &Diagram<bool>, region: impl FnOnce() -> Diagram<bool>) -> Diagram<bool> {
         let joined = || {
             let made = self.and(above, &region());

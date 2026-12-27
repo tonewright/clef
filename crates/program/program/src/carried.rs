@@ -56,7 +56,7 @@ fn tagged(program: &Lowered, source: &str, document: &Document) -> Vec<(usize, f
         .enumerate()
         .filter(|(_, section)| section.fate == Fate::Kept && matches!(section.kind, SectionKind::ShaderOverride | SectionKind::ShaderRegex))
         .filter_map(|(at, section)| {
-            let value = crate::filters::filter(source, document, at as u32)?;
+            let value = xxmi_tags::filter(source, document, at as u32)?;
             let name = String::from_utf8_lossy(document.text(section.name)).to_ascii_lowercase();
             Some((program.sections.iter().position(|s| s.name == name)?, value))
         })

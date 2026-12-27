@@ -10,7 +10,6 @@ use super::within::Take;
 use super::{held, numbers, Local, Stack, Target, Walk};
 
 impl Walk<'_> {
-    /// What a local now stands for, written under `guards` of its own section.
     pub(super) fn local(&mut self, slot: usize, value: Option<Expr>, guards: &[u32], cursor: bool) {
         let (mut slots, mut atoms) = (std::mem::take(&mut self.slots), std::mem::take(&mut self.atoms));
         slots.clear();

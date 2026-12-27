@@ -24,13 +24,8 @@ pub struct TextureBinding {
     /// under several sections often enough that matching on the path would put
     /// one author's statement on another's sheet.
     pub resource: String,
-    /// The game texture this replaces, lowercased.
-    ///
-    /// `None` when the mod binds the file through a shared library instead —
-    /// see [`Self::role`]. Measured over a real library: of 27,542 bindings,
-    /// 25,747 are by hash alone, 1,517 carry both, and **278 have no hash at
-    /// all**. Requiring one loses that last group entirely, and they are
-    /// exactly the textures a converted mod depends on.
+    /// The game texture's hash, lowercased; none where the mod binds the file through a shared library instead, by its
+    /// [`Self::role`].
     pub hash: Option<String>,
     /// `match_priority`, 0 where the section declares none. The loader runs every section matching one texture in rising
     /// priority, so the highest wins.
@@ -38,11 +33,7 @@ pub struct TextureBinding {
     /// The `[TextureOverride*]` section that swaps it in, as its ini spells it; empty for a file no section swaps in.
     /// The loader runs two sections of one priority on one texture in the order of their names, so the later name wins.
     pub section: String,
-    /// The role its author declared, where one did.
-    ///
-    /// Authoritative where present, and the only thing in a mod folder that is:
-    /// everything else about a texture's purpose is inferred from its pixels.
-    /// 1,779 textures in a real library carry one.
+    /// The role its author declared, the one thing in a mod's folder that states what a texture is for.
     pub role: Option<Role>,
     /// Which components use it, from the `Components-0-2-7 t=…` or `c=0-2-7` the
     /// exporter writes or, failing that, from the
@@ -54,8 +45,7 @@ pub struct TextureBinding {
     pub components: Vec<u32>,
     /// What has to hold for this file to be the one in that slot.
     pub condition: Condition,
-    /// The slot, on the 138 mods in a real library that assign one outright
-    /// with `ps-tN = ResourceX`. Nothing else can supply it.
+    /// The register, where a line assigns one outright (`ps-tN = ResourceX`).
     pub slot: Option<u32>,
 }
 
@@ -115,19 +105,8 @@ impl TextureSlot {
     }
 }
 
-/// What a mod says one of its slots *is*, and where it goes.
-///
-/// Deliberately not a field on [`TextureBinding`], which is a *file* and the
-/// branch that selects it. These are two statements about one slot and a mod
-/// conditions them independently: one may state `ps-t5`
-/// for a hair mask under `if $Hair == 0`, while which file fills that slot is
-/// chosen by a chain of its own over `$Hair` **and** `$HairColor`. Folding the
-/// two into one condition answers a question neither of them asked.
-///
-/// The other half of the reason is reach. A statement belongs to the slot, not
-/// to the file that happened to carry it, so a mod that names its diffuse once
-/// and then switches the file by hash has still named every variant's role —
-/// which is how most of a real library switches skins.
+/// What a mod says one of its slots is, and where it goes, under a condition of its own: a [`TextureBinding`] is a file
+/// and the branch that picks it. It belongs to the slot, so it holds for every file switched there by hash.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Statement {
     /// The `[Resource*]` it names, lowercased. Joined to a slot through the

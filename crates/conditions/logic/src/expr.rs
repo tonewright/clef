@@ -16,7 +16,7 @@ pub enum Value {
 }
 
 impl PartialEq for Value {
-    /// Bitwise, so a `0 / 0` settles instead of differing from itself for ever.
+    // Bitwise, so a `0 / 0` settles instead of differing from itself for ever.
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::Num(a), Self::Num(b)) => a.to_bits() == b.to_bits(),
@@ -41,9 +41,7 @@ impl Value {
 
 /// An expression: its root in the program's arena of nodes.
 ///
-/// An arena and not boxes, because a real library holds some 300,000 of these
-/// and a box per node was an allocation per node to read and a pointer chase
-/// per node to run.
+/// An arena, as a box a node costs an allocation to read and a pointer chase to run.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Expr(pub u32);
 
@@ -158,7 +156,6 @@ pub fn apply(op: Op, a: f64, b: f64) -> Value {
     Value::Num(f64::from(xxmi_expr::value::binary(op, a as f32, b as f32)))
 }
 
-/// One operator over one number, in the loader's f32; unknown for `random`.
 pub(crate) fn unary(op: Unary, n: f64) -> Value {
     xxmi_expr::value::unary(op, n as f32).map_or(Value::Unknown, |v| Value::Num(f64::from(v)))
 }

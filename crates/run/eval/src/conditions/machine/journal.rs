@@ -11,7 +11,6 @@ impl Machine<'_> {
         self.forks.wrote(slot);
     }
 
-    /// Take back every write since `mark`, answering each slot written with what it held last.
     pub(super) fn undo(&mut self, mark: usize) -> Vec<(u32, Option<Sym>)> {
         self.stamp += 1;
         self.flags.undone(mark);

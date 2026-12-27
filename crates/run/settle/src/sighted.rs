@@ -16,7 +16,7 @@ use super::flow::{Flow, Inis};
 use super::concrete::{column, wired, Column, Wired};
 use super::settle_columns;
 
-/// Hashes one variable may depend on before it is left unresolved: each set of them is a run of the program.
+// Hashes one variable may depend on before it is left unresolved: each set of them is a run of the program.
 const WATCHED: usize = 10;
 
 type Drawn = (Vec<usize>, Option<usize>);

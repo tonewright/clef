@@ -19,8 +19,6 @@ const HIT: u8 = 2;
 const BOTH: u8 = 3;
 const NUMBER: u8 = 4;
 
-/// Marks `from_cursor`, `hit` and `clicked` on `facts`; returns, by program, the locals computed from the cursor and
-/// what of it is a click's.
 pub(in super::super) fn mark(programs: &[&Program], reach: &[Reach], maps: &[Vec<u32>], facts: &mut [Facts]) -> (Vec<FxSet<usize>>, Vec<Clicks>) {
     let mut locals = vec![FxSet::default(); programs.len()];
     let mut found: Vec<Option<table::Found>> = Vec::with_capacity(programs.len());

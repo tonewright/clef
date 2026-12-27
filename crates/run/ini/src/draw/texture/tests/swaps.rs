@@ -21,8 +21,6 @@ fn a_texture_is_joined_to_the_game_texture_it_replaces() {
     assert_eq!(textures[0].slot, None);
 }
 
-/// The override names its target outright, so the pairing does not depend on
-/// `[TextureOverrideFoo]` and `[ResourceFoo]` being spelled alike.
 #[test]
 fn the_pairing_follows_the_named_target_not_the_section_name() {
     let ini = "\
@@ -49,8 +47,6 @@ fn a_hash_is_lowercased_so_two_spellings_are_one_slot() {
     assert_eq!(slots(&draws(&ini).textures).len(), 1);
 }
 
-/// `[TextureOverride*]` redirects buffers too, and one of those is not a
-/// texture however much its section name looks like one.
 #[test]
 fn an_override_that_points_at_a_buffer_is_not_a_texture() {
     let ini = "\
@@ -76,8 +72,6 @@ fn an_override_with_no_hash_or_no_target_is_dropped() {
     assert!(draws(no_target).textures.is_empty());
 }
 
-/// An override may name a resource the ini declares further down, so the join
-/// cannot happen as the lines go past.
 #[test]
 fn an_override_may_name_a_resource_declared_after_it() {
     let ini = "\
@@ -91,8 +85,6 @@ filename = late.dds
     assert_eq!(draws(ini).textures[0].file, "late.dds");
 }
 
-/// Two files, one game texture, a toggle between them. 212 of 512 mods in a
-/// real library do this; it is how one body part is drawn several ways.
 #[test]
 fn two_files_against_one_hash_are_variants_of_one_slot() {
     let ini = format!(
@@ -125,8 +117,6 @@ fn two_files_against_one_hash_are_variants_of_one_slot() {
     );
 }
 
-/// A mod drawing bare legs, stockings and fishnets needs a diffuse for each,
-/// and switches all four of the slot's maps on the same variable.
 #[test]
 fn every_map_of_a_component_switches_on_the_same_variable() {
     let mut ini = String::from("[Constants]\nglobal persist $legs = 0\n\n");
@@ -159,8 +149,6 @@ fn every_map_of_a_component_switches_on_the_same_variable() {
     }
 }
 
-/// A slot every branch declines is a real state — a toggle that hides the part
-/// — rather than a failure to read the ini.
 #[test]
 fn a_slot_no_branch_selects_has_nothing_live() {
     let ini = format!(
@@ -178,8 +166,6 @@ fn a_slot_no_branch_selects_has_nothing_live() {
     assert!(slots[0].live(&state(&[("legs", 1)])).is_some());
 }
 
-/// The machinery wrapper is dropped the same way it is for a draw call: it has
-/// no integer on the right, so it never becomes a condition.
 #[test]
 fn the_wrapper_an_override_sits_in_does_not_condition_it() {
     let ini = format!(
@@ -195,8 +181,6 @@ fn the_wrapper_an_override_sits_in_does_not_condition_it() {
     assert!(draws(&ini).textures[0].condition.is_always());
 }
 
-/// Where a mod names its own textures the section adds nothing, which is the
-/// case for most of the library. Pinned so the fallback stays a fallback.
 #[test]
 fn an_ordinary_hash_bound_texture_is_unchanged_by_any_of_this() {
     let ini = wired(
@@ -255,10 +239,6 @@ fn slots_come_back_in_a_stable_order() {
     assert_eq!(hashes, ["0000aa11", "0000bb22", "0000cc33"]);
 }
 
-/// Every WWMI export wraps its overrides in `if $object_detected`, and the
-/// variable is set by the *component* section at draw time -- so a reader that
-/// resolves it from `[Constants]` alone sees 0 and would drop every texture a
-/// mod has.
 #[test]
 fn an_override_gated_on_a_draw_time_variable_is_still_read() {
     let ini = "[Constants]
@@ -307,13 +287,6 @@ fn a_resource_name_reads_past_a_word_after_it_and_not_a_mark_written_onto_it() {
     }
 }
 
-/// One section that branches between resources, which is not the same as two
-/// sections that each name one.
-///
-/// A mod may write both hairstyles into one override and pick with
-/// `$swapvar_hairstyle`; keeping only the first `this` took the branch nobody
-/// had selected, and the hair drew the mod's *other* hairstyle. 161 sections
-/// over 22 mod folders in a real library are written this way.
 #[test]
 fn a_section_that_branches_between_resources_keeps_both() {
     let ini = "[Constants]

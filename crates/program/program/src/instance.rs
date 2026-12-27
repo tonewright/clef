@@ -71,20 +71,14 @@ fn copied(program: &mut Lowered) {
 }
 
 fn feed(body: &mut Vec<Stmt>, unread: &dyn Fn(&Stmt) -> bool, fed: &[u32]) {
-    body.retain(|stmt| !unread(stmt));
-    for stmt in body.iter_mut() {
-        match stmt {
-            Stmt::If(arms) => arms.iter_mut().for_each(|(_, inner)| feed(inner, unread, fed)),
-            Stmt::Bind { from, .. } => {
-                if let &mut Source::Pool(at) = from {
-                    if fed.contains(&at) {
-                        *from = Source::Binding(at);
-                    }
-                }
+    Stmt::retain(body, &|stmt| !unread(stmt));
+    Stmt::each_mut(body, &mut |stmt| if let Stmt::Bind { from, .. } = stmt {
+        if let Source::Pool(at) = *from {
+            if fed.contains(&at) {
+                *from = Source::Binding(at);
             }
-            _ => {}
         }
-    }
+    });
 }
 
 fn slots_as_one(body: &mut [Stmt], one: &[(u32, u32)]) {
@@ -93,16 +87,10 @@ fn slots_as_one(body: &mut [Stmt], one: &[(u32, u32)]) {
             *at = to;
         }
     };
-    for stmt in body {
-        match stmt {
-            Stmt::If(arms) => arms.iter_mut().for_each(|(_, inner)| slots_as_one(inner, one)),
-            Stmt::Bind { to, from, .. } => {
-                first(to);
-                if let Source::Binding(at) | Source::Pool(at) = from {
-                    first(at);
-                }
-            }
-            _ => {}
+    Stmt::each_mut(body, &mut |stmt| if let Stmt::Bind { to, from, .. } = stmt {
+        first(to);
+        if let Source::Binding(at) | Source::Pool(at) = from {
+            first(at);
         }
-    }
+    });
 }

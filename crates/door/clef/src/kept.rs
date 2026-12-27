@@ -96,7 +96,6 @@ impl Mod {
     }
 }
 
-/// The digest of what a mod is read from, worked out once.
 pub(crate) type Digest = OnceLock<u128>;
 
 // The answer kept, else the lists of questions it may rest on.

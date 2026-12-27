@@ -8,35 +8,14 @@ use std::collections::BTreeMap;
 use super::*;
 use xxmi_blend::{Blend, Factors, Target};
 
-/// Every section that sets a blend state, lowercased.
-///
-/// A component that `run`s one of these is drawn see-through. Collected in its
-/// own pass because a `run` routinely precedes the section it names — an ini is
-/// not required to be in dependency order, and 3DMigoto does not read it that
-/// way either.
-///
-/// Only *transparent* blends count. `blend = ADD ONE ZERO` is the opaque
-/// identity written out longhand, and treating it as transparency would make a
-/// component vanish into the background rather than sit in front of it.
-/// A section that blends: what it asks for, and the draws moved into it.
 #[derive(Debug, Clone)]
 pub(crate) struct Blending {
-    /// Whether the section blends at all; one that only draws is here for its draws.
     pub(crate) blends: bool,
     pub(crate) fade: Fade,
-    /// The draws the section lists, in its own order.
-    ///
-    /// Present because the community's tooling *moves* the draw here rather
-    /// than leaving it in the component and setting state around it — the
-    /// component keeps a `run` where its `drawindexed` used to be. A reader
-    /// that only classified sections would drop these on the floor, and the
-    /// parts would not be rendered at all.
     pub(crate) draws: Vec<Moved>,
     pub(crate) runs: Vec<Run>,
 }
 
-/// A `run =` in a list: the section it names, its line, and, for a list another ini declares, the condition it
-/// sits under there.
 #[derive(Debug, Clone)]
 pub(crate) struct Run {
     pub(crate) to: String,
@@ -44,7 +23,6 @@ pub(crate) struct Run {
     pub(crate) there: Option<Condition>,
 }
 
-/// What a list is said to run where it draws by no range this reads: the caller's own draw again, or counts the mod works out.
 pub(crate) const UNCOUNTED: &str = "draw";
 
 pub(crate) fn uncounted(key: &str, value: &str) -> bool {
@@ -52,7 +30,6 @@ pub(crate) fn uncounted(key: &str, value: &str) -> bool {
     again || key.eq_ignore_ascii_case("drawindexed") && xxmi_syntax::value::draw_indexed(value).is_some_and(|[count, ..]| count.trim().parse::<u32>().is_err())
 }
 
-/// What a list is said to run where it skips its caller's draw of the game's part: `handling = skip` or `ib = null`.
 pub(crate) const SKIPS: &str = "handling";
 
 fn hides(key: &str, value: &str) -> bool {
@@ -60,18 +37,13 @@ fn hides(key: &str, value: &str) -> bool {
     key.eq_ignore_ascii_case("handling") && value.eq_ignore_ascii_case("skip") || key.eq_ignore_ascii_case("ib") && value.eq_ignore_ascii_case("null")
 }
 
-/// One draw living in a `[CustomShader*]` on a component's behalf.
 #[derive(Debug, Clone)]
 pub(crate) struct Moved {
     pub(crate) count: Option<u32>,
     pub(crate) first_index: Option<u32>,
     pub(crate) base: Option<i32>,
-    /// Whether it draws the whole index buffer bound where it runs (`drawindexed = auto`), its range left to a reader.
     pub(crate) whole: bool,
     pub(crate) label: Option<String>,
-    /// The line of the file it sits on, so the call it becomes can be given the
-    /// ordinal of the line somebody would have to edit to change it — which is
-    /// here, not in the component that ran it.
     pub(crate) at: usize,
     pub(crate) there: Option<Condition>,
     pub(crate) beside: Option<usize>,
@@ -124,9 +96,6 @@ pub(crate) struct Range {
     pub(crate) when: Condition,
 }
 
-///
-/// `lines` are what [`xxmi_syntax::kept::kept`] makes of `document`, parsed from `source`: the walk goes by what the loader
-/// found each line to be, and splits no text it already split.
 pub(crate) fn blending_sections(
     source: &str,
     document: &xxmi_syntax::Document,
@@ -134,8 +103,6 @@ pub(crate) fn blending_sections(
     dresses: bool,
 ) -> (BTreeMap<String, Blending>, Vec<Claimed>) {
     let mut out: BTreeMap<String, Blending> = BTreeMap::new();
-    // What each override says about being a part of the mesh, gathered here because this pass already reads every
-    // line of every section and a second walk for four keys cost 16 ms over a real library.
     let mut claimed: Vec<Claimed> = Vec::new();
     let mut section: Option<String> = None;
     // Which of `claimed` the lines below belong to, so that a line costs no comparison of section names.
@@ -326,19 +293,14 @@ pub(crate) fn into_namespace(namespace: &str, name: &str, declared: impl Fn(&str
     (!namespace.is_empty() && !name.contains('\\') && declared(&low)).then(|| xxmi_syntax::namespace::qualified(namespace, &low))
 }
 
-/// Every list `first` reaches, in the order the loader first enters each, under the conditions of every way to it:
-/// the run that reached `first` (`from`), then each run on the way as `hop` reads its line.
 pub(crate) fn chain<'a>(first: &str, from: Condition, here: &'a BTreeMap<String, Blending>, elsewhere: &'a BTreeMap<String, Blending>, hop: impl Fn(&Run) -> Condition) -> Vec<(&'a Blending, Condition)> {
     ways(first, from, here, elsewhere, hop).into_iter().filter_map(|(name, when)| Some((here.get(name).or_else(|| elsewhere.get(name))?, when))).collect()
 }
 
-/// The names [`chain`] reaches, those no ini read here declares among them.
 pub(crate) fn ways<'a>(first: &'a str, from: Condition, here: &'a BTreeMap<String, Blending>, elsewhere: &'a BTreeMap<String, Blending>, hop: impl Fn(&Run) -> Condition) -> Vec<(&'a str, Condition)> {
     walk(first, from, |name| here.get(name).or_else(|| elsewhere.get(name)).map(|list| list.runs.iter().map(|run| (run.to.as_str(), hop(run))).collect()).unwrap_or_default())
 }
 
-/// Each section reached from `first` by `next`'s runs, in the order first reached, under the disjunction of the
-/// conjunctions along every way to it; no deeper than the loader runs.
 pub(crate) fn walk<'a>(first: &'a str, from: Condition, next: impl Fn(&'a str) -> Vec<(&'a str, Condition)>) -> Vec<(&'a str, Condition)> {
     let mut out: Vec<(&str, Condition)> = Vec::new();
     let mut ways = vec![(first, from, 1)];
@@ -361,22 +323,6 @@ pub(crate) fn walk<'a>(first: &'a str, from: Condition, next: impl Fn(&'a str) -
     out
 }
 
-/// The mesh's parts: which override sections they are, and which part each one is.
-///
-/// **A part is an override that draws a piece of the game's mesh**, or one that claims a piece and says which part
-/// of the mod's own numbering it is. What it is called decides nothing: `[TextureOverrideComponent3]` is the
-/// community tooling's habit, and a mod that writes `[TextureOverrideBody]` with a `hash`, a `match_first_index`
-/// and a draw replaces the same geometry the same way -- which it could not say before.
-///
-/// A part the mod numbered keeps that number, because the mod's own other inis address it by that and nothing
-/// else: a `Textures.ini` that dresses part 3 states nothing about it but the name. Step 6 places a sheet by the
-/// register a draw binds it at, and then the number here is the range's alone. The rest are numbered by the range
-/// they claim, which is the order the game issues them in: over a real library that agrees with the tooling's
-/// numbering for 1,065 of the 1,082 inis that number their sections at all.
-///
-/// A section that claims a range and draws nothing is *not* made a part unless the mod numbered it, or skips the game's
-/// draw and merges its bones into a skeleton of its own: it is the mod dressing what the game draws there, and a part
-/// that replaces geometry with nothing removes it. What it draws is what every list it reaches draws, in this ini or another of the mod.
 pub(super) fn parts(claimed: &[Claimed], blending: &BTreeMap<String, Blending>, (elsewhere, followed): (&lists::Elsewhere, &[(&str, &str)]), merges: &dyn Fn(&str) -> bool) -> BTreeMap<String, u32> {
     let mut found: Vec<(u32, usize, &str, Option<u32>)> = Vec::new();
     for (at, one) in claimed.iter().enumerate() {

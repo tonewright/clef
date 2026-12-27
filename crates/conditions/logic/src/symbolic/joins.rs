@@ -53,7 +53,6 @@ impl Made {
         made.get_or_init(work).clone()
     }
 
-    /// The number the values `domains` lists go by, from 1.
     pub(super) fn holding(&self, domains: &[Option<Box<[f64]>>]) -> usize {
         let bits: Held = domains.iter().map(|values| Some(values.as_deref()?.iter().map(|n| n.to_bits()).collect())).collect();
         let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
@@ -68,8 +67,6 @@ impl Made {
         self.over.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
-    /// Files what a run came to with what no run still reads, so one begun after looks in few. Past `LAYERS` still read it is
-    /// let go, and worked out again by whoever asks.
     pub(super) fn over(&self, run: Answers) {
         let mut over = self.over.lock().unwrap_or_else(PoisonError::into_inner);
         let (mut all, mut read) = (run, Vec::new());

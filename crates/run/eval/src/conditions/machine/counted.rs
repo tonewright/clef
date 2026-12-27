@@ -13,7 +13,6 @@ use super::Machine;
 const WHOLE: f64 = (1u32 << 23) as f64;
 
 impl Machine<'_> {
-    /// How many frames it goes round in and the counters it leaves moving, where the frames of `history` do no more.
     pub(super) fn counts(&mut self, history: &[Vec<Option<Sym>>]) -> Option<(usize, Vec<usize>)> {
         (1..=(history.len() - 1) / 2).find_map(|back| {
             let of = |frames: usize| &history[history.len() - 1 - frames * back][..];
@@ -29,8 +28,6 @@ impl Machine<'_> {
         moved.map(|cell| self.passed(cell, frames.map(|values| &values[cell]), 0).then_some(cell)).collect()
     }
 
-    /// Whether `cell`, as it stood in three frames as far apart, is a counter that was past every test of it `from` the
-    /// frame there.
     pub(super) fn passed(&mut self, cell: usize, [first, then, now]: [&Option<Sym>; 3], from: usize) -> bool {
         let (Some(first), Some(then), Some(now)) = (whole(first), whole(then), whole(now)) else { return false };
         if then == first || now - then != then - first {

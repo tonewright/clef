@@ -10,7 +10,6 @@ use xxmi_syntax::{namespace, Document, SectionKind};
 
 use crate::Ini;
 
-/// One ini of a mod, by what another of them may need of it.
 #[derive(Debug, Default)]
 pub(crate) struct Told {
     pub(crate) namespace: Option<String>,

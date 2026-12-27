@@ -47,7 +47,7 @@ pub fn game_slot(value: f64) -> Option<usize> {
     is_game(value).then(|| slot_of(value).checked_sub(1)).flatten()
 }
 
-/// `value`, a slot's of the game's, as a copy of it saved into `cell` holds it.
+// `value`, a slot's of the game's, as a copy of it saved into `cell` holds it.
 // A save keeps the cell it is saved into below the slot's own bits, so a slot saved into one cell by many overrides
 // stays one value; both fit an f64's mantissa exactly.
 pub fn saved(value: f64, cell: usize) -> f64 {

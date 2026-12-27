@@ -154,7 +154,6 @@ fn read_by(program: &Lowered, at: expr::Expr) -> Vec<usize> {
     slots
 }
 
-/// Whether `body` binds `this`, in it or in a list it runs, under a test of a variable `of` holds.
 pub(crate) fn swaps_under(program: &Lowered, body: &[Stmt], of: &dyn Fn(usize) -> bool, (under, depth): (bool, usize)) -> bool {
     body.iter().any(|stmt| match stmt {
         Stmt::If(arms) => {

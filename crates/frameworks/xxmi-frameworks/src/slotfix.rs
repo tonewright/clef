@@ -5,8 +5,6 @@ use xxmi_framework_table::{Does, Library, List};
 
 use crate::roles::{DIFFUSE, GLOW, GLOWGRADIENT, LIGHTMAP, MATERIALMAP, NORMALMAP, WENGINEFX};
 
-/// ZZMI's SlotFix: a mod names the sheets it replaces by the role they play, and `SetTextures` puts them where the
-/// game's shader reads each, found by the textures' own shape.
 pub(crate) const LIBRARY: Library = Library {
     namespace: "zzmi",
     slot: None,

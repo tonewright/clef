@@ -164,22 +164,10 @@ pub struct BufferSet {
     pub index: Option<Buffer>,
     /// `vb0`, `vb1` and so on: each slot a draw binds a file to.
     pub vertex: BTreeMap<u32, Buffer>,
-    /// The full bone ids, for a skeleton with more than 255 bones.
-    ///
-    /// The blend stream stores an id in one byte, so bone 261 is written as 5. A mod
-    /// whose merged skeleton overflows that ships this alongside — sixteen bits
-    /// per influence — and the game reconstructs the real buffer at draw time.
-    /// 278 of 924 meshes in a real library have one, and reading their blend
-    /// buffer without it puts every high-numbered bone on the wrong joint.
+    /// The full bone ids of a skeleton of more than 255 bones, sixteen bits an influence: the blend stream holds each in
+    /// one byte.
     pub blend_remap: Option<Buffer>,
-    /// Which bone each slot of a remapped component's skeleton is drawn from.
-    ///
-    /// A component whose bones do not fit one byte is drawn against a
-    /// *rebuilt* skeleton rather than the merged one, and this table is how it
-    /// is rebuilt: one map per remapped component, each entry naming the merged
-    /// skeleton's bone that slot takes. Which makes it the second place a
-    /// vertex group is numbered, and the reason a renumbering has to reach it —
-    /// see [`BufferSet::blend_remap`].
+    /// The merged skeleton's bone each slot of a remapped component's own skeleton is drawn from, one map a component.
     pub blend_forward: Option<Buffer>,
     /// The other way through the same table: which slot of a rebuilt palette a merged bone sits in, which is what
     /// the pass rewriting a blend buffer looks each influence up in.
@@ -189,11 +177,7 @@ pub struct BufferSet {
     pub blend_remaps: BTreeMap<String, Buffer>,
     /// Each blend file a remap pass rewrites, keyed as [`Self::blend_remaps`], with the table of slots it reads it through.
     pub blend_reverses: BTreeMap<String, Option<Buffer>>,
-    /// The three the morphs live in, declared by 685 of 927 inis.
-    ///
-    /// Read together or not at all: the offsets say where a key's entries
-    /// begin, the ids say which vertex each moves, and the third says how far.
-    /// Any one alone describes nothing.
+    /// Where each shape key's entries begin; read with the two after it, the vertex each moves and how far, or not at all.
     pub shape_offset: Option<Buffer>,
     pub shape_vertex_id: Option<Buffer>,
     pub shape_vertex_offset: Option<Buffer>,
@@ -266,13 +250,7 @@ pub struct Constant {
     /// Without the `$`.
     pub name: String,
     pub value: i32,
-    /// `global persist` rather than plain `global`.
-    ///
-    /// The distinction is the whole filter: only persistent variables survive a
-    /// game restart, which is what makes them user-facing. Every draw in a real
-    /// library also references non-persistent bookkeeping — `merge_status_id_0`
-    /// appears in 205 inis — and offering those as variants would invent
-    /// toggles nobody can press.
+    /// Whether it is a `global persist`, which survives a restart of the game: what a person sets, not bookkeeping.
     pub persistent: bool,
 }
 

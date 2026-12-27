@@ -70,13 +70,10 @@ pub struct Settled {
     /// framework's, and that decides nothing anybody sees.
     pub guessed: bool,
     values: Vec<Option<Value>>,
-    /// Where it never came to rest: what stays at rest whatever the variables still moving come to.
     rests: Option<Rests>,
     felt: Vec<Option<Value>>,
     felt_back: Vec<Option<Value>>,
-    /// One bit per entry section and statement: ran on every way through the last frame.
     sure: Vec<u64>,
-    /// And ran on some way through it.
     seen: Vec<u64>,
     drawn: BTreeMap<usize, Vec<Vec<(u32, Bound)>>>,
     crossed: Vec<(usize, usize, usize, bool)>,

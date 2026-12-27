@@ -45,7 +45,6 @@ struct Run {
     menus: Mutex<Vec<(Vec<Clicks>, Menu)>>,
 }
 
-/// A load set's programs as [`Worked`] knows them, and what each asks of the game in it.
 pub(super) struct Known(Vec<(usize, OnceLock<Arc<Asked>>)>);
 
 impl std::fmt::Debug for Worked {
@@ -111,7 +110,6 @@ impl Worked {
     }
 }
 
-/// A program and those it reaches, all its run can read.
 struct Near<'a> {
     at: Vec<usize>,
     home: usize,

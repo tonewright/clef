@@ -41,10 +41,6 @@ impl Target {
 /// whole run, and a source alpha is per texel and lives in the sheet. Collapsed
 /// into a single opacity they both read as 1.0, so "solid" and "the texture
 /// decides" became the same answer.
-///
-/// Measured over a real library, on the 257 draws a component's `run` actually
-/// reaches: 237 constant, 3 source alpha, 17 [`Self::Other`] — all seventeen in
-/// one mod's variants.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum Fade {
     /// `ADD BLEND_FACTOR INV_BLEND_FACTOR`, at the mean of `blend_factor[0..2]`.
@@ -57,9 +53,7 @@ pub enum Fade {
     SheerByRed(f32),
     /// `ADD SRC_ALPHA INV_SRC_ALPHA` — the sheet's alpha decides, per texel.
     SourceAlpha,
-    /// A blend this does not name, kept so a caller can count it rather than
-    /// guess. `INV_DEST_ALPHA DEST_ALPHA` and `INV_DEST_COLOR DEST_COLOR` are
-    /// what a real library holds, both without any constant.
+    /// A blend this does not name, so that a caller can tell it from none.
     Other,
 }
 

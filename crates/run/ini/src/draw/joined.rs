@@ -75,7 +75,8 @@ fn apart(call: &DrawCall) -> bool {
 fn over(earlier: &[Walked], call: &DrawCall) -> Option<Over> {
     call.shaded.as_ref().filter(|s| s.ships())?;
     let drawing = |c: &&DrawCall| c.layer.is_none() && c.shaded != call.shaded && (c.component, &c.source.vertex, &c.skeleton, &c.palettes) == (call.component, &call.source.vertex, &call.skeleton, &call.palettes);
-    let inside = |c: &DrawCall| c.source.index != call.source.index || (c.first_index <= call.first_index && call.first_index + call.count <= c.first_index + c.count);
+    let end = |c: &DrawCall| u64::from(c.first_index) + u64::from(c.count);
+    let inside = |c: &DrawCall| c.source.index != call.source.index || (c.first_index <= call.first_index && end(call) <= end(c));
     let covers = |c: &DrawCall| call.condition.and(&c.condition.not()).is_never();
     if let Some(under) = earlier.iter().rfind(|one| drawing(&&one.call) && inside(&one.call) && covers(&one.call)) {
         return Some(Over::Run(under.call.first_index, under.call.count, Some(under.line)));
@@ -86,16 +87,16 @@ fn over(earlier: &[Walked], call: &DrawCall) -> Option<Over> {
         return Some(Over::Part);
     }
     let held = |covered: &dyn Fn(&DrawCall) -> bool| {
-        let mut ranges: Vec<(u32, u32)> = walked::calls(earlier).filter(drawing).filter(|c| !own(c) && covered(c)).map(|c| (c.first_index, c.first_index + c.count)).collect();
+        let mut ranges: Vec<(u64, u64)> = walked::calls(earlier).filter(drawing).filter(|c| !own(c) && covered(c)).map(|c| (u64::from(c.first_index), end(c))).collect();
         ranges.sort_unstable();
-        let mut reached = call.first_index;
+        let mut reached = u64::from(call.first_index);
         for (from, to) in ranges {
             if from > reached {
                 break;
             }
             reached = reached.max(to);
         }
-        reached >= call.first_index + call.count
+        reached >= end(call)
     };
     (held(&covers) || overlays && held(&|_| true)).then_some(Over::Part)
 }

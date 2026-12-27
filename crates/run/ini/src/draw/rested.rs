@@ -83,7 +83,7 @@ pub(super) fn chosen(loaded: Loaded, programs: &[Program], keyed: bool, (variabl
 
 fn dress(Loaded { framework, sources, documents, paths, .. }: Loaded, programs: &[Program], (found, mut draws): Run) -> Run {
     if let [_, _, ..] = sources {
-        let dressings: Vec<_> = sources.iter().zip(documents).zip(programs).zip(&found).map(|(((source, document), program), conditions)| preceding::of(source, document, conditions, &Scene::drawing(framework, program))).collect();
+        let dressings: Vec<_> = sources.iter().zip(documents).zip(programs).zip(&found).zip(paths).map(|((((source, document), program), conditions), path)| preceding::of(source, document, conditions, (path, &Scene::drawing(framework, program)))).collect();
         draws.iter_mut().enumerate().for_each(|(at, one)| preceding::dress(one, at, paths, &dressings));
     }
     (found, draws)

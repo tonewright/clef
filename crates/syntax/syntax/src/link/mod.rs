@@ -6,6 +6,7 @@ mod files;
 pub mod fixture;
 mod include;
 mod loader;
+mod nest;
 mod paths;
 mod reach;
 mod registry;

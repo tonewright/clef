@@ -3,7 +3,7 @@
 
 //! Where a file's `drawindexed` lines are: what a draw's ordinal indexes.
 
-use crate::{bytes, Document, Line, Origin};
+use crate::{bytes, statement::phased, Document, Line, Origin};
 
 /// The line number of every `drawindexed` line of `source`, in order: what `DrawCall::ordinal` indexes. Empty for a
 /// UTF-16 file, whose draws have no ordinal.
@@ -17,9 +17,9 @@ pub fn draw_lines(source: &str, document: &Document) -> Vec<usize> {
         return Vec::new();
     }
     let draws = |line: &Line| {
-        matches!(line.text.of(source.as_bytes()).first(), Some(b'd' | b'D'))
+        matches!(line.text.of(source.as_bytes()).first(), Some(b'd' | b'D' | b'p' | b'P'))
             && bytes::entry(source.as_bytes(), line.text)
-                .is_some_and(|(key, _)| key.of(source.as_bytes()).eq_ignore_ascii_case(b"drawindexed"))
+                .is_some_and(|(key, _)| phased(key.of(source.as_bytes())).1.eq_ignore_ascii_case(b"drawindexed"))
     };
     document.lines().iter().enumerate().filter(|(_, line)| draws(line)).map(|(no, _)| no).collect()
 }

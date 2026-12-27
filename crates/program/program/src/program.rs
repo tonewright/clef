@@ -209,6 +209,7 @@ pub struct Section {
     pub(crate) range: Option<xxmi_facts::Range>,
     /// An override's match, its `hash` and `match_*` settings, or a `[ShaderRegex*]`'s model and pattern.
     pub matched: Option<String>,
+    pub(crate) spelled: String,
     pub(crate) described: Vec<(u32, u32)>,
     pub(crate) cleared: Vec<crate::Cleared>,
 }
@@ -234,8 +235,12 @@ impl Section {
         self.matched.as_deref()?.split(';').find_map(|key| key.strip_prefix("hash="))
     }
 
-    /// Its `match_priority`, 0 where it states none: the loader runs the sections on one texture by it, then by name.
-    pub fn priority(&self) -> i64 {
+    // The loader compares the names of one priority as they are spelled, case and all (LOADER §10).
+    pub(crate) fn order(&self) -> (i64, &str) {
+        (self.priority(), &self.spelled)
+    }
+
+    fn priority(&self) -> i64 {
         self.matched.as_deref().and_then(|matched| matched.split(';').find_map(|key| key.strip_prefix("match_priority="))).and_then(|p| p.trim().parse().ok()).unwrap_or(0)
     }
 

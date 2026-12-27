@@ -18,12 +18,11 @@ pub(super) fn drawing(section: Section, (entry, name): (Option<usize>, &str), fo
     }
 }
 
-pub(super) fn drawn(line: &str, component: u32, label: &mut Option<String>, (conditions, entry, at): (&Conditions, Option<usize>, usize)) -> Vec<DrawCall> {
-    let (head, rest) = line.split_once(char::is_whitespace).map_or((line, ""), |(head, rest)| (head, rest.trim()));
-    if !head.eq_ignore_ascii_case("drawindexed") {
+pub(super) fn drawn((key, value): (&str, &str), component: u32, label: &mut Option<String>, (conditions, entry, at): (&Conditions, Option<usize>, usize)) -> Vec<DrawCall> {
+    let value = value.trim();
+    if !key.eq_ignore_ascii_case("drawindexed") {
         return Vec::new();
     }
-    let value = rest.trim_start_matches('=').trim();
     if value.eq_ignore_ascii_case("auto") {
         return vec![DrawCall { condition: conditions.within(entry, at), whole: true, ..DrawCall::drawn(component, 0, 0, label.take()) }];
     }

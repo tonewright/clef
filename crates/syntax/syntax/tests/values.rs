@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_syntax::value::{copied, copy_source, dispatch, hash, texture_hash, Copied, Hands};
+use xxmi_syntax::value::{copied, copy_source, dispatch, draw_match, hash, texture_hash, Copied, Hands};
 
 #[test]
 fn a_hash_is_read_only_where_its_whole_value_is_one() {
@@ -41,4 +41,11 @@ fn a_dispatch_is_three_whole_counts_and_nothing_else() {
     assert_eq!(dispatch("16, 1"), None);
     assert_eq!(dispatch("16, 1, 1, 1"), None);
     assert_eq!(dispatch("$groups, 1, 1"), None);
+}
+
+#[test]
+fn a_draw_match_is_the_number_it_opens_with_whatever_follows_and_none_where_it_compares_or_names_a_field() {
+    assert_eq!(["7", "= 7", "7 ; the body", "+7", "body", ""].map(draw_match), [Some(7), Some(7), Some(7), Some(7), Some(0), Some(0)]);
+    assert_eq!(["99999999999", "-1"].map(draw_match), [Some(u32::MAX); 2]);
+    assert_eq!(["> 7", "!7", "width", "width * 2"].map(draw_match), [None; 4]);
 }

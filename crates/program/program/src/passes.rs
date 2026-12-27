@@ -238,6 +238,19 @@ pub(crate) fn read(program: &mut Lowered) {
     (index.passes, index.handed) = (passes, handed);
 }
 
+// The loader looks a setting up by its key and finds the first (LOADER §4, §9).
+pub(crate) fn shading<'a>(list: &List, text: &dyn Fn(Span) -> &'a str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for line in &list.lines {
+        let Statement::Setting { key, value } = line.statement else { continue };
+        let key = text(key).trim().to_ascii_lowercase();
+        if !out.iter().any(|(had, _)| *had == key) {
+            out.push((key, text(value).trim().to_string()));
+        }
+    }
+    out
+}
+
 pub(crate) fn shaped_and_cleared<'s>(list: &List, text: &dyn Fn(Span) -> &'s str, namer: &mut Namer) -> (Vec<(u32, u32)>, Vec<Cleared>) {
     let mut binding = |span: Span| {
         let written = text(span).trim();

@@ -45,6 +45,21 @@ pub fn dispatch(value: &str) -> Option<[u32; 3]> {
     groups.next().is_none().then_some(all)
 }
 
+/// The number a draw-call match (`match_first_index`, `match_index_count` and the rest) holds a draw's to, read as `%u`:
+/// what follows the digits leaves the number standing, and a value with none is 0 (LOADER §9). `None` for one that
+/// compares by another operator or names a field, which no one number says.
+pub fn draw_match(value: &str) -> Option<u32> {
+    let value = value.strip_prefix('=').unwrap_or(value);
+    let field = |name: &str| value.trim_start_matches(' ').strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with(' '));
+    if value.starts_with(['!', '<', '>']) || ["width", "height", "depth", "array", "res_width", "res_height"].into_iter().any(field) {
+        return None;
+    }
+    let value = value.trim_start_matches(|c: char| c.is_ascii_whitespace());
+    let (minus, digits) = value.strip_prefix('-').map_or((false, value.strip_prefix('+').unwrap_or(value)), |digits| (true, digits));
+    let held = digits.bytes().take_while(u8::is_ascii_digit).fold(0u32, |all, digit| all.saturating_mul(10).saturating_add(u32::from(digit - b'0')));
+    Some(if minus { held.wrapping_neg() } else { held })
+}
+
 /// The hash a `[TextureOverride*]` section matches by: [`hash`]'s low 32 bits, as the loader keeps it (LOADER §9),
 /// so `c62d648` is `0c62d648`.
 pub fn texture_hash(value: &str) -> Option<u32> {

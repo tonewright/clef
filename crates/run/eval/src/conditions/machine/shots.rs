@@ -345,7 +345,7 @@ impl Machine<'_> {
         if matches!(taken, Taken::Draw) && !path.when(&self.memo).is_never() {
             self.rendering(id);
         }
-        if (ranged.is_some() || matches!(taken, Taken::Draw) && !self.watching.shading.is_empty()) && self.home() {
+        if (ranged.is_some() || matches!(taken, Taken::Draw) && !self.watching.shading.is_empty()) && self.home() && !path.when(&self.memo).is_never() {
             let index = &self.program.index;
             let (called, top) = (index.record(self.row, id), index.record(self.row, self.top));
             self.keep_shot((called, HOME, super::super::ways::CALLED), path, Holding::default());

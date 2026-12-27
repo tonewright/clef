@@ -10,7 +10,7 @@ use xxmi_program::Program;
 use xxmi_logic::Condition;
 use xxmi_kinds::{inputs, kinds};
 
-use super::random_tests::{text, written, wrong, Section};
+use super::random::{text, written, wrong, Section};
 use super::{World, WORLDS};
 use crate::{settle_together, Settled};
 

@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use xxmi_eval::Conditions;
 use xxmi_program::across;
+use xxmi_syntax::value::draw_match;
 
 use xxmi_texture::roles::{components_of, Roles};
 use super::{copy_source, texture, ComponentInfo, Condition, TextureBinding};
@@ -31,6 +32,7 @@ pub(super) struct Settings<'s> {
     first: Option<&'s str>,
     count: Option<&'s str>,
     priority: Option<&'s str>,
+    vertices: bool,
 }
 
 impl<'s> Settings<'s> {
@@ -38,7 +40,7 @@ impl<'s> Settings<'s> {
     pub fn of(document: &xxmi_syntax::Document<'s>, header: usize) -> Self {
         let Some(at) = document.section_at(header as u32) else { return Self::default() };
         let get = |key: &str| document.value(at, key);
-        Self { hash: get("hash"), first: get("match_first_index"), count: get("match_index_count"), priority: get("match_priority") }
+        Self { hash: get("hash"), first: get("match_first_index"), count: get("match_index_count"), priority: get("match_priority"), vertices: ["match_first_vertex", "match_vertex_count", "match_first_instance", "match_instance_count"].into_iter().any(|key| get(key).is_some()) }
     }
 
     /// Its `hash`, as the host's files spell one.
@@ -48,12 +50,12 @@ impl<'s> Settings<'s> {
 
     /// Its `match_first_index`.
     pub fn first(&self) -> Option<u32> {
-        self.first?.parse().ok()
+        self.first.and_then(draw_match)
     }
 
     /// Its `match_index_count`.
     pub fn count(&self) -> Option<u32> {
-        self.count?.parse().ok()
+        self.count.and_then(draw_match)
     }
 
     pub(super) fn counted(&self) -> bool {
@@ -64,6 +66,10 @@ impl<'s> Settings<'s> {
         self.first.is_some() || self.count.is_some()
     }
 
+    pub(super) fn by_vertices(&self) -> bool {
+        self.vertices
+    }
+
     pub(super) fn priority(&self) -> i32 {
         self.priority.and_then(|value| value.parse().ok()).unwrap_or(0)
     }
@@ -72,11 +78,11 @@ impl<'s> Settings<'s> {
         if self.hash.is_some() {
             info.hash = self.hash();
         }
-        if let Some(first) = self.first {
-            info.match_first_index = first.parse().unwrap_or(0);
+        if self.first.is_some() {
+            info.match_first_index = self.first().unwrap_or(0);
         }
-        if let Some(count) = self.count {
-            info.match_index_count = count.parse().unwrap_or(0);
+        if self.count.is_some() {
+            info.match_index_count = self.count().unwrap_or(0);
         }
         if self.priority.is_some() {
             info.priority = self.priority();

@@ -26,7 +26,8 @@ pub(super) struct Removing {
 
 impl Removing {
     pub(super) fn of(section: &str, settings: &Settings, entry: Option<usize>) -> Removing {
-        let range = settings.ranged().then(|| match settings.counted() {
+        let range = (settings.ranged() || settings.by_vertices()).then(|| match settings.counted() {
+            _ if settings.by_vertices() => None,
             true => settings.first().zip(settings.count()).filter(|(_, count)| *count != 0),
             false => settings.first().map(|first| (first, 0)),
         });

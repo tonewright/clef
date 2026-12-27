@@ -154,7 +154,7 @@ impl<'a> Reader<'a> {
     }
 }
 
-fn phased(key: &[u8]) -> (Phase, &[u8]) {
+pub(crate) fn phased(key: &[u8]) -> (Phase, &[u8]) {
     if starts(key, "post ") {
         (Phase::Post, &key[5..])
     } else if starts(key, "pre ") {

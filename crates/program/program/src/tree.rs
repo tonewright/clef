@@ -148,6 +148,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
             declared: Vec::new(),
             level: 0,
         };
+        let spelled = if kind == SectionKind::TextureOverride { SectionKind::split(text(document.sections()[at as usize].name)).1.to_string() } else { String::new() };
         let matched = match kind {
             SectionKind::ShaderRegex => crate::matched::pattern(document, &name).map(|pattern| format!("{};pattern={pattern}", crate::matched::matched(source, document, at, &list))),
             kind => kind.is_override().then(|| crate::matched::matched(source, document, at, &list)),
@@ -163,7 +164,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
         let computes = kind == SectionKind::CustomShader && Stmt::any(&body, &|s| matches!(s, Stmt::Dispatch { .. }));
         let locals = locals.iter().map(|l| namer.local(l)).collect();
         let shading = match kind == SectionKind::CustomShader && !computes {
-            true => list.lines.iter().filter_map(|line| if let Statement::Setting { key, value } = line.statement { Some((text(key).trim().to_ascii_lowercase(), text(value).trim().to_string())) } else { None }).collect(),
+            true => crate::passes::shading(&list, &text),
             false => Vec::new(),
         };
         let (described, cleared) = match kind == SectionKind::CustomShader {
@@ -171,7 +172,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
             false => (Vec::new(), Vec::new()),
         };
         index.sections.insert(name.clone(), program.sections.len());
-        program.sections.push(Section { name, kind, body, shows, geometry, shaped, computes, shading, locals, range: namer.range, matched, described, cleared });
+        program.sections.push(Section { name, kind, body, shows, geometry, shaped, computes, shading, locals, range: namer.range, matched, spelled, described, cleared });
     }
     for at in keys {
         let name = text(document.sections()[at as usize].name).to_ascii_lowercase();

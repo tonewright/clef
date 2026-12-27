@@ -77,7 +77,7 @@ impl Passed {
         let at = document.section_named(pass.as_bytes());
         let value = |key: &str| at.and_then(|at| document.value(at, key));
         let spelled = at.map_or_else(|| pass.to_string(), |at| String::from_utf8_lossy(document.text(document.sections()[at as usize].name)).into_owned());
-        Passed { pass: spelled, shader: value("cs").map(|cs| cs.trim().to_string()), dispatch: value("dispatch").and_then(xxmi_syntax::value::dispatch) }
+        Passed { pass: spelled, shader: value("cs").map(|cs| cs.trim().to_string()), dispatch: ["dispatch", "pre dispatch", "post dispatch"].into_iter().find_map(value).and_then(xxmi_syntax::value::dispatch) }
     }
 }
 

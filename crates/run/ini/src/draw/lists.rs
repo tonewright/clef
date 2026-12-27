@@ -156,7 +156,7 @@ impl<'w> Elsewhere<'w> {
     }
 
     pub(super) fn run_target(&self, namespace: Option<&str>, own: &BTreeSet<String>, value: &str) -> String {
-        let target = value.trim().to_ascii_lowercase();
+        let target = xxmi_syntax::link::run_target(value, namespace);
         match namespace.filter(|_| !own.contains(&target)) {
             Some(space) => self.named(space, target),
             None => target,
@@ -227,7 +227,7 @@ pub(super) fn elsewhere<'w>(loaded: Loaded<'w>, programs: &[xxmi_program::Progra
         }
         for line in document.lines() {
             let xxmi_syntax::Kind::Entry { key, value } = line.kind else { continue };
-            let (key, value) = (source[key.from as usize..key.to as usize].trim(), source[value.from as usize..value.to as usize].trim());
+            let (key, value) = (xxmi_syntax::statement::unphased(&source[key.from as usize..key.to as usize]).trim(), source[value.from as usize..value.to as usize].trim());
             if let (SectionKind::Resource, Some(copied)) = (SectionKind::of(key.as_bytes()), xxmi_syntax::value::copied(value)) {
                 let [from, to] = [copied.source, key].map(|name| xxmi_program::across(file.namespace.as_deref(), &name.to_ascii_lowercase()));
                 match copied.hands {
@@ -272,7 +272,7 @@ pub(super) fn elsewhere<'w>(loaded: Loaded<'w>, programs: &[xxmi_program::Progra
                     arms = Arms::default();
                     continue;
                 }
-                xxmi_syntax::Kind::Entry { key, value } => (&source[key.from as usize..key.to as usize], &source[value.from as usize..value.to as usize]),
+                xxmi_syntax::Kind::Entry { key, value } => (xxmi_syntax::statement::unphased(&source[key.from as usize..key.to as usize]), &source[value.from as usize..value.to as usize]),
                 _ => continue,
             };
             if matches!(SectionKind::split(&section), (kind, list) if kind.run() == Some(Referent::CommandList) && !list.contains('\\')) {

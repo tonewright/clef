@@ -142,10 +142,10 @@ pub(crate) fn blending_sections(
     let mut here: Option<usize> = None;
     // The opacity a `BLEND_FACTOR` section carries, gathered per section
     // because the three colour channels are written as separate lines.
-    let mut factors: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    let mut factors: BTreeMap<String, BTreeMap<String, Option<f32>>> = BTreeMap::new();
     let mut moved: BTreeMap<String, Vec<Moved>> = BTreeMap::new();
     let mut ran: BTreeMap<String, Vec<Run>> = BTreeMap::new();
-    let mut blends: BTreeMap<String, BTreeMap<Target, Factors>> = BTreeMap::new();
+    let mut blends: BTreeMap<String, BTreeMap<Target, Option<Factors>>> = BTreeMap::new();
     // The `; Draw Component 4 Zlg` comment above a moved draw is the only name
     // it has, and it is the same convention the component sections use.
     let mut label: Option<String> = None;
@@ -196,7 +196,7 @@ pub(crate) fn blending_sections(
                 label = None;
                 continue;
             }
-            xxmi_syntax::Kind::Entry { key, value } => (&source[key.from as usize..key.to as usize], &source[value.from as usize..value.to as usize]),
+            xxmi_syntax::Kind::Entry { key, value } => (xxmi_syntax::statement::unphased(&source[key.from as usize..key.to as usize]), &source[value.from as usize..value.to as usize]),
             _ => continue,
         };
         let Some(name) = section.as_ref() else {
@@ -258,24 +258,20 @@ pub(crate) fn blending_sections(
         // `blend_factor[0] = 0.5` — the opacity, one channel per line, which is
         // how the community's tooling writes it. Only the colour channels are
         // read: the fourth is alpha and the technique pins it to 1.
-        if let Some(rest) = key.strip_prefix("blend_factor") {
+        if let Some(rest) = strip_prefix_ci(key, "blend_factor") {
             let channel = rest.trim().trim_start_matches('[').trim_end_matches(']');
             if matches!(channel, "0" | "1" | "2") {
-                if let Ok(f) = value.trim().parse::<f32>() {
-                    factors.entry(name.clone()).or_default().push(f);
-                }
+                factors.entry(name.clone()).or_default().entry(channel.to_string()).or_insert_with(|| value.trim().parse::<f32>().ok());
             }
             continue;
         }
 
         if let Some(target) = Target::of(key, "blend") {
-            if let Some(factors) = Factors::read(value) {
-                blends.entry(name.clone()).or_default().insert(target, factors);
-            }
+            blends.entry(name.clone()).or_default().entry(target).or_insert_with(|| Factors::read(value));
         }
     }
     for (name, said) in blends {
-        let blending = Target::each(|target| said.get(&target)).into_iter().flatten().find(|factors| Blend::of(factors).is_some());
+        let blending = Target::each(|target| said.get(&target).and_then(Option::as_ref)).into_iter().flatten().find(|factors| Blend::of(factors).is_some());
         if let Some(fade) = blending.and_then(Fade::of) {
             out.insert(name, Blending { blends: true, fade, draws: Vec::new(), runs: Vec::new() });
         }
@@ -312,7 +308,10 @@ pub(crate) fn blending_sections(
             // writes this number into a file a person reads writes that. Four
             // places is past anything an author states and past anything an
             // eye can tell apart.
-            *opacity = stated(channels.iter().sum::<f32>() / channels.len() as f32);
+            let channels: Vec<f32> = channels.into_values().flatten().collect();
+            if !channels.is_empty() {
+                *opacity = stated(channels.iter().sum::<f32>() / channels.len() as f32);
+            }
         }
     }
     (out, claimed)

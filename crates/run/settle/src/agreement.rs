@@ -13,6 +13,8 @@ use xxmi_syntax::{Register, Stage};
 
 use super::{settle_drawn, Bound, Settled};
 
+pub mod random;
+
 fn ids(body: &[Stmt], draws: bool, out: &mut BTreeSet<usize>) {
     for stmt in body {
         match stmt {
@@ -63,7 +65,8 @@ fn free<'a>(program: &'a Program, inputs: &Inputs, host: &dyn Host) -> Vec<&'a s
     free.map(|(_, name)| name.as_str()).collect()
 }
 
-fn states(program: &Program, inputs: &Inputs, host: &dyn Host, at_most: usize) -> Vec<BTreeMap<String, f64>> {
+/// Up to `at_most` states of `program`'s variables, every one of them where they are that few.
+pub fn states(program: &Program, inputs: &Inputs, host: &dyn Host, at_most: usize) -> Vec<BTreeMap<String, f64>> {
     let named: Vec<f64> = (0..=program.checks.named().len()).map(|identity| identity as f64).collect();
     let checked: Vec<String> = match program.checks.is_empty() {
         true => Vec::new(),

@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use xxmi_syntax::{ascii::strip_prefix_ci, Kind, SectionKind};
+use xxmi_syntax::{ascii::strip_prefix_ci, statement::unphased, Kind, SectionKind};
 use xxmi_texture::roles::Home;
 
 use super::super::handed::Handed;
@@ -36,7 +36,7 @@ impl Walk<'_> {
                     self.leave();
                     self.enter(no, &source[name.from as usize..name.to as usize]);
                 }
-                Kind::Entry { key, value } => self.line(no, line, Some((&source[key.from as usize..key.to as usize], &source[value.from as usize..value.to as usize]))),
+                Kind::Entry { key, value } => self.line(no, line, Some((unphased(&source[key.from as usize..key.to as usize]), &source[value.from as usize..value.to as usize]))),
                 _ => self.line(no, line, None),
             }
         }
@@ -102,7 +102,8 @@ impl Walk<'_> {
         }
         self.role(no, assign);
         for (entry, component) in counted::drawing(self.at.section, (self.at.entry, &self.at.name), self.sections.followed, self.ini) {
-            for call in counted::drawn(line, component, &mut self.at.label, (conditions, entry, no)) {
+            let Some(drawn) = assign else { continue };
+            for call in counted::drawn(drawn, component, &mut self.at.label, (conditions, entry, no)) {
                 self.walked.push(Walked::new(call, no, Entered { entry, line: no, beside: None, filed: None }, self.lists.here.clone()));
             }
         }

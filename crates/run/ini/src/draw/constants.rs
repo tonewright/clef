@@ -12,7 +12,7 @@ pub(super) fn read(source: &str, document: &xxmi_syntax::Document) -> Vec<Consta
             Some(Constant {
                 name: source[name.from as usize + 1..name.to as usize].to_ascii_lowercase(),
                 value: match value {
-                    Some(value) => source[value.from as usize..value.to as usize].trim().parse().ok()?,
+                    Some(value) => source[value.from as usize..value.to as usize].trim().parse::<f64>().ok().filter(|value| value.fract() == 0.0 && i32::try_from(*value as i64).is_ok())? as i32,
                     None => 0,
                 },
                 persistent,

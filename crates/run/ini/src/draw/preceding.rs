@@ -20,10 +20,21 @@ struct Bind {
     condition: Condition,
 }
 
-pub(super) struct Dressing {
-    claim: (String, u32, u32),
-    priority: i32,
+type Claim = (String, u32, u32);
+
+// By priority and then by the name each is registered under, as it is spelled (LOADER §10).
+type Order = (i32, String);
+
+struct Dressing {
+    claim: Claim,
+    order: Order,
     binds: Vec<Bind>,
+}
+
+#[derive(Default)]
+pub(super) struct Dressings {
+    all: Vec<Dressing>,
+    own: BTreeMap<String, Order>,
 }
 
 struct Entry<'s> {
@@ -33,7 +44,7 @@ struct Entry<'s> {
 }
 
 struct Sections<'s> {
-    order: Vec<String>,
+    order: Vec<(String, &'s str)>,
     entries: BTreeMap<String, Vec<Entry<'s>>>,
     settings: BTreeMap<String, super::overrides::Settings<'s>>,
     files: BTreeMap<String, String>,
@@ -50,7 +61,8 @@ impl<'s> Sections<'s> {
             }
             match line.kind {
                 xxmi_syntax::Kind::Header { name } => {
-                    let name = source[name.from as usize..name.to as usize].to_ascii_lowercase();
+                    let spelled = &source[name.from as usize..name.to as usize];
+                    let name = spelled.to_ascii_lowercase();
                     let kind = SectionKind::of(name.as_bytes());
                     if kind == SectionKind::TextureOverride {
                         out.settings.insert(name.clone(), super::overrides::Settings::of(document, no));
@@ -58,7 +70,7 @@ impl<'s> Sections<'s> {
                     if let Some(file) = document.section_at(no as u32).filter(|_| kind == SectionKind::Resource).and_then(|at| xxmi_syntax::resource_at(document, at).file) {
                         out.files.insert(name.clone(), file);
                     }
-                    out.order.push(name.clone());
+                    out.order.push((name.clone(), spelled));
                     section = Some(name);
                 }
                 xxmi_syntax::Kind::Entry { key, value } => {
@@ -81,10 +93,10 @@ impl<'s> Sections<'s> {
         self.entries.values().flatten().any(draws) || self.files().values().any(|file| !texture::is_image(file))
     }
 
-    fn claims(&self) -> impl Iterator<Item = (&String, (String, u32, u32), i32)> + '_ {
-        self.order.iter().filter_map(|name| {
+    fn claims<'a>(&'a self, namespace: &'a str) -> impl Iterator<Item = (&'a String, Claim, Order)> + 'a {
+        self.order.iter().filter_map(move |(name, spelled)| {
             let settings = self.settings.get(name)?;
-            Some((name, (settings.hash()?, settings.first()?, settings.count()?), settings.priority()))
+            Some((name, (settings.hash()?, settings.first()?, settings.count()?), (settings.priority(), xxmi_syntax::link::spelled(spelled, namespace))))
         })
     }
 }
@@ -97,21 +109,24 @@ pub fn claims(source: &str) -> (bool, BTreeSet<(String, u32, u32)>) {
     }
     let document = xxmi_syntax::Document::parse(source.as_bytes(), xxmi_syntax::Origin::Included);
     let sections = Sections::read(source, &document);
-    (sections.mesh(), sections.claims().map(|(_, claim, _)| claim).collect())
+    (sections.mesh(), sections.claims("").map(|(_, claim, _)| claim).collect())
 }
 
-pub(super) fn of<'s>(source: &'s str, document: &xxmi_syntax::Document<'s>, conditions: &xxmi_eval::Conditions, host: &dyn xxmi_host::Host) -> Vec<Dressing> {
+pub(super) fn of<'s>(source: &'s str, document: &xxmi_syntax::Document<'s>, conditions: &xxmi_eval::Conditions, (path, host): (&str, &dyn xxmi_host::Host)) -> Dressings {
     if !has(source, "match_first_index") {
-        return Vec::new();
+        return Dressings::default();
     }
     let sections = Sections::read(source, document);
+    let registered = xxmi_syntax::namespace::of_file(document.declared_namespace(), path.as_bytes());
+    let registered = String::from_utf8_lossy(registered);
+    let own = sections.claims(&registered).map(|(name, _, order)| (name.clone(), order)).collect();
     if sections.mesh() {
-        return Vec::new();
+        return Dressings { own, all: Vec::new() };
     }
     let files = sections.files();
     let namespace = xxmi_syntax::namespace::of_document(document);
     let mut out = Vec::new();
-    for (name, claim, priority) in sections.claims() {
+    for (name, claim, order) in sections.claims(&registered) {
         let mut binds = Vec::new();
         let mut reached = vec![(name.clone(), 0)];
         let mut passes: Vec<String> = Vec::new();
@@ -144,10 +159,10 @@ pub(super) fn of<'s>(source: &'s str, document: &xxmi_syntax::Document<'s>, cond
             }
         }
         if !binds.is_empty() {
-            out.push(Dressing { claim, priority, binds });
+            out.push(Dressing { claim, order, binds });
         }
     }
-    out
+    Dressings { all: out, own }
 }
 
 pub(super) fn earlier(source: &str, document: &xxmi_syntax::Document<'_>, conditions: &xxmi_eval::Conditions) -> BTreeMap<usize, Vec<usize>> {
@@ -155,10 +170,10 @@ pub(super) fn earlier(source: &str, document: &xxmi_syntax::Document<'_>, condit
         return BTreeMap::new();
     }
     let sections = Sections::read(source, document);
-    let claims: Vec<(usize, (String, u32, u32), i32)> = sections.claims().filter_map(|(name, claim, priority)| Some((conditions.entry(name)?, claim, priority))).collect();
+    let claims: Vec<(usize, Claim, Order)> = sections.claims("").filter_map(|(name, claim, order)| Some((conditions.entry(name)?, claim, order))).collect();
     let mut out = BTreeMap::new();
-    for (entry, claim, priority) in &claims {
-        let mut before: Vec<(i32, usize)> = claims.iter().filter(|(_, other, below)| other == claim && below < priority).map(|&(at, _, below)| (below, at)).collect();
+    for (entry, claim, order) in &claims {
+        let mut before: Vec<(&Order, usize)> = claims.iter().filter(|(_, other, below)| other == claim && below < order).map(|(at, _, below)| (below, *at)).collect();
         before.sort_by_key(|&(below, _)| std::cmp::Reverse(below));
         if !before.is_empty() {
             out.insert(*entry, before.into_iter().map(|(_, at)| at).collect());
@@ -171,7 +186,7 @@ fn has(source: &str, key: &str) -> bool {
     source.as_bytes().windows(key.len()).any(|w| w.eq_ignore_ascii_case(key.as_bytes()))
 }
 
-pub(super) fn dress(draws: &mut Draws, at: usize, paths: &[&str], dressings: &[Vec<Dressing>]) {
+pub(super) fn dress(draws: &mut Draws, at: usize, paths: &[&str], dressings: &[Dressings]) {
     let here = folder(paths.get(at).copied().unwrap_or(""));
     let mut stated: Vec<Statement> = Vec::new();
     let mut bound: Vec<TextureBinding> = Vec::new();
@@ -179,10 +194,12 @@ pub(super) fn dress(draws: &mut Draws, at: usize, paths: &[&str], dressings: &[V
         let Some(info) = draws.components.iter().find(|c| c.id == call.component) else { continue };
         let Some(hash) = info.hash.as_deref() else { continue };
         let claim = (hash.to_string(), info.match_first_index, info.match_index_count);
-        let mut before: Vec<(i32, usize, usize, &Bind)> = Vec::new();
+        let own = draws.parts.iter().filter(|(_, part)| **part == call.component).filter_map(|(name, _)| dressings.get(at)?.own.get(name)).filter(|order| order.0 == info.priority).max();
+        let Some(own) = own else { continue };
+        let mut before: Vec<(&Order, usize, usize, &Bind)> = Vec::new();
         for (from, list) in dressings.iter().enumerate().filter(|(from, _)| *from != at) {
-            for dressing in list.iter().filter(|d| d.claim == claim && d.priority < info.priority) {
-                before.extend(dressing.binds.iter().enumerate().map(|(n, bind)| (dressing.priority, from, n, bind)));
+            for dressing in list.all.iter().filter(|d| d.claim == claim && d.order < *own) {
+                before.extend(dressing.binds.iter().enumerate().map(|(n, bind)| (&dressing.order, from, n, bind)));
             }
         }
         if before.is_empty() {
@@ -204,13 +221,13 @@ pub(super) fn dress(draws: &mut Draws, at: usize, paths: &[&str], dressings: &[V
                     continue;
                 }
                 let mut rest = way.condition.clone();
-                for (priority, from, _, bind) in before.iter().filter(|(_, _, _, bind)| bind.at == at_one) {
+                for (order, from, _, bind) in before.iter().filter(|(_, _, _, bind)| bind.at == at_one) {
                     let part = rest.and(&bind.condition);
                     if !part.is_never() {
                         let resource = format!("{}\\{}", paths.get(*from).copied().unwrap_or("").to_ascii_lowercase(), bind.resource);
                         let mut worn = Bound { condition: part.clone(), ..way.clone() };
                         let file = xxmi_syntax::link::moved(folder(paths.get(*from).copied().unwrap_or("")), here, &bind.file);
-                        binding::bind(&mut worn, at_one, (&resource, &file, *priority), call.component, (&mut stated, &mut bound));
+                        binding::bind(&mut worn, at_one, (&resource, &file, order.0), call.component, (&mut stated, &mut bound));
                         split.push(worn);
                     }
                     rest = rest.and(&bind.condition.not());

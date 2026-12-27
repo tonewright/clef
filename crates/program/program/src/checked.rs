@@ -108,10 +108,10 @@ pub(crate) fn checks(program: &Lowered) -> Checks {
         return Checks { elsewhere: crate::decided::decided(program, &[]).elsewhere, rebound: rebound(program), runnable, ..Checks::default() };
     }
     let (swaps, checked) = swapped(program);
-    let mut found: Vec<(i64, &str, u32, usize)> = Vec::new();
-    let mut gated: Vec<(i64, &str, u32, usize)> = Vec::new();
+    let mut found: Vec<((i64, &str), u32, usize)> = Vec::new();
+    let mut gated: Vec<((i64, &str), u32, usize)> = Vec::new();
     for (at, hash, section) in textures(program, &objects) {
-        let one = (section.priority(), section.name.as_str(), hash, at);
+        let one = (section.order(), hash, at);
         if swaps_under(program, &section.body, &|_| true, (false, 0)) {
             gated.push(one);
         }
@@ -126,14 +126,14 @@ pub(crate) fn checks(program: &Lowered) -> Checks {
     let tested = !swaps.is_empty() && program.index.atoms.iter().any(|atom| crate::same::same_of(atom).is_some());
     let mut drawn: Vec<u32> = objects.iter().filter_map(|object| u32::from_str_radix(object, 16).ok()).collect();
     drawn.sort_unstable();
-    let mut named: Vec<u32> = found.iter().map(|&(_, _, hash, _)| hash).chain(swaps.iter().map(|&(_, hash)| hash).filter(|hash| tested && drawn.binary_search(hash).is_err())).collect();
+    let mut named: Vec<u32> = found.iter().map(|&(_, hash, _)| hash).chain(swaps.iter().map(|&(_, hash)| hash).filter(|hash| tested && drawn.binary_search(hash).is_err())).collect();
     named.sort_unstable();
     named.dedup();
     let identity = |hash: u32| named.binary_search(&hash).map_or(0, |at| at as u32 + 1);
     let mut swapped: Vec<(u32, u32)> = swaps.iter().map(|&(binding, hash)| (binding, identity(hash))).filter(|&(_, identity)| identity != 0).collect();
     swapped.sort_unstable();
     swapped.dedup();
-    let sections: Vec<(u32, usize)> = found.iter().map(|&(_, _, hash, at)| (identity(hash), at)).collect();
+    let sections: Vec<(u32, usize)> = found.iter().map(|&(_, hash, at)| (identity(hash), at)).collect();
     let Decided { own, elsewhere, .. } = decided(program, &sections.iter().map(|&(_, at)| at).collect::<Vec<_>>());
     let decides = |slot: usize| own[slot] && !elsewhere[slot];
     let sections = sections.into_iter().filter(|&(_, at)| told.binary_search(&at).is_ok() || enters(&program.sections[at].body, program, &decides, 0));
@@ -149,7 +149,7 @@ pub(crate) fn checks(program: &Lowered) -> Checks {
     Checks { named, groups, own, elsewhere, drawn: told, swapped, checked, rebound: rebound(program), held: held(program), runnable }
 }
 
-fn drawn(program: &Lowered, found: &[(i64, &str, u32, usize)], gated: &[(i64, &str, u32, usize)]) -> Vec<usize> {
+fn drawn(program: &Lowered, found: &[((i64, &str), u32, usize)], gated: &[((i64, &str), u32, usize)]) -> Vec<usize> {
     if gated.is_empty() {
         return Vec::new();
     }

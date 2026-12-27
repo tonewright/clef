@@ -206,7 +206,7 @@ fn a_shader_s_blend_depth_and_mask_are_stated_and_every_line_a_material_cannot_s
     assert_eq!(worded.unstated, ["mask[0] = seven", "alpha[0] = ADD ZERO ONE"]);
     let decimal = read(&SHADED.replace("mask[0] = 0x7\n", "mask[0] = 11\n"), "drawindexed = 12, 0, 0");
     assert_eq!((decimal.write.map(|w| w[0]), decimal.unstated.as_slice()), (Some(0b1011), &[String::from("alpha[0] = ADD ZERO ONE")][..]));
-    let off = read(&SHADED.replace("depth_func = equal\n", "depth_enable = false\ndepth_write_mask = all\n"), "drawindexed = 12, 0, 0");
+    let off = read(&SHADED.replace("depth_func = equal\n", "depth_enable = false\ndepth_write_mask = zero\n").replacen("depth_write_mask = zero\n", "depth_write_mask = all\n", 1), "drawindexed = 12, 0, 0");
     assert_eq!((off.depth.as_deref(), off.depth_write), (Some("off"), Some(true)));
     let odd = read(&SHADED.replace("depth_func = equal\n", "depth_func = sideways\n").replace("depth_write_mask = zero\n", "depth_write_mask = 0\n"), "drawindexed = 12, 0, 0");
     assert_eq!((odd.depth.as_deref(), odd.depth_write, odd.unstated.first().map(String::as_str)), (None, Some(false), Some("depth_func = sideways")));

@@ -174,7 +174,7 @@ Structure:
 - Most settings copy into a buffer of 260 wide characters, truncated with a "too long" warning.
 - The `std::string` reader keeps the low byte of each character.
 - `hash` is read by `%16llx` and must consume the whole value; otherwise "Hash parse error". A `[TextureOverride*]` keeps its low 32 bits, so `c62d648` is `0c62d648` (IH `ParseTextureOverrideSections` 3527).
-- A draw-call match (`match_first_index`, `match_index_count` and the rest) is a whole `%u` or a fuzzy expression; text after the number rejects it (IH `parse_fuzzy_numeric_match_expression` 3061).
+- A draw-call match (`match_first_index`, `match_index_count` and the rest) is a whole `%u` or a fuzzy expression. Text after the number, or in its place, warns, and the match still holds the draw to that number, 0 where there is none (IH `parse_fuzzy_numeric_match_expression` 3061).
 - A `[TextureOverride*]` whose `hash` does not parse, or that has no `hash` and no fuzzy or draw-call match, matches nothing ("missing Hash", IH `ParseTextureOverrideSections`).
 - A float setting or `[Constants]` initialiser that `wcstof` does not read whole is parsed as an expression outside any command list and evaluated at load (IH `ParseFloatValue` 1178, `ParseIniExpression` 1064).
 - **Evaluated at load** (CL `CommandListOperand::static_evaluate` 3761, `CommandListOperator::static_evaluate` 5567): numbers, `dxgi_format_*` / `d3d11_bind_*` literals, `sli`, `stereo_active` and `stereo_available` (0), `hunting` and `frame_analysis` (0 with hunting off), every operator over those, `random` included. An initialiser also reads variables, `time`, `frame_time` and `frame_number`; a preamble `condition` does not.

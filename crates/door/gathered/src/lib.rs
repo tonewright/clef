@@ -144,6 +144,9 @@ impl Gathered {
         inis.sort_by_cached_key(|ini| (ini.whose == Whose::Lent, walked(&ini.path)));
         let parsed = inis.iter().map(|ini| File { path: ini.path.clone(), document: Document::parse(ini.text.as_bytes(), Origin::Included), origin: Origin::Included });
         let set = LoadSet::new(parsed.collect());
+        if set.nests_past(xxmi_program::DEPTH, |at| inis[at as usize].whose == Whose::Own) {
+            xxmi_logic::give_up();
+        }
         let spoken = Spoken::of(framework, &inis, set.files().iter().map(|file| &file.document));
         let told = &spoken.told;
         let mine = |at: &u32| inis[*at as usize].whose != Whose::Lent;

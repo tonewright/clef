@@ -15,12 +15,11 @@ pub(crate) fn follows(program: &Lowered) -> Vec<(usize, usize)> {
         Stmt::each(&section.body, &mut |stmt| any |= matches!(stmt, Stmt::Line { draws: true, .. }));
         any
     };
-    let order = |section: &Section| (section.priority(), section.name.to_ascii_lowercase());
     let mut out = Vec::new();
     for (at, part) in program.sections.iter().enumerate().filter(|(_, section)| section.kind == SectionKind::TextureOverride && section.range.is_some()) {
         let Some(hash) = part.hash() else { continue };
         let after = program.sections.iter().enumerate().filter(|(_, other)| other.kind == SectionKind::TextureOverride && other.range.is_none());
-        let after = after.filter(|(_, other)| other.hash().is_some_and(|theirs| theirs.eq_ignore_ascii_case(hash)) && order(other) > order(part) && draws(other));
+        let after = after.filter(|(_, other)| other.hash().is_some_and(|theirs| theirs.eq_ignore_ascii_case(hash)) && other.order() > part.order() && draws(other));
         out.extend(after.map(|(follower, _)| (at, follower)));
     }
     out

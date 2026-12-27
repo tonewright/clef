@@ -35,6 +35,9 @@ xxmi-menu.workspace = true
 dxgi-family.workspace = true
 xxmi-syntax = { workspace = true, features = ["fixture"] }
 xxmi-frameworks = { workspace = true }
+xxmi-framework-table = { workspace = true, features = ["fixture"] }
+# The inis made at random, and the concrete run the draws read off one are held against.
+xxmi-settle = { workspace = true, features = ["agreement"] }
 
 [lints]
 workspace = true

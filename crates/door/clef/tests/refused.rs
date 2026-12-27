@@ -27,10 +27,21 @@ fn a_mod_asking_more_work_than_is_done_for_one_is_refused() {
     let joined = |count: usize, with: &str| part(&format!("if {}\ndrawindexed = 3, 0, 0\nendif", vec!["$hat"; count].join(with)));
     let lists = |runs: usize, last: usize| format!("run = CommandList0\n{}[CommandList{last}]\n$hat = 1", (0..last).map(|i| format!("[CommandList{i}]\n{}", format!("run = CommandList{}\n", i + 1).repeat(runs))).collect::<String>());
     let arms: String = (0..2000).map(|i| format!("else if $hat == {i}\n$hat = 1\n")).collect();
-    let deep = [nested(2000), joined(2000, " && "), joined(20_000, " + "), part(&format!("if {}$hat\nendif", "!".repeat(2000))), part(&format!("if $hat == 5\n{arms}endif")), part(&lists(9, 14))];
+    let deep = [nested(2000), joined(2000, " && "), joined(20_000, " + "), part(&format!("if {}$hat\nendif", "!".repeat(2000))), part(&format!("if $hat == 5\n{arms}endif")), part(&lists(9, 14)), part(&lists(1, 17))];
     for (at, ini) in deep.iter().enumerate() {
         assert_eq!(asked(ini).err(), Some(Refused::TooLarge), "{at}");
     }
+}
+
+#[test]
+fn lists_run_from_each_other_are_followed_across_inis_to_the_depth_limit_past_which_the_mod_is_refused() {
+    let chain = |last: usize| {
+        let list = |i: usize| if i == last { format!("[CommandList{i}]\n$hat = 1\n") } else { format!("[CommandList{i}]\nrun = CommandList\\{}\\{}\n", ["a", "b"][(i + 1) % 2], i + 1) };
+        let ini = |at: usize| format!("namespace = {}\n[Constants]\nglobal $hat = 0\n{}", ["a", "b"][at], (0..=last).filter(|i| i % 2 == at).map(list).collect::<String>());
+        Mod::open(&WWMI, vec![Ini::own(HERE, &format!("{}[Present]\nrun = CommandList0\n", ini(0))), Ini::own(OTHER, &ini(1))]).err()
+    };
+    assert_eq!((chain(15), chain(16)), (None, Some(Refused::TooLarge)));
+    assert!(asked("[CommandListTurn]\n$n = $n + 1\nrun = CommandListTurn\n[Present]\nrun = CommandListTurn\n").is_ok());
 }
 
 #[test]

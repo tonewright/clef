@@ -134,7 +134,7 @@ pub(crate) fn is_shader(name: &str) -> bool {
 }
 
 pub(crate) fn range(source: &str, document: &Document, section: u32) -> Option<(Option<u32>, Option<u32>)> {
-    let number = |key: &str| setting(source, document, section, key)?.parse().ok();
+    let number = |key: &str| setting(source, document, section, key).and_then(xxmi_syntax::value::draw_match);
     let found = (number("match_first_index"), number("match_index_count"));
     (found != (None, None)).then_some(found)
 }
@@ -299,7 +299,7 @@ impl Tags {
                     }
                     let lowered = |key: &str| get(key).map(|v| v.trim().to_ascii_lowercase());
                     let (kind, flags) = (lowered("match_type"), lowered("match_bind_flags"));
-                    let (first, count) = (get("match_first_index").map(|v| v.trim().parse().ok()), get("match_index_count").map(|v| v.trim().parse().ok()));
+                    let (first, count) = (get("match_first_index").map(xxmi_syntax::value::draw_match), get("match_index_count").map(xxmi_syntax::value::draw_match));
                     let tag = |key: Option<Option<u32>>, open: bool| Tag {
                         first: first.flatten(),
                         count: count.flatten(),

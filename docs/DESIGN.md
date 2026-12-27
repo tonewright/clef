@@ -11,8 +11,7 @@ forced description editors to fetch the evaluator repository. Copies could diver
 
 Clef enables the `xxmi` feature of `key-chord` for INI bindings. `xxmi-press` owns `Fit`,
 `fires` and `fired` because held keys and forward priority are loader behavior.
-Re-exporting `key_chord::xxmi::{of_ini, in_ini}` through `xxmi_ini::key` preserves the
-host API without requiring every host to follow Lexicon's module layout.
+Bindings are spelled by `key_chord::xxmi`. A draw reader has no key API.
 
 ## Today
 
@@ -165,7 +164,8 @@ This differs from Held, which follows any matching section of one ini. Neither A
 
 Libretto takes the identity scanner and grouping by buffer set. Neither is used by the interpreter. Keep menu
 effects and conditional texture bindings here, where evaluation needs them. Libretto can present those results
-without loading a second program. A consumer needing declarations reads Stated from Whole in request order.
+without loading a second program. Its data comes from xxmi-answer. The draw reader exports operations and
+its own result, with no second API for the types, the interpreter or the key reader. A consumer needing declarations reads Stated from Whole in request order.
 
 ## Why not
 

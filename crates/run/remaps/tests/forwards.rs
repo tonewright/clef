@@ -15,11 +15,11 @@ fn forward(map: u32) -> String {
     format!("$\\WWMIv1\\blend_remap_id = {map}\n$\\WWMIv1\\vg_count = {}\nrun = CustomShader\\WWMIv1\\SkeletonRemapper\nResourceRemappedSkeletonComponent{map} = copy ResourcePaletteRW\n", 100 + map)
 }
 
-fn read(parts: &str) -> xxmi_ini::Draws {
+fn read(parts: &str) -> xxmi_answer::draws::Draws {
     read_by(r"CustomShader\WWMIv1\BlendRemapper", parts)
 }
 
-fn read_by(blender: &str, parts: &str) -> xxmi_ini::Draws {
+fn read_by(blender: &str, parts: &str) -> xxmi_answer::draws::Draws {
     crate::fixture::draws(&ini(blender, parts))
 }
 
@@ -40,11 +40,11 @@ fn ini(blender: &str, parts: &str) -> String {
     )
 }
 
-fn gathers(read: &xxmi_ini::Draws) -> Vec<(&str, u32)> {
+fn gathers(read: &xxmi_answer::draws::Draws) -> Vec<(&str, u32)> {
     read.remaps.gathers.iter().filter_map(|g| Some((g.name.as_str(), g.map?.0))).collect()
 }
 
-fn gathered(read: &xxmi_ini::Draws) -> Vec<bool> {
+fn gathered(read: &xxmi_answer::draws::Draws) -> Vec<bool> {
     read.calls.iter().map(|call| gathers(read).iter().any(|(name, _)| call.skeleton.as_deref() == Some(*name))).collect()
 }
 

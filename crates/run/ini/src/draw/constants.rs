@@ -3,7 +3,7 @@
 
 //! The globals an ini declares in `[Constants]`.
 
-pub use xxmi_answer::draws::Constant;
+pub(super) use xxmi_answer::draws::Constant;
 
 pub(super) fn read(source: &str, document: &xxmi_syntax::Document) -> Vec<Constant> {
     xxmi_syntax::statement::declarations(document)

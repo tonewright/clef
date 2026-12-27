@@ -40,25 +40,13 @@ pub use asks::{Clicked, Draws, Held, Pressed, Presses, Shape, Whole};
 pub use xxmi_facts::{Bound, Range, Seen, Texture};
 pub use xxmi_framework_table::Framework;
 pub use xxmi_gathered::{wanted, Ini, Wanted, Whose};
-pub use xxmi_host::Weighs;
 pub use kept::{Store, READING};
 pub use key_chord::Key;
-pub use xxmi_rest::{Holds, Layer, Places, Stream};
 pub use xxmi_settle::{Click, Named};
-pub use xxmi_stated::{KeySection, Stated};
-pub use xxmi_world::{Asked, Buffer, Laying, Question, Reply, Replying, Silent, World};
+use xxmi_answer::{key::KeySection, stated::Stated};
+pub use xxmi_world::{Asked, Question, Reply, Replying, Silent, World};
 
-/// What an answer is made of.
-pub mod answer {
-    pub use xxmi_answer::*;
-    pub use xxmi_answer::call::DrawCall;
-    pub use xxmi_answer::draws::Draws;
-    pub use xxmi_answer::key::Taken;
-    pub use xxmi_answer::menu::Menu;
-    pub use xxmi_answer::variable::Variable;
-    pub use xxmi_logic::expr::Value;
-    pub use xxmi_logic::{Condition, Diagram, Rows};
-}
+use xxmi_answer as answer;
 
 /// A mod, open: its inis read once, and what its asks worked out for each other.
 #[derive(Debug)]
@@ -73,15 +61,15 @@ pub struct Mod {
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Read {
     /// What each ini draws and wears.
-    pub draws: Vec<answer::Draws>,
+    pub draws: Vec<answer::draws::Draws>,
     /// Each position of each `[Key*]`, by lowercased section, where one is not always taken or runs a list.
-    pub keys: Vec<BTreeMap<String, Vec<answer::Taken>>>,
+    pub keys: Vec<BTreeMap<String, Vec<answer::key::Taken>>>,
     /// What each ini states that no run of it says.
     pub stated: Vec<Stated>,
     /// Every variable of the mod, a detected one's default at rest.
-    pub variables: Vec<answer::Variable>,
+    pub variables: Vec<answer::variable::Variable>,
     /// The menu the mod draws itself, a button at a time.
-    pub menus: Vec<answer::Menu>,
+    pub menus: Vec<answer::menu::Menu>,
     /// Each texture an ini, or one read beside it, tags by hash, at each register it tests the tag at.
     pub tagged: BTreeSet<(u32, u32)>,
 }

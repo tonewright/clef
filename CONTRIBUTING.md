@@ -28,7 +28,7 @@ cargo doc --locked --workspace --no-deps
 ## Lexicon and Tacet
 
 [Lexicon](https://github.com/tonewright/lexicon) supplies `texture-words` and `key-chord`.
-Keep their revisions aligned with Stave. Use `xxmi_ini::key` for the combined API or
+Keep their revisions aligned with Stave. Use `key_chord::xxmi` for bindings or
 `xxmi_press` for `Fit`, `fires` and `fired`.
 
 Conditions and diagrams are [Tacet](https://github.com/tonewright/tacet)'s, pinned by commit in the root manifest. A

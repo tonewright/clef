@@ -5,7 +5,10 @@ use std::collections::BTreeMap;
 
 use xxmi_frameworks::WWMI;
 use xxmi_eval::load_set::Worked;
-use xxmi_ini::{draw::Lane, read_together_named, Draws, Rows};
+use xxmi_ini::read_together_named;
+use xxmi_answer::draws::Draws;
+use xxmi_answer::bones::Lane;
+use xxmi_logic::Rows;
 use xxmi_kinds::{Drive, Weight};
 use xxmi_host::Weighs;
 use xxmi_shaded::Param;

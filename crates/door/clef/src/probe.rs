@@ -23,7 +23,7 @@ impl Mod {
         xxmi_gathered::bounded(|| {
             let probes: Vec<_> = self.gathered.programs(&places).into_iter().zip(places).map(|(program, at)| {
                 let text = &self.gathered.inis()[at].text;
-                let numbers = xxmi_ini::draw_line_numbers(text);
+                let numbers = xxmi_syntax::draw_line_numbers(text);
                 let shape = xxmi_ini::shape(framework, text);
                 let mut lines = Vec::new();
                 for call in shape.calls.iter().filter(|c| c.count != 0) {

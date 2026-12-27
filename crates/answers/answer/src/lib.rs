@@ -4,6 +4,7 @@
 //! What Clef answers of a mod's inis, as plain data: read back, compared and handed on without anything that runs an ini.
 
 pub mod asked;
+pub mod binding;
 pub mod bones;
 pub mod call;
 pub mod component;

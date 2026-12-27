@@ -35,12 +35,12 @@ fn loader_kind(value: Option<String>) -> &'static str {
     }
 }
 
-fn wwmi_kind(kind: xxmi_ini::ToggleKind) -> &'static str {
+fn wwmi_kind(kind: xxmi_answer::key::ToggleKind) -> &'static str {
     match kind {
-        xxmi_ini::ToggleKind::Cycle => "cycle",
-        xxmi_ini::ToggleKind::Hold => "hold",
-        xxmi_ini::ToggleKind::Toggle => "toggle",
-        xxmi_ini::ToggleKind::Activate => "activate",
+        xxmi_answer::key::ToggleKind::Cycle => "cycle",
+        xxmi_answer::key::ToggleKind::Hold => "hold",
+        xxmi_answer::key::ToggleKind::Toggle => "toggle",
+        xxmi_answer::key::ToggleKind::Activate => "activate",
     }
 }
 

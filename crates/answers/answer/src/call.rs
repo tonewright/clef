@@ -128,7 +128,7 @@ pub struct DrawCall {
     /// What of its part it draws again over, under another custom shader.
     pub layer: Option<Over>,
 
-    /// Which `drawindexed` line this was read from, as an index into `xxmi_ini::draw_line_numbers`; two calls that one line
+    /// Which `drawindexed` line this was read from, as an index into `xxmi_syntax::draw_line_numbers`; two calls that one line
     /// draws share it. `None` where no line declares the draw.
     pub ordinal: Option<usize>,
     /// The other draw lines this call stands for, as [`Self::ordinal`] numbers them: another branch's alike call joined into it, or a shader's draw of the range the part draws already.

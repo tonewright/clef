@@ -78,11 +78,11 @@ fn a_click_and_a_run_of_presses_say_what_they_leave() {
     let (of, inis) = (both(), [BODY, MENU]);
     let clicks = [Click { pinned: &BTreeMap::new(), places: &[(0.15, 0.5)] }, Click { pinned: &BTreeMap::new(), places: &[(0.5, 0.5)] }];
     let clicked = of.ask(&Clicked { inis: &inis, clicks: &clicks }, &Silent).unwrap().said;
-    let parts: Vec<_> = inis.iter().map(|ini| of.controls(&[*ini], &Silent).unwrap().said.remove(0)).collect();
+    let parts: Vec<_> = inis.iter().map(|ini| of.interactive(&clef::Whole { inis: &[*ini] }, &Silent, None).unwrap().1.remove(0)).collect();
     let joined = clef::clicks(&WWMI, &parts.iter().collect::<Vec<_>>(), &clicks).unwrap();
     assert_eq!(joined, clicked);
-    let top = |[before, after]: &[Vec<BTreeMap<String, clef::answer::Value>>; 2]| [before, after].map(|at| at[0].iter().find(|(name, _)| name.ends_with("top")).map(|(_, value)| *value));
-    let number = |n: f64| Some(clef::answer::Value::Num(n));
+    let top = |[before, after]: &[Vec<BTreeMap<String, xxmi_logic::expr::Value>>; 2]| [before, after].map(|at| at[0].iter().find(|(name, _)| name.ends_with("top")).map(|(_, value)| *value));
+    let number = |n: f64| Some(xxmi_logic::expr::Value::Num(n));
     assert_eq!(clicked.iter().map(|run| run.as_ref().map(top)).collect::<Vec<_>>(), [Some([number(0.0), number(1.0)]), Some([number(0.0), number(0.0)])]);
     let run = vec![Key::bare(u32::from(b'H')); 2];
     let pressed = of.ask(&Pressed { inis: &inis, runs: &[run], guarding: &BTreeSet::new() }, &Silent).unwrap().said;

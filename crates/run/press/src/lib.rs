@@ -5,7 +5,7 @@
 //! press runs its sections in, how a cycle steps, and what each writes.
 
 mod classes;
-pub mod key;
+mod key;
 mod loaded;
 mod order;
 mod shape;

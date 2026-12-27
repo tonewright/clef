@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use xxmi_frameworks::WWMI;
-use xxmi_ini::draw::texture::{reached, slots, unreached};
+use xxmi_texture::{reached, slots, unreached};
 
 const SWAP: &str = r"
 [ResourceDress]

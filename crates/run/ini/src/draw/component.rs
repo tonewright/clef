@@ -13,7 +13,7 @@ use xxmi_framework_table::Merger;
 use xxmi_syntax::namespace::bare;
 
 use super::ini::Ini;
-pub use xxmi_answer::component::{ComponentInfo, Computes, Copied, Held, Merge, Reached, Params};
+pub(super) use xxmi_answer::component::{ComponentInfo, Held, Merge, Params};
 
 /// One line of a component section, as a claim about the component.
 pub(super) fn claim((key, value): (&str, &str), merger: Option<&Merger>, info: &mut ComponentInfo, unconditioned: impl FnOnce() -> bool) {

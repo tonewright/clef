@@ -15,7 +15,7 @@ use super::buffers::Buffers;
 use super::walked::Walked;
 use super::{binding, Buffer, DrawCall};
 use xxmi_syntax::{Register, SectionKind};
-pub use xxmi_answer::draws::{BoundApart, VertexSet};
+pub(super) use xxmi_answer::draws::{BoundApart, VertexSet};
 
 /// What the walk of an ini gathers for [`VertexSet`]s and for pairing them.
 #[derive(Default)]
@@ -144,22 +144,6 @@ fn variant(name: &str) -> Option<&str> {
 
 fn words(name: &str) -> impl Iterator<Item = char> + '_ {
     name.chars().filter(|c| c.is_alphanumeric()).map(|c| c.to_ascii_lowercase())
-}
-
-/// What every one of `names` starts with, where that is more than a word's start: not the first digits of a number each
-/// goes on with, as `Resource005` and `Resource006` share no word.
-pub fn prefix<'a>(names: impl Iterator<Item = &'a String>) -> Option<String> {
-    let all: Vec<&String> = names.collect();
-    let first = *all.first()?;
-    let mut length = first.len();
-    for name in &all {
-        length = length.min(first.bytes().zip(name.bytes()).take_while(|(a, b)| a == b).count());
-    }
-    let digit = |at: usize| move |name: &&String| name.as_bytes().get(at).is_some_and(u8::is_ascii_digit);
-    if all.iter().all(digit(length)) {
-        length = first[..length].trim_end_matches(|c: char| c.is_ascii_digit()).len();
-    }
-    (length > SectionKind::Resource.prefix().map_or(0, str::len)).then(|| first[..length].to_string())
 }
 
 #[cfg(test)]

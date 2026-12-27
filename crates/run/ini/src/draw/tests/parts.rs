@@ -204,7 +204,7 @@ fn every_draw_names_the_line_it_was_read_from() {
         };
         let source = String::from_utf8_lossy(&bytes);
         let read = draws(&source);
-        let addressable = crate::draw_line_numbers(&source);
+        let addressable = xxmi_syntax::draw_line_numbers(&source);
         let text: Vec<&str> = source.lines().collect();
         files += 1;
 

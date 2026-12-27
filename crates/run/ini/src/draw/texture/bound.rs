@@ -9,42 +9,7 @@ use std::sync::Arc;
 
 use super::{Role, Statement, TextureBinding};
 use crate::draw::walked::{self, Walked};
-use crate::draw::{Bound, Condition};
-
-/// Where a way binds a resource: a role, or a pixel register.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum At {
-    Role(Role),
-    Register(u32),
-}
-
-impl At {
-    fn role(self) -> Option<Role> {
-        match self {
-            At::Role(role) => Some(role),
-            At::Register(_) => None,
-        }
-    }
-
-    fn register(self) -> Option<u32> {
-        match self {
-            At::Register(register) => Some(register),
-            At::Role(_) => None,
-        }
-    }
-}
-
-/// `way` to the draw of `component` binding `resource`, whose file is `file`, at `at`: the way's bind, the statement
-/// binding it under the way's condition, and the file's binding at `priority` where none binds it there yet.
-pub fn bind(way: &mut Bound, at: At, (resource, file, priority): (&str, &str, i32), component: u32, (stated, bound): (&mut Vec<Statement>, &mut Vec<TextureBinding>)) {
-    match at {
-        At::Role(role) => way.roles.push((role, Some(resource.to_string()))),
-        At::Register(register) => way.registers.push((register, Some(resource.to_string()))),
-    }
-    way.roles.sort();
-    way.registers.sort();
-    state(&way.condition, at, (resource, file, priority), component, (stated, bound));
-}
+use xxmi_answer::binding::{At, state};
 
 /// Each sheet a way to a draw holds at a role that no statement gives the draw's part, stated there: a library's list
 /// set it through a resource that only points at it. A `swapped` resource is its hash's to place.
@@ -61,18 +26,3 @@ pub(in crate::draw) fn held(walked: &[Walked], files: &BTreeMap<Arc<str>, String
         }
     }
 }
-
-fn state(when: &Condition, at: At, (resource, file, priority): (&str, &str, i32), component: u32, (stated, bound): (&mut Vec<Statement>, &mut Vec<TextureBinding>)) {
-    let same = |s: &&mut Statement| s.binds && s.resource == resource && (s.role, s.register) == (at.role(), at.register()) && s.components == [component];
-    match stated.iter_mut().find(same) {
-        Some(had) => had.condition = had.condition.or(when),
-        None => stated.push(Statement { resource: resource.to_string(), role: at.role(), register: at.register(), components: vec![component], condition: when.clone(), binds: true }),
-    }
-    if !bound.iter().any(|b| b.resource == resource && (b.role, b.slot) == (at.role(), at.register()) && b.components == [component]) {
-        let (role, slot) = (at.role(), at.register());
-        bound.push(TextureBinding { file: file.to_string(), resource: resource.to_string(), hash: None, priority, section: String::new(), role, components: vec![component], condition: Condition::always(), slot });
-    }
-}
-
-#[cfg(test)]
-mod tests;

@@ -4,7 +4,8 @@
 use std::collections::BTreeMap;
 
 use super::{bind, At, Role, Statement};
-use crate::draw::{Bound, Compare, Condition};
+use crate::call::Bound;
+use xxmi_logic::{Compare, Condition};
 
 #[test]
 fn a_resource_is_stated_and_filed_once_for_each_place_and_part_it_is_bound_at_under_every_way_binding_it() {

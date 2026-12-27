@@ -10,7 +10,7 @@ use super::overrides::Settings;
 use super::walked::{self, Walked};
 use super::{Condition, DrawCall};
 use xxmi_syntax::ascii::starts_with_ci;
-pub use xxmi_answer::draws::Removal;
+pub(super) use xxmi_answer::draws::Removal;
 
 pub(super) struct Removing {
     section: String,

@@ -30,7 +30,7 @@ impl Told {
     pub(crate) fn of(framework: &Framework, ini: &Ini, document: &Document) -> Self {
         let (writes, mut fills) = written_into(document);
         fills.retain(|ns| !framework.owns_namespace(ns));
-        let (mesh, claims) = xxmi_ini::draw::claims(&ini.text);
+        let (mesh, claims) = xxmi_ini::claims(&ini.text);
         let read = namespace::read_in(&ini.text).map(|(ns, name)| (ns.to_ascii_lowercase(), name.to_ascii_lowercase()));
         Self {
             namespace: namespace::of_document(document),

@@ -6,7 +6,9 @@ use std::sync::Arc;
 
 use xxmi_frameworks::WWMI;
 use xxmi_eval::load_set::Worked;
-use xxmi_ini::{draw::Buffer, read_together_named, Draws};
+use xxmi_ini::read_together_named;
+use xxmi_answer::draws::Draws;
+use xxmi_answer::asked::Buffer;
 use xxmi_rest::{Holds, Layer, Places};
 use xxmi_syntax::link::Registry;
 use xxmi_world::{Asking, Laying, Question, Reply, Replying, Silent, World};
@@ -169,7 +171,7 @@ fn a_draw_again_over_a_run_reads_the_file_the_run_beneath_it_reads_at_rest() {
     let shader = "[CustomShaderOver]\nps = Over.hlsl\nblend = ADD SRC_ALPHA INV_SRC_ALPHA\nhandling = skip\ndrawindexed = 3, 0, 0\n";
     let lines = format!("cs-t1 = ResourceBase\ncs-u0 = ResourceMoved\nrun = CustomShaderMove\n{DRAWN_MOVED}{again}");
     let read = read(&format!("{}{shader}", mine(&lines).replacen("drawindexed = 3, 0, 0\n[CommandListBones]", "[CommandListBones]", 1)), Some(&shaders_writing_what_they_read()));
-    let files = |calls: &[xxmi_ini::draw::DrawCall]| calls.iter().map(|call| call.source.vertex[0].as_ref().map(|buffer| buffer.file.clone())).collect::<Vec<_>>();
+    let files = |calls: &[xxmi_answer::call::DrawCall]| calls.iter().map(|call| call.source.vertex[0].as_ref().map(|buffer| buffer.file.clone())).collect::<Vec<_>>();
     assert_eq!((files(&read.calls), files(&read.layers)), (vec![Some(String::from("Base.buf"))], vec![Some(String::from("Base.buf"))]));
 }
 

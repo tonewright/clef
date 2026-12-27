@@ -3,7 +3,7 @@
 
 //! A `[Resource*]` section's buffer, as it declares it.
 
-pub use xxmi_answer::draws::{Array, Declared};
+pub(super) use xxmi_answer::draws::Declared;
 
 pub(super) fn named<T>(document: &xxmi_syntax::Document, section: u32, declares: fn(&xxmi_syntax::Resource) -> Option<T>) -> Option<(String, T)> {
     let declared = declares(&xxmi_syntax::resource_at(document, section))?;

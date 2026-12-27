@@ -55,7 +55,7 @@ elif $shown == 2
 endif
 ";
 
-fn shown() -> Vec<xxmi_ini::DrawCall> {
+fn shown() -> Vec<xxmi_answer::call::DrawCall> {
     let beside = [(r"Mods\M\setter.ini", SETTER), (r"Mods\M\depth.ini", DEPTH)];
     xxmi_ini::read_together_beside(&WWMI, &[&xxmi_syntax::link::Registry::default()], &[(r"Mods\M\mod.ini", SHOWN)], &beside, &xxmi_facts::Seen::default(), &Default::default()).draws.remove(0).calls
 }
@@ -150,12 +150,12 @@ fn a_range_handed_to_a_shader_of_its_own_is_a_layer_of_the_part_s_draw_of_it_whi
     let in_one = |fabric: &str| read(&format!("{WORN}{fabric}"), &[]);
     let in_two = |fabric: &str| read(WORN, &[(r"Mods\M\fabric.ini", &format!("namespace = Mine\n{fabric}"))]);
     for draws in [in_one(FABRIC), in_two(FABRIC), in_one(&opaque), in_two(&opaque)] {
-        let ranges = |calls: &[xxmi_ini::DrawCall]| calls.iter().map(|c| (c.count, c.first_index, c.shaded.is_some())).collect::<Vec<_>>();
+        let ranges = |calls: &[xxmi_answer::call::DrawCall]| calls.iter().map(|c| (c.count, c.first_index, c.shaded.is_some())).collect::<Vec<_>>();
         assert_eq!((ranges(&draws.calls), ranges(&draws.layers)), (vec![(30, 0, false), (60, 300, false)], vec![(30, 0, true), (60, 300, true)]));
-        let shown = |call: &xxmi_ini::DrawCall| [0, 1].map(|top| call.condition.holds(&BTreeMap::from([(String::from(r"\mine\top"), top), (String::from(r"\mine\gloss"), 0)])));
+        let shown = |call: &xxmi_answer::call::DrawCall| [0, 1].map(|top| call.condition.holds(&BTreeMap::from([(String::from(r"\mine\top"), top), (String::from(r"\mine\gloss"), 0)])));
         assert_eq!((shown(&draws.layers[0]), shown(&draws.layers[1])), ([true, false], [true, true]));
-        let sets = |call: &xxmi_ini::DrawCall| call.shaded.as_ref().map(|shaded| shaded.params.iter().find(|(name, _)| name == "y114").map(|(_, rows)| rows.rows().iter().map(|(_, param)| param.clone()).collect::<Vec<_>>()));
-        let number = |n: f64| Some(Some(vec![xxmi_ini::draw::Param::Number(n)]));
+        let sets = |call: &xxmi_answer::call::DrawCall| call.shaded.as_ref().map(|shaded| shaded.params.iter().find(|(name, _)| name == "y114").map(|(_, rows)| rows.rows().iter().map(|(_, param)| param.clone()).collect::<Vec<_>>()));
+        let number = |n: f64| Some(Some(vec![xxmi_answer::shaded::Param::Number(n)]));
         assert_eq!((sets(&draws.layers[0]), sets(&draws.layers[1])), (number(2.0), number(1.0)));
     }
 }
@@ -216,7 +216,7 @@ drawindexed = $n, $s, 0
 ";
     let found = draws(&WWMI, ini);
     assert_eq!(found.calls.iter().map(|c| (c.count, c.first_index, c.label.as_deref())).collect::<Vec<_>>(), [(30, 0, Some("Body"))]);
-    let shown = |call: &xxmi_ini::DrawCall, a: i32, b: i32| call.condition.holds(&BTreeMap::from([(String::from("a"), a), (String::from("b"), b)]));
+    let shown = |call: &xxmi_answer::call::DrawCall, a: i32, b: i32| call.condition.holds(&BTreeMap::from([(String::from("a"), a), (String::from("b"), b)]));
     assert_eq!([(1, 0), (0, 1), (1, 1)].map(|(a, b)| found.layers.iter().filter(|layer| shown(layer, a, b)).count()), [1, 1, 2]);
 }
 
@@ -225,9 +225,9 @@ const STARS: &str = "[Constants]\nglobal persist $tail = 1\nglobal persist $horn
 #[test]
 fn a_shared_shader_s_literal_draws_are_layers_only_of_the_piece_whose_run_picked_them() {
     let found = draws(&WWMI, STARS);
-    let shown = |call: &xxmi_ini::DrawCall| [(1, 0), (0, 1)].map(|(tail, horn)| call.condition.holds(&BTreeMap::from([(String::from("tail"), tail), (String::from("horn"), horn)])));
-    let over = |c: &xxmi_ini::DrawCall| match c.layer {
-        Some(xxmi_ini::draw::Over::Run(first, count, _)) => Some((first, count)),
+    let shown = |call: &xxmi_answer::call::DrawCall| [(1, 0), (0, 1)].map(|(tail, horn)| call.condition.holds(&BTreeMap::from([(String::from("tail"), tail), (String::from("horn"), horn)])));
+    let over = |c: &xxmi_answer::call::DrawCall| match c.layer {
+        Some(xxmi_answer::call::Over::Run(first, count, _)) => Some((first, count)),
         _ => None,
     };
     let layers: Vec<_> = found.layers.iter().map(|c| (over(c), shown(c))).collect();

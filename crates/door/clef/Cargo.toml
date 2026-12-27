@@ -17,13 +17,13 @@ xxmi-gathered = { workspace = true }
 xxmi-world = { workspace = true }
 # The draws, keys and menus of inis read together.
 xxmi-ini = { workspace = true }
+xxmi-syntax.workspace = true
 # What a program holds once it rests, and once a menu is clicked.
 xxmi-settle = { workspace = true }
 # What a key's press writes.
 xxmi-press = { workspace = true }
 key-chord = { workspace = true }
-# What a shader's output holds at rest and weighs, which a host replies with.
-xxmi-rest = { workspace = true }
+# The scene a constant is tested in.
 xxmi-host = { workspace = true }
 # What a mod's reads work out for each other.
 xxmi-eval = { workspace = true }

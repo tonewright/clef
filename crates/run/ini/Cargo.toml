@@ -6,45 +6,24 @@ description = "Reading WWMI / 3DMigoto mod ini files"
 license.workspace = true
 publish.workspace = true
 
-[features]
-# The framework tests run under, for a host's own.
-fixture = ["xxmi-framework-table/fixture"]
-
 [dependencies]
-# The loader's own reading of a file; this crate lowers it to meaning.
 xxmi-syntax = { workspace = true }
-# The inis run as the loader runs them, which a draw's condition is read from:
-# re-exported as `eval`, so a caller names it here.
 xxmi-eval = { workspace = true }
 # A library's draws worked side by side on the hands its caller lent.
 side-by-side.workspace = true
 xxmi-program = { workspace = true }
-# What kind each variable is, which the inputs a draw's condition is read over come from: re-exported as `kinds`.
 xxmi-kinds = { workspace = true }
-# The inis run concretely to rest, for the variables' values before anybody moves them: re-exported as
-# `settle`.
 xxmi-settle = { workspace = true }
-# How a draw blends, which a draw states.
 xxmi-blend = { workspace = true }
-# What a custom shader draws a draw with: re-exported as the draw's `Shaded`, so a caller names it here.
 xxmi-shaded = { workspace = true }
-# The palettes a mod compacts its merged skeleton into: re-exported by `draw`, so a caller names them here.
 xxmi-remaps = { workspace = true }
-# What a stream a mod's passes write holds at rest, by what a row proves of each.
 xxmi-rest = { workspace = true }
-# Which textures a mod supplies and what each stands in for: re-exported as `draw::texture`, so a caller names it here.
 xxmi-texture = { workspace = true }
-# The conditions a draw hangs under and the algebra a run works them out in:
-# `Condition` and its terms are re-exported, so a caller names them here.
 xxmi-logic = { workspace = true }
 xxmi-order = { workspace = true }
-# What a press writes, which a menu choice at rest leaves as it was.
 xxmi-press = { workspace = true }
-# What it answers with, as plain data.
 xxmi-answer = { workspace = true }
-# What reading a mod asks of the game and of its other files.
 xxmi-world = { workspace = true }
-xxmi-cycle.workspace = true
 xxmi-facts.workspace = true
 xxmi-framework-table.workspace = true
 xxmi-given.workspace = true
@@ -53,9 +32,7 @@ xxmi-menu.workspace = true
 
 [dev-dependencies]
 dxgi-family.workspace = true
-# The disk the tests that read an installed loader's folder read it from.
 xxmi-syntax = { workspace = true, features = ["fixture"] }
-# The framework a test's ini text is written for, which a mod is read as: upwards, and only here.
 xxmi-frameworks = { workspace = true }
 
 [lints]

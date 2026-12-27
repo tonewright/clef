@@ -147,7 +147,7 @@ fn gathered(folder: &Path, named: &str, into: &mut Vec<(String, String)>) -> Res
 /// every test of a texture, a tag, a buffer or a target is answered, and answered the same by any build.
 fn made_up<'a>(texts: impl Iterator<Item = &'a str> + Clone) -> Seen {
     let hashes: Vec<u64> = texts.clone().flat_map(str::lines).filter_map(|line| line.trim().strip_prefix("hash")?.trim().strip_prefix('=')?.trim().parse::<Hash>().ok()).map(|hash| hash.0).collect();
-    let ranges: BTreeSet<(u32, u32)> = texts.flat_map(|text| xxmi_ini::draw::claims(text).1).map(|(_, first, count)| (first, count)).collect();
+    let ranges: BTreeSet<(u32, u32)> = texts.flat_map(|text| xxmi_ini::claims(text).1).map(|(_, first, count)| (first, count)).collect();
     ranges.into_iter().fold(Seen::default(), |seen, (first, count)| {
         let drawn = |register: u32, of: usize| fnv_hash::bytes(format!("{first} {count} {register}").as_bytes()) as usize % of;
         let seen = seen.with(first, count, (0..9).map(|at| (at, FORMATS[drawn(at, FORMATS.len())])));

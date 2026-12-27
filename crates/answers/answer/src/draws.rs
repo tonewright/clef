@@ -29,13 +29,13 @@ pub struct Draws {
     pub layers: Vec<DrawCall>,
     pub constants: Vec<Constant>,
     /// Every texture the mod supplies, in declaration order. Group them with
-    /// `xxmi_ini::texture::slots` to get one entry per shader slot.
+    /// `xxmi_texture::slots` to get one entry per shader slot.
     pub textures: Vec<TextureBinding>,
     /// What the mod says its slots *are*, and where they go.
     ///
     /// Apart from [`Self::textures`] because they answer different questions
     /// and a mod conditions them separately: a `this =` picks the file, a role
-    /// or a `ps-tN` says what the slot is for. `xxmi_ini::texture::placements` joins
+    /// or a `ps-tN` says what the slot is for. `xxmi_texture::placements` joins
     /// the two against a set of variable values.
     pub statements: Vec<Statement>,
     /// One per `[TextureOverrideComponentN]`, ascending. What the mod claims

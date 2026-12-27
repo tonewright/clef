@@ -8,7 +8,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::texture::{self, At, Statement, TextureBinding};
+use super::texture::{self, Statement, TextureBinding};
+use xxmi_answer::binding::{self, At};
 use super::{kept, slot_binding, Bound, Condition, Draws};
 use xxmi_syntax::{link::run_target, SectionKind};
 
@@ -209,7 +210,7 @@ pub(super) fn dress(draws: &mut Draws, at: usize, paths: &[&str], dressings: &[V
                         let resource = format!("{}\\{}", paths.get(*from).copied().unwrap_or("").to_ascii_lowercase(), bind.resource);
                         let mut worn = Bound { condition: part.clone(), ..way.clone() };
                         let file = xxmi_syntax::link::moved(folder(paths.get(*from).copied().unwrap_or("")), here, &bind.file);
-                        texture::bind(&mut worn, at_one, (&resource, &file, *priority), call.component, (&mut stated, &mut bound));
+                        binding::bind(&mut worn, at_one, (&resource, &file, *priority), call.component, (&mut stated, &mut bound));
                         split.push(worn);
                     }
                     rest = rest.and(&bind.condition.not());

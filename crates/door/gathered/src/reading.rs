@@ -3,7 +3,8 @@
 
 use xxmi_eval::load_set::Worked;
 use xxmi_program::Program;
-use xxmi_ini::{Draws, Together};
+use xxmi_ini::Together;
+use xxmi_answer::draws::Draws;
 use xxmi_world::Asking;
 
 use crate::Gathered;
@@ -36,7 +37,7 @@ impl Gathered {
     pub fn linked(&self, places: &[usize], asking: &Asking<'_>) -> Vec<Program> {
         let of = self.reading(places);
         let named = |path: &str, variable: &str| self.named(path, variable);
-        let read = xxmi_ini::draw::programs_named(self.framework(), &self.beside(), (&of.own, &self.texts(&self.around(&of.at))), asking, &named);
+        let read = xxmi_ini::programs_named(self.framework(), &self.beside(), (&of.own, &self.texts(&self.around(&of.at))), asking, &named);
         of.as_asked(read)
     }
 

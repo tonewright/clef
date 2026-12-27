@@ -39,9 +39,9 @@ dependencies = [
  "xxmi-logic",
  "xxmi-press",
  "xxmi-program",
- "xxmi-rest",
  "xxmi-settle",
  "xxmi-stated",
+ "xxmi-syntax",
  "xxmi-world",
 ]
 
@@ -376,6 +376,7 @@ name = "xxmi-gathered"
 version = "0.1.0"
 dependencies = [
  "side-by-side",
+ "xxmi-answer",
  "xxmi-eval",
  "xxmi-framework-table",
  "xxmi-frameworks",
@@ -417,7 +418,6 @@ dependencies = [
  "side-by-side",
  "xxmi-answer",
  "xxmi-blend",
- "xxmi-cycle",
  "xxmi-eval",
  "xxmi-facts",
  "xxmi-framework-table",

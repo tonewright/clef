@@ -4,7 +4,7 @@
 //! Which textures a mod supplies and what each stands in for, as `xxmi-texture` reads them, and what a draw's ways
 //! bind of them.
 
-pub use xxmi_texture::*;
+pub(crate) use xxmi_texture::*;
 
 use super::walked::{self, Walked};
 
@@ -17,7 +17,6 @@ mod bound;
 mod stated;
 pub(super) use stated::Stating;
 pub(super) use bound::held;
-pub use bound::{bind, At};
 
 #[cfg(test)]
 mod tests;

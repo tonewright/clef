@@ -149,7 +149,7 @@ impl Sealed for Draws<'_> {
 }
 
 impl Ask for Draws<'_> {
-    type Said = Vec<answer::Draws>;
+    type Said = Vec<answer::draws::Draws>;
 
     fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, Refused> {
         Ok(of.gathered.draws(&of.places(self.inis)?, asking, &of.worked))
@@ -163,7 +163,7 @@ impl Sealed for Shape<'_> {
 }
 
 impl Ask for Shape<'_> {
-    type Said = answer::Draws;
+    type Said = answer::draws::Draws;
 
     fn said(&self, Call { of, .. }: Call<'_>) -> Result<Self::Said, Refused> {
         let at = of.places(&[self.ini])?[0];
@@ -187,11 +187,11 @@ impl Ask for Held<'_> {
         let facts = asking.facts(xxmi_program::foreseen(&programs, gathered.framework().tags()));
         let program = programs.into_iter().next().unwrap_or_default().seeing(facts);
         let scene = Scene::drawing(gathered.framework(), &program);
-        let lines = xxmi_ini::draw_line_numbers(text);
+        let lines = xxmi_syntax::draw_line_numbers(text);
         let shape = xxmi_ini::shape(gathered.framework(), text);
         let drawn = |state: &BTreeMap<String, f64>| {
             let settled = xxmi_settle::settle(&program, &scene, state);
-            let ran = |call: &answer::DrawCall| {
+            let ran = |call: &answer::call::DrawCall| {
                 let sections = shape.parts.iter().filter(|(_, part)| **part == call.component);
                 let at: Vec<usize> = call.ordinal.iter().chain(&call.ordinals).filter_map(|o| lines.get(*o).copied()).collect();
                 sections.flat_map(|(section, _)| at.iter().map(move |line| (section, *line))).any(|(section, line)| settled.ran(section, line))
@@ -268,13 +268,5 @@ impl Mod {
     fn controls_for(&self, inis: &[&str], asking: &Asking<'_>) -> Result<Vec<crate::Control>, Refused> {
         let set = self.kept(inis, asking)?;
         Ok((0..inis.len()).map(|at| crate::Control { set: set.clone(), at }).collect())
-    }
-
-    /// Retain the controls for a later replay across several selections, in request order.
-    /// Fails for unknown or lent paths or when the work limit is exceeded.
-    pub fn controls(&self, inis: &[&str], world: &dyn crate::World) -> Result<crate::Answer<Vec<crate::Control>>, Refused> {
-        let asking = Asking::new(world);
-        let said = xxmi_gathered::bounded(|| self.controls_for(inis, &asking)).ok_or(Refused::TooLarge)??;
-        Ok(crate::Answer { said, asked: asking.asked() })
     }
 }

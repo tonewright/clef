@@ -124,7 +124,7 @@ fn states(variables: &[&str], draws: &Draws, source: &str) -> Vec<BTreeMap<Strin
 fn parity(source: &str, name: &str, into: &mut Parity) {
     let draws = crate::fixture::draws(source);
     let program = Program::read(source);
-    let lines = crate::draw_line_numbers(source);
+    let lines = xxmi_syntax::draw_line_numbers(source);
     let mut cache: HashMap<Vec<(String, i32)>, Settled> = HashMap::new();
     let mut sites: BTreeMap<(u32, usize), Vec<&DrawCall>> = BTreeMap::new();
     for call in &draws.calls {

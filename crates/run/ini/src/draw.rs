@@ -13,7 +13,7 @@
 //!   misses 43 meshes in 912.
 //! - **[`DrawCall`]** — every `drawindexed`, the component it belongs to, and
 //!   the condition it hangs under.
-//! - **[`Constant`]** — the `[Constants]` globals with their declared values,
+//! - **[`xxmi_answer::draws::Constant`]** — the `[Constants]` globals with their declared values,
 //!   so a caller can seed a variable state correctly. 179 mods declare a
 //!   non-zero default and drawing them as if it were zero shows the wrong
 //!   variant.
@@ -40,31 +40,32 @@ mod captured_tests;
 mod constants;
 pub(crate) mod dressed;
 mod sets;
-pub mod texture;
+mod texture;
 
-pub use component::{ComponentInfo, Computes, Copied, Held, Merge, Params, Reached};
-pub use xxmi_answer::call::{Bound, DrawCall, Over, Skeleton, Slot, Slots, Stood};
-pub use xxmi_answer::draws::{BufferSet, DrawSource, Draws, GameRange, Redrawn, Trim, STREAMS};
-pub use xxmi_settle::Lane;
-pub use constants::Constant;
-pub use declared::{Array, Declared};
-pub use xxmi_remaps::{Gather, Length, Remaps};
-pub use sets::{prefix, BoundApart, VertexSet};
-pub use xxmi_logic::{Compare, Condition, Term};
+#[cfg(test)]
+use xxmi_logic::{Compare, Term};
+#[cfg(test)]
+use xxmi_answer::{draws::Constant, component::Held, shaded::{Input, Param, ShaderBuffer}};
+
+pub(crate) use xxmi_answer::component::{ComponentInfo, Computes, Reached};
+pub(crate) use xxmi_answer::call::{Bound, DrawCall, Over, Skeleton, Slot, Slots, Stood};
+pub(crate) use xxmi_answer::draws::{BufferSet, DrawSource, Draws, GameRange, Redrawn, Trim, STREAMS};
+pub(crate) use xxmi_answer::draws::Array;
+pub(crate) use xxmi_remaps::{Gather, Remaps};
+pub(crate) use xxmi_logic::Condition;
 use xxmi_world::{Asking, Silent};
 use xxmi_syntax::draw_lines;
-pub use xxmi_syntax::draw_line_numbers;
-pub use texture::{Placement, Role, Statement, TextureBinding, TextureSlot};
+pub(crate) use texture::TextureBinding;
 pub(crate) use xxmi_syntax::value::copy_source;
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_framework_table::Framework;
-pub use xxmi_blend::Fade;
+pub(crate) use xxmi_blend::Fade;
 
 use xxmi_syntax::{ascii::strip_prefix_ci, kept, Register, SectionKind, Stage};
 
-pub use xxmi_world::Buffer;
+pub(crate) use xxmi_world::Buffer;
 
 /// Read one ini's draw calls, buffer declarations and constants, as the framework the mod is written for loads it.
 ///
@@ -139,7 +140,6 @@ pub fn read_together_beside(
 /// Inis as their paths and texts.
 pub type Inis<'a> = &'a [(&'a str, &'a str)];
 
-pub use xxmi_host::Weighs;
 pub use named::{draws_together_named, programs_named, read_together_named};
 
 /// What an ini declares to draw with no condition worked out: every call,
@@ -244,7 +244,7 @@ mod named;
 mod importer;
 mod ini;
 mod overrides;
-pub use overrides::Settings;
+pub use overrides::ranges;
 mod preceding;
 mod repeated;
 mod primary;
@@ -255,10 +255,9 @@ mod shaded;
 mod walk;
 use walk::draws_in;
 mod walked;
-pub use xxmi_shaded::{Blend, Drawn, Input, Left, Param, Refused, Shaded, ShaderBuffer, MAX_SIDE};
+pub(crate) use xxmi_shaded::Shaded;
 mod handed;
 mod removal;
-pub use removal::Removal;
 pub(crate) use blending::{blending_sections, Blending};
 
 #[derive(Clone, Copy, Default, PartialEq)]

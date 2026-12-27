@@ -13,9 +13,20 @@ use xxmi_program::across;
 use xxmi_texture::roles::{components_of, Roles};
 use super::{copy_source, texture, ComponentInfo, Condition, TextureBinding};
 
+/// The kept texture overrides in document order, including those with only a hash or a partial range.
+pub fn ranges(bytes: &[u8]) -> Vec<(u32, Option<u32>, Option<u32>)> {
+    use xxmi_syntax::{Document, Fate, Origin, SectionKind};
+    let document = Document::parse(bytes, Origin::Included);
+    document.sections().iter().filter(|s| s.fate == Fate::Kept && s.kind == SectionKind::TextureOverride).filter_map(|s| {
+        let settings = Settings::of(&document, s.header as usize);
+        let hash = u32::from_str_radix(&settings.hash()?, 16).ok()?;
+        Some((hash, settings.first(), settings.count()))
+    }).collect()
+}
+
 /// What a `[TextureOverride*]` section claims of the draws it matches: the buffer's hash and the range of its indices.
 #[derive(Default)]
-pub struct Settings<'s> {
+pub(super) struct Settings<'s> {
     hash: Option<&'s str>,
     first: Option<&'s str>,
     count: Option<&'s str>,
@@ -148,4 +159,10 @@ fn filled(target: &str, condition: &Condition, files: &BTreeMap<Arc<str>, String
     let Some(holds) = conditions.holds(&across(namespace, target)) else { return vec![(target.to_string(), condition.clone())] };
     let own = |name: &str| if files.contains_key(name) { None } else { xxmi_syntax::namespace::own_resource(namespace, name) }.unwrap_or_else(|| name.to_string());
     holds.regions().into_iter().map(|(name, held)| (own(name), condition.and(&conditions.condition(&held)))).collect()
+}
+
+#[test]
+fn ranges_keep_hash_only_and_partial_claims_in_source_order() {
+    let source = b"[TextureOverrideA]\nhash = abcdef12\n[TextureOverrideB]\nhash = 00123456\nmatch_first_index = 0\n";
+    assert_eq!(ranges(source), [(0xabcdef12, None, None), (0x123456, Some(0), None)]);
 }

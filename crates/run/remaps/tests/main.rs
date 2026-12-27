@@ -6,7 +6,7 @@ mod remaps;
 
 mod fixture {
     use xxmi_frameworks::WWMI;
-    use xxmi_ini::Draws;
+    use xxmi_answer::draws::Draws;
 
     pub(crate) fn draws(source: &str) -> Draws {
         xxmi_ini::draws(&WWMI, source)

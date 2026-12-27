@@ -87,14 +87,6 @@ fn a_draw_that_binds_its_own_vertex_buffers_is_not_paired() {
 }
 
 #[test]
-fn numbered_resources_share_no_name_but_what_stands_before_their_numbers() {
-    let named = |names: [&str; 2]| super::prefix(names.map(String::from).iter());
-    assert_eq!(named(["resource005", "resource006"]), None);
-    assert_eq!(named(["resourcehair105", "resourcehair12"]).as_deref(), Some("resourcehair"));
-    assert_eq!(named(["resource11position", "resource11blend"]).as_deref(), Some("resource11"));
-}
-
-#[test]
 fn a_slot_bound_in_an_override_of_its_own_is_paired_by_its_name_as_the_rest_are() {
     let apart = TWO_OBJECTS.replace("vb1 = ResourceBodyTexcoord
 vb2 = ResourceBodyBlend

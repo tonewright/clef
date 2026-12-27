@@ -7,7 +7,9 @@ use xxmi_world::{Asking, Silent};
 use xxmi_facts::Seen;
 use xxmi_eval::load_set::Worked;
 use xxmi_kinds::Kind;
-use xxmi_ini::{draws_of, read_together_beside, read_together_named, Compare, Condition, Fade};
+use xxmi_ini::{draws_of, read_together_beside, read_together_named};
+use xxmi_logic::{Compare, Condition};
+use xxmi_blend::Fade;
 use xxmi_frameworks::WWMI;
 use xxmi_syntax::link::Registry;
 
@@ -307,9 +309,9 @@ const BODY_PARTS: &str = "namespace = Mine\n[Constants]\nglobal persist $skin = 
 const BODY_LISTS: &str = "namespace = Mine\n[CommandListEnd]\nResource\\RabbitFX\\FXMap = null\nrun = Commandlist\\RabbitFX\\Run\n[CommandListBody]\nrun = CommandListEnd\nResource\\RabbitFX\\Diffuse = ref ResourceBody\nif $skin == 1\n    Resource\\RabbitFX\\Normalmap = ref ResourceBodyN\nendif\nrun = CommandList\\RabbitFX\\SetTextures\n[CommandListDress]\nrun = CommandListEnd\nResource\\RabbitFX\\Diffuse = ref ResourceDress\nrun = CommandList\\RabbitFX\\SetTextures\n[CommandListNever]\nResource\\RabbitFX\\Diffuse = ref ResourceNever\n";
 const BODY_SHEETS: &str = "namespace = Mine\n[ResourceBody]\nfilename = Textures/Body.dds\n[ResourceBodyN]\nfilename = Textures/BodyN.dds\n[ResourceDress]\nfilename = Textures/Dress.dds\n[ResourceNever]\nfilename = Textures/Never.dds\n";
 
-fn worn_by(read: &xxmi_ini::Draws, resource: &str, role: &'static str, skin: i32) -> Vec<Vec<u32>> {
+fn worn_by(read: &xxmi_answer::draws::Draws, resource: &str, role: &'static str, skin: i32) -> Vec<Vec<u32>> {
     let at = BTreeMap::from([(String::from("\\mine\\skin"), skin)]);
-    let role = xxmi_ini::Role::new(role);
+    let role = xxmi_answer::role::Role::new(role);
     read.statements.iter().filter(|s| s.resource == resource && s.role == Some(role) && s.binds && s.condition.holds(&at)).map(|s| s.components.clone()).collect()
 }
 
@@ -343,7 +345,7 @@ fn a_register_a_list_another_ini_declares_binds_after_setting_a_role_ends_the_ro
     let read = &draws_of(&WWMI, &[parts, lists, sheets])[0];
     assert!(worn_by(read, "resource\\mine\\body", "diffuse", 0).is_empty(), "{:?}", read.statements);
     let heel = read.calls[0].bound.iter().flatten().flat_map(|way| &way.roles).collect::<Vec<_>>();
-    assert_eq!(heel, [&(xxmi_ini::Role::new("diffuse"), Some(String::from("resource\\mine\\heel")))]);
+    assert_eq!(heel, [&(xxmi_answer::role::Role::new("diffuse"), Some(String::from("resource\\mine\\heel")))]);
     let rebound = parts.replace("run = CommandListHeel\n", "run = CommandListHeel\nps-t60 = ref ResourceHeel\n");
     let lists = lists.replace("ps-t60 = ref ResourceHeel\n", "");
     let read = &draws_of(&WWMI, &[&rebound, &lists, sheets])[0];
@@ -363,7 +365,7 @@ fn a_role_is_declared_only_in_the_ini_whose_parts_run_its_list() {
 fn a_role_a_namespaced_ini_states_in_its_own_list_is_declared_once() {
     let ini = format!("{BODY_PARTS}{}", BODY_LISTS.replace("namespace = Mine\n", "")) + BODY_SHEETS.replace("namespace = Mine\n", "").as_str();
     let read = &draws_of(&WWMI, &[&ini])[0];
-    let diffuse = |resource: &str| read.statements.iter().filter(|s| s.resource == resource && s.role == Some(xxmi_ini::Role::new("diffuse"))).count();
+    let diffuse = |resource: &str| read.statements.iter().filter(|s| s.resource == resource && s.role == Some(xxmi_answer::role::Role::new("diffuse"))).count();
     assert_eq!((diffuse("resource\\mine\\body"), diffuse("resourcebody")), (0, 1), "{:?}", read.statements);
 }
 
@@ -433,7 +435,7 @@ const FACE_PART: &str = "namespace = Face\n[ResourceFaceIndex]\ntype = Buffer\nf
 const FACE_LIST: &str = "namespace = Drawn\n[CommandListDrawFace]\nrun = CommandListBegin\ndrawindexed = 36, 0, 0\nib = ref ResourceSavedIb\n[CommandListBegin]\nResourceSavedIb = ref ib\nrun = CommandList\\Head\\BindHeadStreams\n[ResourceSavedIb]\n";
 const HEAD_LENT: &str = "namespace = Head\n[Constants]\nglobal persist $enabled = 1\n[KeyHead]\nkey = VK_F2\ntype = cycle\n$enabled = 0,1\n[CommandListBindHeadStreams]\nib = ResourceHeadIndex\n[ResourceHeadIndex]\ntype = Buffer\nformat = DXGI_FORMAT_R32_UINT\nfilename = Meshes/Head_Index.buf\n";
 
-fn face(part: &str, list: &str) -> Vec<xxmi_ini::DrawCall> {
+fn face(part: &str, list: &str) -> Vec<xxmi_answer::call::DrawCall> {
     let theirs = BTreeSet::from([String::from("head")]);
     let mut together = read_together_named(&WWMI, &[&Registry::default()], (&[(r"Mods\M\Face\face.ini", part), (r"Mods\M\Face\list.ini", list)], &[(r"Mods\Lent\head.ini", HEAD_LENT)]), (&Asking::new(&Silent), &Default::default()), &|_, _| None, &Worked::default(), &theirs);
     together.draws.swap_remove(0).calls

@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["crates/*/*", "tools/*"]
+exclude = ["tools/checks"]
 
 [workspace.package]
 version = "0.1.0"
@@ -28,7 +29,6 @@ dxgi-family = { git = "https://github.com/tonewright/tessitura", rev = "303e2c71
 fnv-hash = { path = "crates/base/fnv-hash" }
 fx-hash = { git = "https://github.com/tonewright/tacet", rev = "9f21c6be231d7b249ba30eb8a24cf6a7f127d2e9" }
 key-chord = { git = "https://github.com/tonewright/lexicon", rev = "e68bb672b3be987ebc1716f772505715d948c92c", features = ["capture", "serde", "xxmi"] }
-metronome = { git = "https://github.com/tonewright/metronome", rev = "1ccb1468608e3b721d56a9774759d2e5586076bf" }
 packed = { path = "crates/base/packed" }
 side-by-side = { path = "crates/base/side-by-side" }
 tacet = { git = "https://github.com/tonewright/tacet", rev = "9f21c6be231d7b249ba30eb8a24cf6a7f127d2e9" }

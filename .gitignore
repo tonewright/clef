@@ -1,5 +1,6 @@
 # Builds, and what a comparison leaves
 /target/
+/tools/checks/target/
 /local/
 
 # A run's output stays on the machine that made it

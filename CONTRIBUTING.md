@@ -13,6 +13,7 @@ While working, run the narrow test: `cargo test --locked -p <crate> <words>`. Be
 ```
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
+cargo test --locked --manifest-path tools/checks/Cargo.toml
 cargo doc --locked --workspace --no-deps
 ```
 
@@ -36,9 +37,9 @@ change there is tried here first through a `[patch]`, as its CONTRIBUTING says, 
 pinned here for both of its crates. A project that meets Clef in one build pins the same one.
 
 Lexicon and Tacet are public. CI uses the Tonewright Dependencies GitHub App to read
-Metronome and Tessitura. Configure the Actions variable `DEPENDENCIES_APP_CLIENT_ID` and
+Tessitura. Configure the Actions variable `DEPENDENCIES_APP_CLIENT_ID` and
 the secret `DEPENDENCIES_APP_PRIVATE_KEY`. The [fetch step](.github/actions/sisters/action.yml)
-limits app access to those two private repositories.
+limits app access to that repository.
 
 ## Commits
 

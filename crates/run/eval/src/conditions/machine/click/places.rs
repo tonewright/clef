@@ -100,7 +100,7 @@ impl Machine<'_> {
             }
             self.at = q;
             let program = self.here();
-            out.extend(program.starts().into_iter().map(|(slot, number)| (self.cell(slot), number)));
+            out.extend(program.starts().iter().map(|&(slot, number)| (self.cell(slot), number)));
         }
         self.at = home;
         out

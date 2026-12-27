@@ -245,7 +245,7 @@ impl<'a> Walk<'a> {
                 self.facts[id as usize].unchecked |= program.checks.elsewhere(slot);
             }
         }
-        for (slot, number) in program.starts() {
+        for &(slot, number) in program.starts() {
             if let Some(id) = self.id(slot) {
                 self.facts[id as usize].default.get_or_insert(number);
             }

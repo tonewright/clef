@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use xxmi_menu::Clicks;
+use xxmi_answer::variable::Kind;
 use xxmi_program::Program;
 
 use super::clicked;
@@ -184,4 +185,17 @@ $hat = 1 - $hat
     ]);
     assert_eq!(named(&programs[0], &clicks[0].keys), ["keyslot"]);
     assert_eq!((clicks[1].hits.len(), clicks[1].writes.len()), (1, 2));
+}
+
+#[test]
+fn a_click_that_runs_a_list_another_ini_runs_every_frame_switches_nothing_the_list_works_out() {
+    let menu = "namespace = menu\n[KeySlot]\nkey = VK_LBUTTON\nrun = CommandListSlot\n[CommandListSlot]\nif cursor_x > 0.5\n    $\\part\\pick = 1 - $\\part\\pick\n    run = CommandList\\part\\Wear\nendif\n";
+    let kinds = |frame: &str| {
+        let part = format!("namespace = part\n[Constants]\nglobal persist $pick = 0\nglobal $worn = 0\n[Present]\n{frame}\n[CommandListWear]\n$worn = 7\nif $pick == 1\n    $worn = 9\nendif\n");
+        let programs = [Program::read(menu), Program::read(&part)];
+        let found = clicked(&LOADER, &programs.each_ref()).0;
+        [r"\part\pick", r"\part\worn"].map(|name| found.iter().find(|v| v.name == name).map(|v| v.kind))
+    };
+    assert_eq!(kinds("run = CommandListWear"), [Some(Kind::Menu), Some(Kind::Derived)]);
+    assert_eq!(kinds("$frames = 1"), [Some(Kind::Menu), Some(Kind::Menu)]);
 }

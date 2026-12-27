@@ -196,16 +196,17 @@ pub(super) fn sourced(walked: Vec<Walked>, earlier: &BTreeMap<usize, Vec<usize>>
         if ways.is_empty() {
             ways.push(Default::default());
         }
-        for ((source, (skeleton, palettes), shaded), by, slots, (besides, lent)) in ways {
+        let (last, mut left) = (ways.len() - 1, Some(one));
+        for (at, ((source, (skeleton, palettes), shaded), by, slots, (besides, lent))) in ways.into_iter().enumerate() {
+            let Some(one) = (if at == last { left.take() } else { left.clone() }) else { break };
             let written_by = written_by(&writers, &skeleton);
             let remapped = skeleton.as_deref().and_then(|name| *through.get(&(name.to_string(), ids(&source)))?);
             let condition = if split { conditions.condition(&either(&by)) } else { one.call.condition.clone() };
             let (beside, lent) = (drawing(settled(besides, conditions), bare), drawing(settled(rest_own(lent, &by), conditions), false));
             let cut = cut(&by, &condition, conditions, host);
             let bound = followed.then(|| bound_of(by, &condition, conditions));
-            let next = one.clone();
-            let call = DrawCall { source, slots, condition, bound, cut, skeleton, palettes, written_by, remapped, shaded, ..next.call };
-            out.push(Walked { call, beside, lent, ..next });
+            let call = DrawCall { source, slots, condition, bound, cut, skeleton, palettes, written_by, remapped, shaded, ..one.call };
+            out.push(Walked { call, beside, lent, ..one });
         }
     }
     redraws.game_ranges(&mut out);

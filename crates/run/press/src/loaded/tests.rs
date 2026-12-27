@@ -37,6 +37,8 @@ fn each_ini_steps_its_own_copy_once_through_its_longest_list_from_its_own_declar
     assert_eq!([2, 3].map(|times| pressed_times(&[runs], &none, "bow", times).0), [[1.0], [0.0]]);
     let shared = "[Constants]\n\n[KeyTail]\nkey = 1\ntype = cycle\n$\\x\\tail = 0,1\n";
     assert_eq!(pressed_times(&[shared, shared], &none, "\\x\\tail", 1), (vec![0.0, 0.0], 2));
+    let own = "namespace = x\n[Constants]\nglobal $tail = 0\n[KeyTail]\nkey = 1\ntype = cycle\n$tail = 0,1,2\n";
+    assert_eq!(pressed_times(&[own, "[Constants]\n$\\x\\tail = 1\n"], &none, "\\x\\tail", 1).0[0], 2.0);
 }
 
 #[test]

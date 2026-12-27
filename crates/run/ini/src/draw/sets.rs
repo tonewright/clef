@@ -63,11 +63,8 @@ impl Sets {
     }
 
     fn caller(&self, section: &str) -> String {
-        let mut passed = vec![section];
-        while let Some(by) = self.runs.get(passed[passed.len() - 1]).filter(|by| !passed.contains(&by.as_str())) {
-            passed.push(by);
-        }
-        passed[passed.len() - 1].to_string()
+        let callers = std::iter::successors(Some(section), |at| self.runs.get(*at).map(String::as_str));
+        callers.take(xxmi_program::DEPTH + 1).last().unwrap_or(section).to_string()
     }
 
     /// Every vertex buffer an override binds apart from the draws, a file's, each once at its slot.

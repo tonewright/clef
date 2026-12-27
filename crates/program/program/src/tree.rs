@@ -237,6 +237,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
     crate::composed::read(&mut program);
     program.pictures = crate::pictures::read(source, document, &program);
     program.tags.tested = crate::filters::tested(&program.nodes, &program.index.atoms);
+    program.starts = crate::starts::started(program.section("constants").map_or(&[][..], |at| &program.sections[at].body[..]), &program.nodes);
     program.checks = crate::checked::checks(&program);
     program.into()
 }

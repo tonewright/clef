@@ -64,15 +64,6 @@ impl Remaps {
         let drawn = self.tables.iter().filter(|(_, at)| *at == file).filter_map(|(part, _)| self.groups.get(part)).map(|&(map, _)| map.saturating_add(1)).max();
         Some(Length::Over(*self.maps_of.get(file)?, drawn.unwrap_or(0)))
     }
-
-    /// The part `component` drawn by the bones `group`, renumbered through `table` where it is.
-    pub fn build(&mut self, component: u32, group: (u32, u32), table: Option<String>) {
-        self.groups.insert(component, group);
-        match table {
-            Some(table) => _ = self.tables.insert(component, table),
-            None => _ = self.tables.remove(&component),
-        }
-    }
 }
 
 /// How long each map of a remap's table is.

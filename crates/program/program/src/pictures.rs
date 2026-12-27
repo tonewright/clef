@@ -9,7 +9,7 @@ use xxmi_logic::expr::Value;
 use xxmi_syntax::{Document, Fate, Register, SectionKind, Stage};
 
 use crate::{Lowered, Stmt};
-pub use xxmi_answer::texture::{PictureFilter, DEFAULT_CONFIDENCE};
+pub use xxmi_answer::texture::{PictureFilter};
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Pictures {

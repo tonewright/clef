@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use xxmi_program::{Program, Stmt, DEPTH};
@@ -74,7 +75,7 @@ pub(crate) fn entered(program: &Program, wanted: &dyn Fn(&str) -> bool) -> Vec<E
         };
         let whole = section.matched_whole().unwrap_or_else(|| event.clone());
         let mut written: Vec<usize> = Vec::new();
-        written_in(program, &section.body, 0, &mut written);
+        written_in(program, &section.body, 0, (&mut written, &mut BTreeSet::default()));
         for slot in written.into_iter().filter(|&slot| wanted(&program.index.names[slot])) {
             let mut s = Spelling::new(program, &spent);
             s.only = Some(slot);
@@ -85,12 +86,12 @@ pub(crate) fn entered(program: &Program, wanted: &dyn Fn(&str) -> bool) -> Vec<E
     out
 }
 
-fn written_in(program: &Program, body: &[Stmt], depth: usize, out: &mut Vec<usize>) {
+fn written_in(program: &Program, body: &[Stmt], depth: usize, (out, walked): (&mut Vec<usize>, &mut BTreeSet<(usize, usize)>)) {
     for stmt in body {
         match stmt {
-            Stmt::If(arms) => arms.iter().for_each(|(_, inner)| written_in(program, inner, depth, out)),
+            Stmt::If(arms) => arms.iter().for_each(|(_, inner)| written_in(program, inner, depth, (out, walked))),
             Stmt::Set { slot, .. } if *slot < program.index.names.len() && !out.contains(slot) => out.push(*slot),
-            Stmt::Run { to: Some(to), .. } if depth < DEPTH => written_in(program, &program.sections[*to].body, depth + 1, out),
+            Stmt::Run { to: Some(to), .. } if depth < DEPTH && walked.insert((*to, depth)) => written_in(program, &program.sections[*to].body, depth + 1, (out, walked)),
             _ => {}
         }
     }

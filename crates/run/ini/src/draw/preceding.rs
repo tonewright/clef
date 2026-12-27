@@ -112,7 +112,7 @@ pub(super) fn of<'s>(source: &'s str, document: &xxmi_syntax::Document<'s>, cond
     let mut out = Vec::new();
     for (name, claim, priority) in sections.claims() {
         let mut binds = Vec::new();
-        let mut reached = vec![(name.clone(), 1)];
+        let mut reached = vec![(name.clone(), 0)];
         let mut passes: Vec<String> = Vec::new();
         let mut next = 0;
         while let Some((list, depth)) = reached.get(next).cloned() {

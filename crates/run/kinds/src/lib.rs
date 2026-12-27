@@ -144,6 +144,11 @@ fn kinds_beside(programs: &[&Program], host: &dyn Host, theirs: &BTreeSet<String
         }
         maps.push(map);
     }
+    for (name, number) in xxmi_program::declared(programs) {
+        if let Some(&id) = ids.get(name) {
+            facts[id as usize].default = Some(number);
+        }
+    }
     let read = xxmi_fate::read_first(&LoadSet { programs, maps: &maps, reach: &reach }, programs.len(), names.len());
     facts.iter_mut().zip(read).for_each(|(facts, read)| facts.reading = read);
     let held = walk::held::held(programs, &maps, names.len());
@@ -172,14 +177,14 @@ impl xxmi_fate::Linked for LoadSet<'_> {
         Some(self.maps[q][slot]).filter(|&id| id != u32::MAX).map(|id| id as usize)
     }
 
-    fn away(&self, q: usize, id: usize) -> Option<(usize, usize)> {
-        self.reach[q].runs.get(&id).copied()
+    fn run(&self, q: usize, to: Option<usize>, id: usize) -> Option<(usize, usize)> {
+        self.reach[q].run(q, to, id)
     }
 }
 
 impl xxmi_fate::Keyed for LoadSet<'_> {
-    fn keyed(&self, q: usize, key: usize, at: usize) -> Option<(usize, usize)> {
-        self.reach[q].keys.get(&(key, at)).copied()
+    fn key(&self, q: usize, key: (usize, &xxmi_program::Key), at: usize) -> Option<(usize, usize)> {
+        self.reach[q].key(q, key, at)
     }
 }
 

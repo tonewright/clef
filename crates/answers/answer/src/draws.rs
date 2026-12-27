@@ -299,6 +299,7 @@ pub struct Removal {
 pub struct Declared(BTreeSet<String>);
 
 impl Declared {
+    /// The files of the buffers `declared`.
     pub fn of<'b>(declared: impl Iterator<Item = &'b Buffer>) -> Self {
         Self(declared.map(|buffer| buffer.file.to_ascii_lowercase()).collect())
     }

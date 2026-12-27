@@ -68,11 +68,11 @@ pub(super) fn declaration(reader: &mut Reader, key: Span, value: Span, text: Spa
     Some(Statement::Global { name, value, persist, locked })
 }
 
-/// Every global the loader declares in a file's `[Constants]`, in file order: its name with the `$`, its
-/// initialiser, and whether it is `persist`.
+/// Every global the loader declares in a file's `[Constants]`, in file order, the first declaration of a name alone:
+/// its name with the `$`, its initialiser, and whether it is `persist`.
 pub fn declarations(document: &Document) -> Vec<(Span, Option<Span>, bool)> {
     let sections = document.sections();
-    let mut out = Vec::new();
+    let (mut out, mut had) = (Vec::new(), std::collections::BTreeSet::new());
     for (at, section) in sections.iter().enumerate() {
         if section.kind != SectionKind::Constants || section.fate != Fate::Kept {
             continue;
@@ -84,7 +84,9 @@ pub fn declarations(document: &Document) -> Vec<(Span, Option<Span>, bool)> {
             .collect();
         for line in read_parts(&parts).lines {
             if let Statement::Global { name, value, persist, .. } = line.statement {
-                out.push((name, value, persist));
+                if had.insert(document.text(name).to_ascii_lowercase()) {
+                    out.push((name, value, persist));
+                }
             }
         }
     }

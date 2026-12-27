@@ -76,7 +76,7 @@ fn carriers(program: &Lowered, namer: &Namer, tagged: &[(usize, f64)]) -> Vec<Ca
         key.lists.iter().for_each(|(slot, _)| written[*slot].elsewhere = true);
     }
     let constants = program.sections.iter().find(|s| s.name == "constants");
-    let starts: FxMap<usize, f64> = constants.map(|s| crate::program::started(&s.body, &namer.nodes)).into_iter().flatten().collect();
+    let starts: FxMap<usize, f64> = constants.map(|s| crate::starts::started(&s.body, &namer.nodes)).into_iter().flatten().collect();
     let mut out = Vec::new();
     for (slot, of) in written.iter().enumerate() {
         let Some(&(_, set, reset)) = of.sets.first() else { continue };

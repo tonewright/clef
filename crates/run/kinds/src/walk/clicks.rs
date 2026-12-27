@@ -38,11 +38,16 @@ pub(in super::super) fn mark(programs: &[&Program], reach: &[Reach], maps: &[Vec
         }
     }
     let mut read: Vec<bool> = cursors.iter().zip(maps).map(|(cursor, map)| cursor.contains(&true) || map.iter().any(|&id| id != u32::MAX && shared[id as usize])).collect();
-    for (at, reach) in reach.iter().enumerate() {
-        reach.reached().for_each(|to| (read[at], read[to]) = (true, true));
+    let mut spread = true;
+    while std::mem::take(&mut spread) {
+        for (at, to) in reach.iter().enumerate().flat_map(|(at, reach)| reach.reached().map(move |to| (at, to))) {
+            spread |= read[at] != read[to];
+            (read[at], read[to]) = (read[at] || read[to], read[at] || read[to]);
+        }
     }
     let mut graph = Graph::new(facts);
     let entries: Vec<Vec<(u32, u32)>> = programs.iter().zip(&read).map(|(program, &read)| program.sections.iter().filter(|_| read).map(|_| (graph.node(), graph.node())).collect()).collect();
+    let framed = framed(programs, reach);
     let mut local_nodes = Vec::new();
     for (at, ((program, map), cursor)) in programs.iter().zip(maps).zip(&cursors).enumerate() {
         if !read[at] {
@@ -50,7 +55,7 @@ pub(in super::super) fn mark(programs: &[&Program], reach: &[Reach], maps: &[Vec
             found.push(None);
             continue;
         }
-        let mut ini = Ini { graph: &mut graph, at, program, reach: &reach[at], map, cursor, entries: &entries, locals: FxMap::default(), slots: Vec::new(), atoms: Vec::new(), section: usize::MAX, found: table::Found::default() };
+        let mut ini = Ini { graph: &mut graph, at, program, reach: &reach[at], map, cursor, entries: &entries, framed: &framed, locals: FxMap::default(), slots: Vec::new(), atoms: Vec::new(), section: usize::MAX, found: table::Found::default() };
         ini.build();
         local_nodes.push(ini.locals);
         found.push(Some(ini.found));
@@ -95,6 +100,18 @@ pub(in super::super) fn mark(programs: &[&Program], reach: &[Reach], maps: &[Vec
         (clicks.waits, clicks.drags) = (among(&waited), among(&dragged));
     }
     (locals, clicks)
+}
+
+fn framed(programs: &[&Program], reach: &[Reach]) -> FxSet<(usize, usize)> {
+    let mut out = FxSet::default();
+    let mut open: Vec<(usize, usize)> = programs.iter().enumerate().filter_map(|(q, program)| Some((q, program.section("present")?))).collect();
+    while let Some((q, at)) = open.pop() {
+        for stmt in &programs[q].sections[at].body {
+            let Stmt::Run { to, id, .. } = stmt else { continue };
+            open.extend(reach[q].run(q, *to, *id).filter(|&run| out.insert(run)));
+        }
+    }
+    out
 }
 
 #[derive(Clone, Copy)]
@@ -201,6 +218,7 @@ struct Ini<'a, 'g> {
     map: &'a [u32],
     cursor: &'a [bool],
     entries: &'a [Vec<(u32, u32)>],
+    framed: &'a FxSet<(usize, usize)>,
     locals: FxMap<usize, u32>,
     slots: Vec<usize>,
     atoms: Vec<usize>,
@@ -225,6 +243,9 @@ impl Ini<'_, '_> {
             let runs: Vec<(usize, usize)> = (0..key.positions()).filter_map(|at| self.reach.key(self.at, (k, key), at)).collect();
             self.rule(reads, none, direct, Act::Click(pressed));
             for &(q, to) in &runs {
+                if self.idle((q, to)) {
+                    continue;
+                }
                 self.rule(reads, none, direct, Act::Or(self.entries[q][to].0));
                 self.rule(reads, none, direct, Act::Click(self.entries[q][to].1));
             }
@@ -240,6 +261,12 @@ impl Ini<'_, '_> {
             self.section = at;
             self.body(&section.body, under, clicked);
         }
+    }
+
+    // What a list another ini runs every frame works out, a frame works out again, so a click that runs it too is not
+    // followed there. A value such a list keeps from what the click left is missed.
+    fn idle(&self, (q, to): (usize, usize)) -> bool {
+        q != self.at && self.framed.contains(&(q, to))
     }
 
     fn rule(&mut self, reads: (u32, u32), within: u32, direct: bool, act: Act) {
@@ -330,6 +357,9 @@ impl Ini<'_, '_> {
                     let Some((q, to)) = self.reach.run(self.at, *to, *id) else { continue };
                     let (reads, entry) = (self.reads(None).0, self.entries[q][to]);
                     self.found.runs.push((self.section, (q, to)));
+                    if self.idle((q, to)) {
+                        continue;
+                    }
                     self.rule(reads, under, false, Act::Or(entry.0));
                     self.rule(reads, clicked, false, Act::Click(entry.1));
                 }

@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 
 use fx_hash::FxMap;
 
-use xxmi_program::{Program, Stmt};
+use xxmi_program::{Key, Program, Stmt};
 use xxmi_logic::expr::{self, Expr};
 
 mod counted;
@@ -23,14 +23,14 @@ pub trait Linked {
     fn program(&self, q: usize) -> &Program;
     /// The id slot `slot` of ini `q` is counted by, where it is counted.
     fn id(&self, q: usize, slot: usize) -> Option<usize>;
-    /// The ini and section statement `id` of ini `q` runs, where it runs a list another ini holds.
-    fn away(&self, q: usize, id: usize) -> Option<(usize, usize)>;
+    /// The ini and section statement `id` of ini `q` runs, `to` where that is its own ([`xxmi_program::Reach::run`]).
+    fn run(&self, q: usize, to: Option<usize>, id: usize) -> Option<(usize, usize)>;
 }
 
 /// A load set whose keys a walk enters by: [`read_first`] starts from them.
 pub trait Keyed: Linked {
-    /// The ini and section key `key` of ini `q` runs at its position `at`, where another ini holds it.
-    fn keyed(&self, q: usize, key: usize, at: usize) -> Option<(usize, usize)>;
+    /// The ini and section `key`, the `k`th of ini `q`, runs at its position `at` ([`xxmi_program::Reach::key`]).
+    fn key(&self, q: usize, key: (usize, &Key), at: usize) -> Option<(usize, usize)>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -56,7 +56,7 @@ pub fn read_first(link: &dyn Keyed, count: usize, ids: usize) -> Vec<Read> {
         let mut runs = Vec::new();
         program.sections.iter().for_each(|section| ran(&section.body, &mut runs));
         for (to, id) in runs {
-            if let Some((r, at)) = to.map(|at| (q, at)).or_else(|| link.away(q, id)) {
+            if let Some((r, at)) = link.run(q, to, id) {
                 reached[r][at] = true;
             }
         }
@@ -72,7 +72,7 @@ pub fn read_first(link: &dyn Keyed, count: usize, ids: usize) -> Vec<Read> {
         for (k, key) in program.keys().iter().enumerate() {
             key.conditions.iter().flatten().for_each(|&condition| expr::reads(&program.nodes, condition, &mut slots, &mut Vec::new()));
             slots.extend(key.lists.iter().map(|(slot, _)| *slot));
-            roots.extend(key.runs.iter().flatten().map(|&to| (q, to)).chain((0..key.positions()).filter_map(|at| link.keyed(q, k, at))));
+            roots.extend((0..key.positions()).filter_map(|at| link.key(q, (k, key), at)));
         }
         for (r, at) in roots {
             let Some(fate) = fates.section(link, r, at, Part::Whole) else { return vec![Read::First; ids] };
@@ -136,7 +136,7 @@ impl Fates {
                     fate.written.extend(link.id(q, *slot));
                 }
                 Stmt::Run { to, split, id, .. } => {
-                    let Some((r, at)) = to.map(|at| (q, at)).or_else(|| link.away(q, *id)) else { continue };
+                    let Some((r, at)) = link.run(q, *to, *id) else { continue };
                     let part = match (split, post) {
                         (false, _) => Part::Whole,
                         (true, false) => Part::Pre,

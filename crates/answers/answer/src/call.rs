@@ -46,14 +46,17 @@ pub struct Stood {
 }
 
 impl Bound {
+    /// Nothing bound, where `condition` holds.
     pub fn none(condition: Condition) -> Self {
         Bound { condition, registers: Vec::new(), roles: Vec::new(), pictures: Vec::new(), swaps: Vec::new(), stood: Vec::new() }
     }
 
+    /// Whether it binds nothing.
     pub fn is_empty(&self) -> bool {
         self.registers.is_empty() && self.roles.is_empty() && self.pictures.is_empty() && self.swaps.is_empty() && self.stood.is_empty()
     }
 
+    /// Whether it binds what `other` does, wherever each holds.
     pub fn binds_as(&self, other: &Bound) -> bool {
         (&self.registers, &self.roles, &self.pictures, &self.swaps, &self.stood) == (&other.registers, &other.roles, &other.pictures, &other.swaps, &other.stood)
     }
@@ -139,6 +142,7 @@ pub struct DrawCall {
 }
 
 impl DrawCall {
+    /// A draw of `count` indices of `component` from `first_index`, always drawn, nothing read of what it wears yet.
     pub fn drawn(component: u32, first_index: u32, count: u32, label: Option<String>) -> DrawCall {
         let (bound, skeleton, shaded, layer, ordinal) = (None, Skeleton::Unknown, None, None, None);
         DrawCall { component, first_index, count, base_vertex: None, whole: false, label, condition: Condition::always(), opacity: None, fade: None, cut: None, listed: Vec::new(), slots: Vec::new(), source: DrawSource::default(), bound, skeleton, palettes: Vec::new(), written_by: None, remapped: None, shaded, layer, ordinal, ordinals: Vec::new(), into: None, left: Vec::new(), reached: 0 }
@@ -172,6 +176,7 @@ pub struct Slots {
 }
 
 impl Slots {
+    /// Adds these to `ways` where they are not among them.
     pub fn add_to(self, ways: &mut Vec<Self>) {
         if !ways.contains(&self) {
             ways.push(self);

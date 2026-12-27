@@ -5,6 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use fx_hash::FxSet;
 use xxmi_logic::expr::{eval, Expr, Value};
 
 use crate::program::{Lowered, Stmt};
@@ -21,8 +22,9 @@ impl Lowered {
         }
         let mut seen: BTreeMap<String, Shows> = BTreeMap::new();
         for (_, section) in self.overrides().filter(|(_, s)| !s.geometry) {
+            let mut walked = FxSet::default();
             let Some(hash) = section.hash() else { continue };
-            self.shows(&section.body, false, seen.entry(hash.to_ascii_lowercase()).or_default(), 0);
+            self.shows(&section.body, false, (seen.entry(hash.to_ascii_lowercase()).or_default(), &mut walked), 0);
         }
         seen.into_iter().filter(|(_, s)| s.shown && !s.bare).map(|(hash, _)| hash).collect()
     }
@@ -34,13 +36,13 @@ impl Lowered {
         cleared && !self.overrides().any(|(_, s)| !s.geometry && Stmt::any(&s.body, &flag))
     }
 
-    fn shows(&self, body: &[Stmt], under: bool, seen: &mut Shows, depth: usize) {
+    fn shows(&self, body: &[Stmt], under: bool, (seen, walked): (&mut Shows, &mut FxSet<(usize, usize, bool)>), depth: usize) {
         for stmt in body {
             match stmt {
                 Stmt::Line { shows: true, .. } | Stmt::Run { to: None, .. } => seen.saw(under),
-                Stmt::Run { to: Some(to), .. } if self.sections[*to].shows && depth < DEPTH => self.shows(&self.sections[*to].body, under, seen, depth + 1),
-                Stmt::Run { to: Some(to), .. } if self.sections[*to].shows => seen.saw(under),
-                Stmt::If(arms) => arms.iter().for_each(|(test, body)| self.shows(body, under || test.as_ref().is_some_and(|t| self.needs_presence(*t)), seen, depth)),
+                Stmt::Run { to: Some(to), .. } if self.sections[*to].shows && depth >= DEPTH => seen.saw(under),
+                Stmt::Run { to: Some(to), .. } if self.sections[*to].shows && walked.insert((*to, depth, under)) => self.shows(&self.sections[*to].body, under, (seen, walked), depth + 1),
+                Stmt::If(arms) => arms.iter().for_each(|(test, body)| self.shows(body, under || test.as_ref().is_some_and(|t| self.needs_presence(*t)), (seen, walked), depth)),
                 _ => {}
             }
         }

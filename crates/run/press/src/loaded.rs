@@ -37,7 +37,7 @@ impl Loaded {
             let written: BTreeSet<String> = pieces().flat_map(|(_, sets)| sets).map(|(name, _)| name.to_ascii_lowercase()).collect();
             let read = pieces().flat_map(|(when, _)| when.meaning().support()).map(str::to_ascii_lowercase);
             let ran: BTreeSet<String> = read.chain(written.iter().cloned()).collect();
-            let declared = |name: &str| ini.program.declared(name).or_else(|| across.get(name).copied());
+            let declared = |name: &str| across.get(name).copied().or_else(|| ini.program.declared(name));
             let mut mine: BTreeMap<String, f64> = ran.into_iter().filter_map(|name| declared(&name).map(|at| (name, at))).collect();
             let pulses = ini.program.pulses();
             let put_back = |name: &str| pulses.iter().find(|(slot, _)| ini.program.index.names[*slot].eq_ignore_ascii_case(name)).map(|(_, at)| *at);

@@ -12,7 +12,7 @@ static WORDS: LazyLock<Mutex<BTreeSet<&'static str>>> = LazyLock::new(Mutex::def
 
 /// The word a game calls one of its texture roles, as a library's table spells it.
 ///
-/// Only a word: what it means, and whether the game has it, is the game's (`xxmi-game`). Ordered by the word.
+/// Only a word: what it means, and whether the game has it, is the game's. Ordered by the word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Role(&'static str);
 

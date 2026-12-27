@@ -16,7 +16,7 @@ pub fn stated(framework: &Framework, program: &Program, menu: &Menu) -> Stated {
     let named = |slot: usize| program.index.names[slot].clone();
     Stated {
         namespace: program.namespace().map(str::to_string),
-        starts: program.starts().into_iter().map(|(slot, number)| (named(slot), number)).collect(),
+        starts: program.starts().iter().map(|&(slot, number)| (named(slot), number)).collect(),
         keys: program.keys().iter().map(|key| key_section(program, key)).collect(),
         textures_read: program.textures_read(),
         buffers_read: program.buffers_read(),

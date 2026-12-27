@@ -391,3 +391,10 @@ fn an_ini_param_past_a_lane_is_a_write_of_the_mod_s_own_key_unless_another_secti
     let drives = |section: &str, within| named(&super::clicked_laned(&LOADER, &[&program], &[(String::from(section), xxmi_host::Weighs { first: 400, step: 4, within })], &Default::default()).0, "grow").drives.clone();
     assert_eq!([drives("customshaderkeys", false), drives("present", true), drives("customshaderkeys", true)], [vec![Drive::OwnKey(2)], vec![Drive::OwnKey(2)], vec![Drive::Shader]]);
 }
+
+#[test]
+fn a_variable_starts_where_a_later_ini_that_only_sets_it_leaves_it() {
+    let one = "namespace = n\n[Constants]\nglobal $x = 1\n[KeyX]\nkey = x\ntype = cycle\n$x = 1,7\n[TextureOverrideA]\nhash = aaaa0000\nif $x == 7\n    drawindexed = 3, 0, 0\nendif\n";
+    let found = of(&[one, "namespace = m\n[Constants]\n$\\n\\x = 7\n"]);
+    assert_eq!(found.iter().find(|v| v.name.ends_with('x')).map(|v| v.default), Some(7.0));
+}

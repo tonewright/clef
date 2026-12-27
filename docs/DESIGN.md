@@ -52,8 +52,10 @@ one door below, and one thing about them is wrong:
    variant. What the inis' texts test is asked before they run and the rest as a run comes to it, and an answer's
    questions are written down in their own order, so they are the same at any number of threads. A question has no
    effect: asked for a vertex stream a pass lays, a host says what it would be, and writes it when it likes.
-4. **An answer is plain data.** Its types are one crate, `xxmi-answer`, which stands above everything that reads or runs
-   an ini, so a caller that only reads answers builds none of that. It holds no program: what a caller read off one, a key's section, a namespace, the
+4. **An answer is plain data.** Its types are one crate, `xxmi-answer`, over the conditions and expressions they
+   hold, so a caller that only reads answers builds nothing that runs an ini. What a whole read hands out together
+   (`clef::Read` and the keys' presses) stays with what makes it. It holds no program: what a caller read off one, a
+   key's section, a namespace, the
    registers tested, is told beside the draws (`Stated`). Each distinct condition, and each name, is written once in its
    bytes, whatever holds it.
 5. **What cannot be worked out is unknown, and named.** Work is counted and charged by the size of what it uses, against

@@ -59,6 +59,7 @@ pub struct Lowered {
     /// Whether `[Constants]` declares a slot `persist`.
     pub persist: Vec<bool>,
     pub(crate) globals: Vec<bool>,
+    pub(crate) starts: Vec<(usize, f64)>,
     pub(crate) keys: Vec<Key>,
     /// The namespace the file declares, keyed as the loader keys it.
     pub(crate) namespace: Option<String>,
@@ -71,7 +72,7 @@ pub struct Lowered {
     pub elsewhere: FxMap<usize, String>,
     pub(crate) tags: Tags,
     /// By expression node: whether a condition there is false wherever the shader-derived variables it reads rest,
-    /// as `xxmi-eval`'s `derived` marks it.
+    /// as [`crate::derived`] marks it.
     pub unreached: Vec<bool>,
     pub(crate) layouts: Vec<(usize, LayoutOverride)>,
     pub(crate) pictures: crate::pictures::Pictures,
@@ -422,25 +423,6 @@ impl Key {
     }
 }
 
-/// What `body`, `[Constants]` as it is lowered, leaves each variable at that a line of its own sets to a number: the last
-/// such line's, a declaration standing before every other line.
-pub(crate) fn started(body: &[Stmt], nodes: &[Node]) -> Vec<(usize, f64)> {
-    let mut out: Vec<(usize, f64)> = Vec::new();
-    let mut at: FxMap<usize, usize> = FxMap::default();
-    for stmt in body {
-        let Stmt::Set { slot, value: Some(value), .. } = stmt else { continue };
-        let Some(number) = value.number(nodes) else { continue };
-        match at.get(slot) {
-            Some(&at) => out[at].1 = number,
-            None => {
-                at.insert(*slot, out.len());
-                out.push((*slot, number));
-            }
-        }
-    }
-    out
-}
-
 impl Lowered {
     /// The position of the section `name`, lowercased, where the ini holds one.
     pub fn section(&self, name: &str) -> Option<usize> {
@@ -449,12 +431,13 @@ impl Lowered {
 
     /// The number `[Constants]` starts a variable at, by its name in any namespace.
     pub fn declared(&self, name: &str) -> Option<f64> {
-        declared_among(self.starts().into_iter().map(|(slot, number)| (self.index.names[slot].as_str(), number)), name)
+        declared_among(self.starts.iter().map(|&(slot, number)| (self.index.names[slot].as_str(), number)), name)
     }
 
-    /// Each variable `[Constants]` starts at a number, once, by slot, with the number, in file order.
-    pub fn starts(&self) -> Vec<(usize, f64)> {
-        started(self.section("constants").map_or(&[][..], |at| &self.sections[at].body[..]), &self.nodes)
+    /// Each variable `[Constants]` starts at a number, once, by slot, with the number. A line under an `if`, or one that
+    /// sets no plain number, is not worked out.
+    pub fn starts(&self) -> &[(usize, f64)] {
+        &self.starts
     }
 
     /// Every variable `[Constants]` declares, by its name in the program, and whether it is `persist`.
@@ -627,7 +610,7 @@ pub(super) fn key_line(key: &mut Key, left: &str, right: &str, single: Option<f6
 
 pub(super) fn key_settings(key: &mut Key, entries: &[(&str, &str)]) {
     let first = |name: &str| entries.iter().find(|(left, _)| left.trim().eq_ignore_ascii_case(name)).map(|(_, right)| right.trim());
-    key.kind = first("type").map_or(ToggleKind::Activate, ToggleKind::parse);
+    key.kind = first("type").map_or(ToggleKind::Activate, kind_of);
     key.wrap = first("wrap").and_then(boolean).unwrap_or(true);
     key.smart = first("smart").and_then(boolean).unwrap_or(true);
     key.glides = first("transition").is_some_and(|time| time.parse::<f64>() != Ok(0.0));
@@ -691,5 +674,14 @@ fn through_runs(program: &mut Lowered, index: &mut Index) {
         if !changed {
             return;
         }
+    }
+}
+
+fn kind_of(raw: &str) -> ToggleKind {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "cycle" => ToggleKind::Cycle,
+        "hold" => ToggleKind::Hold,
+        "toggle" => ToggleKind::Toggle,
+        _ => ToggleKind::Activate,
     }
 }

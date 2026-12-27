@@ -130,7 +130,7 @@ pub fn read(source: &str, document: &xxmi_syntax::Document, lines: &[&str], cond
         } else if let (Some(rest), Some((map, count, length, table))) = (after_ci(key, COPIED), &palette) {
             let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
             if let Ok(copied) = digits.parse::<u32>() {
-                out.build(copied, (*map, *count), table.clone());
+                build(&mut out, copied, (*map, *count), table.clone());
                 add(out.lengths.entry(*map).or_default(), length);
             }
         }
@@ -146,7 +146,7 @@ pub fn read(source: &str, document: &xxmi_syntax::Document, lines: &[&str], cond
         if let [one] = under.into_iter().collect::<Vec<_>>()[..] {
             if let Some(&group) = out.groups.get(&one) {
                 let table = out.tables.get(&one).cloned();
-                out.build(component, group, table);
+                build(&mut out, component, group, table);
             }
         }
     }
@@ -234,5 +234,13 @@ fn add(into: &mut Vec<u32>, more: &[u32]) {
         if !into.contains(&n) {
             into.push(n);
         }
+    }
+}
+
+pub(crate) fn build(remaps: &mut Remaps, component: u32, group: (u32, u32), table: Option<String>) {
+    remaps.groups.insert(component, group);
+    match table {
+        Some(table) => _ = remaps.tables.insert(component, table),
+        None => _ = remaps.tables.remove(&component),
     }
 }

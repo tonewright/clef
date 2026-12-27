@@ -42,11 +42,11 @@ pub mod eval {
     pub use xxmi_framework_table::fixture;
     pub use xxmi_cycle::{entry_at, step, stood, Stepping};
     pub use xxmi_eval::Taken;
-    pub use xxmi_facts::{shifted, Bound, Seen};
+    pub use xxmi_facts::{shifted, whole, Bound, Seen};
     pub use xxmi_framework_table::Framework;
     pub use xxmi_host::{Host, Scene};
     pub use xxmi_logic::expr::Value;
-    pub use xxmi_menu::{rows, Button, Icon, Menu, Press};
+    pub use xxmi_menu::{icons, rows, Button, Icon, Menu, Press};
     pub use xxmi_program::{derived, hash_tags, is_parameter, numbered, Key, LayoutChange, LayoutOverride, PictureFilter, Program, Unmatched};
 }
 pub use xxmi_kinds as kinds;

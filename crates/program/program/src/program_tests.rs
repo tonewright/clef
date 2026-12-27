@@ -66,7 +66,8 @@ global $a = 2
 global persist $b = 0.5
 global $c
 global $d = $a + 1
-$f = 5
+post $f = 5
+$f = 3
 global $f = 1
 global $a = 9
 [Present]
@@ -74,7 +75,7 @@ $e = 7
 ");
     assert_eq!(["a", "b", "c", "d", "e", "f"].map(|name| program.declared(name)), [Some(2.0), Some(0.5), Some(0.0), None, None, Some(5.0)]);
     assert_eq!((program.declared(r"\m\a"), program.declared(r"\n\a")), (Some(2.0), None));
-    assert_eq!(program.starts().into_iter().map(|(_, number)| number).collect::<Vec<_>>(), [2.0, 0.5, 0.0, 5.0]);
+    assert_eq!(program.starts().iter().map(|&(_, number)| number).collect::<Vec<_>>(), [2.0, 0.5, 0.0, 5.0]);
 }
 
 #[test]
@@ -104,4 +105,15 @@ fn a_target_past_the_first_is_bound_or_null_by_its_own_part_s_facts() {
     let program = Program::read("").seeing(xxmi_facts::Seen::default().targeted(0, 3, [(0, 10), (1, 24), (7, 0)]));
     let read = ["o1@0,3", "o7@0,3", "o4@0,3", "o7@3,6", "o7", "ps-t7@0,3"].map(|name| program.target_atom(name));
     assert_eq!(read, [Some(Program::BOUND_TARGET), Some(0.0), None, None, None, None]);
+}
+
+#[test]
+fn a_shared_variable_starts_where_the_last_line_of_any_ini_leaves_it_and_a_post_one_runs_after_the_others() {
+    let declared = |inis: [&str; 2]| {
+        let programs = inis.map(Program::read);
+        crate::declared(&programs.each_ref())[r"\p\x"]
+    };
+    let own = |lines: &str| format!("namespace = p\n[Constants]\nglobal $x = 1\n{lines}");
+    let sets = "[Constants]\n$\\p\\x = 7\n";
+    assert_eq!([declared([sets, &own("")]), declared([sets, &own("$x = 3\n")]), declared([&own("$x = 3\n"), sets]), declared([&own("post $x = 3\n"), sets])], [7.0, 3.0, 7.0, 3.0]);
 }

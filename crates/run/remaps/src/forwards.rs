@@ -104,7 +104,7 @@ impl Forwards {
             if let [group] = groups.into_iter().collect::<Vec<_>>()[..] {
                 let tables: BTreeSet<&Option<String>> = runs.iter().map(|run| &run.table).collect();
                 let table = tables.first().filter(|_| tables.len() == 1).and_then(|table| (*table).clone());
-                remaps.build(part, group, table);
+                crate::build(&mut remaps, part, group, table);
                 runs.iter().for_each(|run| add(remaps.lengths.entry(group.0).or_default(), &run.lengths));
             } else if gathers && runs.is_empty() {
                 remaps.groups.remove(&part);

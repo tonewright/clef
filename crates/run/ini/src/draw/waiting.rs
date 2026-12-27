@@ -75,7 +75,7 @@ pub(super) fn guarded(programs: &[Program]) -> Option<Vec<Program>> {
 fn composed(programs: &[Program], found: &[Conditions], draws: &[Draws]) -> Option<Vec<Program>> {
     let live = |render: &Result<xxmi_shaded::Render, Refused>| match render {
         Ok(render) => render.left.iter().any(|(_, left)| *left == xxmi_shaded::Left::Picture),
-        Err(why) => why.may_compose(),
+        Err(why) => may_compose(why),
     };
     let refused = draws.iter().enumerate().flat_map(|(at, read)| read.renders.iter().filter(|(_, render)| live(render)).map(move |(section, _)| (at, section.to_ascii_lowercase())));
     let guarded = found.iter().enumerate().flat_map(|(home, found)| found.guarded().iter().map(move |(at, shader)| (at.unwrap_or(home), shader.clone())));
@@ -88,4 +88,12 @@ fn composed(programs: &[Program], found: &[Conditions], draws: &[Draws]) -> Opti
         }
     }
     more
+}
+
+fn may_compose(why: &Refused) -> bool {
+    match why {
+        Refused::Replaces | Refused::Stale | Refused::Worn(_) | Refused::Draws(_) | Refused::Unreached => true,
+        Refused::Shared(_) | Refused::Undeclared(_) | Refused::Format(_) | Refused::Size(_) | Refused::VertexBuffer | Refused::Writes(_) | Refused::Gap(_) | Refused::DrawnBy(_) => false,
+        Refused::Topology(_) | Refused::Instances(_) | Refused::Stage(_) | Refused::Stages | Refused::Blends(_) | Refused::Masked(_) | Refused::States(_) => false,
+    }
 }

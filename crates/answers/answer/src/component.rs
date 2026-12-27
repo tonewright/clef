@@ -64,7 +64,7 @@ pub struct ComponentInfo {
     /// left, which the loader's order decides.
     pub unranged: Vec<String>,
     /// The part whose posed vertices its draws are drawn from, where that part's section saved them and this one's
-    /// bound the copy: set by `xxmi_meshes::by_set`, which gives such draws a mesh of their own.
+    /// bound the copy: set by a caller that gives such draws a mesh of their own.
     pub copied: Option<Copied>,
     /// Whether *any* draw of this component is drawn with alpha blending.
     ///

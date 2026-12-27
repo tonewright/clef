@@ -332,3 +332,11 @@ fn globals_leave_constants_before_its_command_list_is_read() {
     assert!(matches!(found[0], Statement::Assign { .. }));
     assert!(matches!(found[1], Statement::Global { .. }));
 }
+
+#[test]
+fn a_global_declared_again_is_the_first_one_alone() {
+    let source = "[Constants]\nglobal $x = 1\nglobal persist $X = 2\nglobal $y\n";
+    let document = xxmi_syntax::Document::parse(source.as_bytes(), xxmi_syntax::Origin::Included);
+    let read: Vec<_> = xxmi_syntax::statement::declarations(&document).into_iter().map(|(name, value, persist)| (document.text(name), value.map(|value| document.text(value)), persist)).collect();
+    assert_eq!(read, [(&b"$x"[..], Some(&b"1"[..]), false), (&b"$y"[..], None, false)]);
+}

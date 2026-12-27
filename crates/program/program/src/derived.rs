@@ -56,7 +56,7 @@ pub fn shader_derived(mut programs: Vec<Program>) -> Vec<Program> {
     }
     let mut rest: Vec<Vec<Option<f64>>> = derived.iter().map(|of| vec![None; of.len()]).collect();
     for (p, program) in programs.iter().enumerate() {
-        for (slot, number) in program.starts().into_iter().filter(|(slot, _)| derived[p][*slot]) {
+        for (slot, number) in program.starts().iter().copied().filter(|(slot, _)| derived[p][*slot]) {
             same(&programs, p, slot).into_iter().for_each(|(q, at)| rest[q][at] = Some(number));
         }
     }

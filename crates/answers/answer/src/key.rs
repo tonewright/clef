@@ -19,18 +19,6 @@ pub enum ToggleKind {
     Toggle,
 }
 
-impl ToggleKind {
-    /// From a `[Key*]` section's `type =`; a word the loader does not know is its default.
-    pub fn parse(raw: &str) -> Self {
-        match raw.trim().to_ascii_lowercase().as_str() {
-            "cycle" => Self::Cycle,
-            "hold" => Self::Hold,
-            "toggle" => Self::Toggle,
-            _ => Self::Activate,
-        }
-    }
-}
-
 /// One `[Key*]` section as it is written: when a press of it is taken and what that writes, the answer's keys say.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct KeySection {

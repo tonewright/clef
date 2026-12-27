@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! A mod's inis run concretely to rest at one set of values: `[Constants]` once, then every override the game draws
-//! and `[Present]`, frame after frame until nothing they hold changes, over the [`Program`] `xxmi-eval` lowers. Says
+//! and `[Present]`, frame after frame until nothing they hold changes, over the [`Program`] `xxmi-program` lowers. Says
 //! which lines ran, what each draw bound, and what the variables hold at rest; the checks hold a description to it.
 
 #[cfg(any(test, feature = "agreement"))]

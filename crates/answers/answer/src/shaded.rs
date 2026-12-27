@@ -260,17 +260,6 @@ pub struct Drawn {
     pub strip: bool,
 }
 
-impl Refused {
-    /// Whether the pass may still compose its texture, which wants no file it stands for: what refused it is where and how often it is drawn or worn, never what it draws.
-    pub fn may_compose(&self) -> bool {
-        match self {
-            Refused::Replaces | Refused::Stale | Refused::Worn(_) | Refused::Draws(_) | Refused::Unreached => true,
-            Refused::Shared(_) | Refused::Undeclared(_) | Refused::Format(_) | Refused::Size(_) | Refused::VertexBuffer | Refused::Writes(_) | Refused::Gap(_) | Refused::DrawnBy(_) => false,
-            Refused::Topology(_) | Refused::Instances(_) | Refused::Stage(_) | Refused::Stages | Refused::Blends(_) | Refused::Masked(_) | Refused::States(_) => false,
-        }
-    }
-}
-
 /// Why a register or a parameter the ini sets is left out of a render's statement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Left {

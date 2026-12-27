@@ -75,3 +75,14 @@ fn a_section_wears_what_the_last_of_many_lists_it_runs_binds() {
     let sheets = format!("{}{lists}[CommandListLast]\n{bind}", sheets().replace(bind, &format!("{runs}run = CommandListLast\n")));
     assert!(wears(&draws_of(&[&mesh(), &sheets])[0], 30).contains(&("diffuse", String::from("Body.dds"))));
 }
+
+#[test]
+fn a_section_wears_what_a_list_nested_as_deep_as_the_loader_runs_binds_and_not_one_deeper() {
+    let bind = "Resource\\RabbitFX\\Diffuse = ref ResourceBody\n";
+    let nested = |depth: usize| {
+        let lists: String = (1..depth).map(|n| format!("[CommandListPart{n}]\nrun = CommandListPart{}\n", n + 1)).collect();
+        format!("{}{lists}[CommandListPart{depth}]\n{bind}", sheets().replace(bind, "run = CommandListPart1\n"))
+    };
+    let worn = |depth: usize| wears(&draws_of(&[&mesh(), &nested(depth)])[0], 30).contains(&("diffuse", String::from("Body.dds")));
+    assert_eq!([worn(xxmi_program::DEPTH), worn(xxmi_program::DEPTH + 1)], [true, false]);
+}

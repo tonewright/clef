@@ -61,8 +61,8 @@ impl Linked for Link<'_, '_> {
         Some(self.beside.map_or(slot, |b| b.cells[q][slot]))
     }
 
-    fn away(&self, q: usize, id: usize) -> Option<(usize, usize)> {
-        self.beside?.reach[q].runs.get(&id).copied()
+    fn run(&self, q: usize, to: Option<usize>, id: usize) -> Option<(usize, usize)> {
+        self.beside.map_or_else(|| to.map(|to| (q, to)), |b| b.reach[q].run(q, to, id))
     }
 }
 

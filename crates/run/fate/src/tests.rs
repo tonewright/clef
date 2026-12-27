@@ -15,14 +15,14 @@ impl Linked for Alone<'_> {
         Some(slot)
     }
 
-    fn away(&self, _: usize, _: usize) -> Option<(usize, usize)> {
-        None
+    fn run(&self, q: usize, to: Option<usize>, _: usize) -> Option<(usize, usize)> {
+        to.map(|to| (q, to))
     }
 }
 
 impl Keyed for Alone<'_> {
-    fn keyed(&self, _: usize, _: usize, _: usize) -> Option<(usize, usize)> {
-        None
+    fn key(&self, q: usize, key: (usize, &xxmi_program::Key), at: usize) -> Option<(usize, usize)> {
+        xxmi_program::Reach::default().key(q, key, at)
     }
 }
 

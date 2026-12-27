@@ -3,8 +3,8 @@
 
 use crate::{Binary, Expr, Node, Nodes, Unary};
 
-/// `(int32_t)value` as MSVC's truncating conversion yields it: out of range or NaN is `INT_MIN`.
-pub fn to_int(value: f32) -> i32 {
+// As MSVC's truncating conversion yields it: out of range or NaN is `INT_MIN`.
+fn to_int(value: f32) -> i32 {
     if value.is_nan() || !(-2_147_483_648.0..2_147_483_648.0).contains(&value) {
         i32::MIN
     } else {

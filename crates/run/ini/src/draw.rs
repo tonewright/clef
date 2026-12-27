@@ -149,8 +149,7 @@ pub fn shape(framework: &Framework, source: &str) -> Draws {
     draws_with(framework, source, &xxmi_eval::Conditions::none())
 }
 
-/// [`draws`], each line under the condition `conditions` has for it.
-pub fn draws_with(framework: &Framework, source: &str, conditions: &xxmi_eval::Conditions) -> Draws {
+fn draws_with(framework: &Framework, source: &str, conditions: &xxmi_eval::Conditions) -> Draws {
     let source = source.strip_prefix('\u{feff}').unwrap_or(source);
     let document = xxmi_syntax::Document::parse(source.as_bytes(), xxmi_syntax::Origin::Included);
     draws_in(source, &document, conditions, &xxmi_host::Scene::at_rest(framework), (&lists::Elsewhere::default(), 0), &BTreeSet::new())

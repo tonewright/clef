@@ -154,8 +154,7 @@ impl<'a> Reader<'a> {
     }
 }
 
-/// A key past the `pre ` or `post ` it opens with, any case, and which list that puts its line in.
-pub fn phased(key: &[u8]) -> (Phase, &[u8]) {
+fn phased(key: &[u8]) -> (Phase, &[u8]) {
     if starts(key, "post ") {
         (Phase::Post, &key[5..])
     } else if starts(key, "pre ") {

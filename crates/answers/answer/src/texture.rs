@@ -10,8 +10,7 @@ use xxmi_logic::Condition;
 
 use crate::role::Role;
 
-/// A filter's confidence where its `match_confidence` states none.
-pub const DEFAULT_CONFIDENCE: f64 = 0.75;
+const DEFAULT_CONFIDENCE: f64 = 0.75;
 
 /// One file the mod supplies, and what it stands in for.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

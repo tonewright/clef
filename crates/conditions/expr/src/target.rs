@@ -44,8 +44,7 @@ impl Evaluation {
         matches!(self, Self::LayoutFormat | Self::LayoutOffset)
     }
 
-    /// Whether it names a range of a pool or of slots.
-    pub fn is_range(self) -> bool {
+    fn is_range(self) -> bool {
         matches!(self, Self::PoolRange | Self::SlotRange)
     }
 }

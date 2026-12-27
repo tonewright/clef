@@ -175,13 +175,11 @@ impl SectionKind {
         }
     }
 
-    /// Whether a line without `=` is kept rather than warned about as malformed.
-    pub fn allows_bare_lines(self) -> bool {
+    pub(crate) fn allows_bare_lines(self) -> bool {
         self.is_command_list() || self == Self::Profile
     }
 
-    /// Whether `key` is a setting of this kind, which its command list skips.
-    pub fn is_setting(self, key: &[u8]) -> bool {
+    pub(crate) fn is_setting(self, key: &[u8]) -> bool {
         if !matches!(self, Self::TextureOverride | Self::ShaderOverride | Self::ShaderRegex | Self::CustomShader | Self::BuiltInCustomShader) {
             return false;
         }

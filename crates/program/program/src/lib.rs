@@ -74,7 +74,7 @@ pub use identities::held_of;
 pub use same::{same_of, Side};
 pub use layout::{LayoutChange, LayoutOverride};
 pub use program::{numbered, Index, Key, Lowered, Program, Section, Source, Stmt, ToggleKind};
-pub use role::{applied, declared_role, declared_role_of, Applied, Declared, Role};
+pub use role::{applied, declared_role_of, Applied, Declared, Role};
 pub use tree::{presence, read_document};
 
 #[cfg(test)]

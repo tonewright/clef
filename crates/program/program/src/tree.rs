@@ -444,7 +444,7 @@ impl<'s> Lower<'_, 's> {
                 let shows = key.eq_ignore_ascii_case("this")
                     || matches!(xxmi_syntax::slot(key), Some((Register::Texture(Stage::Pixel), _)))
                     || (key.get(..9).is_some_and(|h| h.eq_ignore_ascii_case("resource\\"))
-                        && crate::declared_role(self.unphased(at)).is_some());
+                        && crate::role::declared_role(self.unphased(at)).is_some());
                 if !shows && !matches!(xxmi_syntax::slot(key), Some((Register::Index, _))) {
                     return None;
                 }

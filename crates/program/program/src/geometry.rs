@@ -10,8 +10,7 @@ use xxmi_syntax::{Register, SectionKind};
 use crate::{Lowered, Stmt, DEPTH};
 
 impl Lowered {
-    /// Each hash an override of the mod's own geometry matches, lowercased as the ini states it.
-    pub fn geometry_hashes(&self) -> FxSet<&str> {
+    pub(crate) fn geometry_hashes(&self) -> FxSet<&str> {
         let overrides = self.sections.iter().filter(|section| section.kind == SectionKind::TextureOverride);
         overrides.filter(|section| xxmi_syntax::numbered_part(&section.name).is_some() || draws(&section.body, self, 0)).filter_map(|section| section.hash()).collect()
     }

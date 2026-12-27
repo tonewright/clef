@@ -22,7 +22,7 @@ mod fixture;
 mod running_tests;
 
 pub use draw::dressed::drawn;
-pub use draw::{draws, draws_of, draws_together_named, draws_with, read_together_beside, read_together_named, shape, Together};
+pub use draw::{draws, draws_of, draws_together_named, read_together_beside, read_together_named, shape, Together};
 
 #[cfg(test)]
 use draw::{Condition, DrawCall, Draws, Fade};

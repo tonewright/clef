@@ -52,12 +52,7 @@ pub(crate) fn role_resource(binding: &str) -> Option<(&str, &str)> {
     parts.next().is_none().then_some((namespace, spelled))
 }
 
-/// `Resource\RabbitFX\Diffuse = ref ResourceTexture1` -- an author naming what one of their textures is for.
-///
-/// The namespace and the spelling are read and not checked: which words mean a role is the library's, and a second
-/// library offering `\Whatever\Diffuse` reads the same way. `= null` is skipped, since a library's own ini clears these
-/// between draws and a clear is not a declaration.
-pub fn declared_role(line: &str) -> Option<Declared> {
+pub(crate) fn declared_role(line: &str) -> Option<Declared> {
     let (key, value) = xxmi_syntax::bytes::entry(line.as_bytes(), xxmi_syntax::Span::new(0, line.len()))?;
     declared_role_of((&line[key.from as usize..key.to as usize], &line[value.from as usize..value.to as usize]))
 }

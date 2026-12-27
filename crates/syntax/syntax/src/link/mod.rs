@@ -80,9 +80,7 @@ fn namespace(document: &Document, path: &str, origin: Origin) -> Vec<u8> {
     crate::namespace::of_file(document.declared_namespace(), path).to_vec()
 }
 
-/// The name a section is registered under as the loader spells it (IH `get_namespaced_section_name`): its prefix as
-/// the table spells it, `\<namespace>\` and the rest as written; one of no prefix kind, or in no namespace, as written.
-pub fn spelled_name(name: &[u8], namespace: &[u8]) -> Vec<u8> {
+fn spelled_name(name: &[u8], namespace: &[u8]) -> Vec<u8> {
     match SectionKind::of(name).prefix() {
         Some(prefix) if !namespace.is_empty() => {
             let mut key = Vec::with_capacity(name.len() + namespace.len() + 2);

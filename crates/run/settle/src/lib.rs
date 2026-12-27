@@ -102,9 +102,7 @@ impl Settled {
         }
     }
 
-    /// [`Self::rests_at`] as the draws of a frame see it, alike in either order of the overrides: once they and the
-    /// `[Present]` lines have run and the `post` lines have not, which put some variables back.
-    pub fn felt_at_rest(&self, name: &str) -> Option<f64> {
+    pub(crate) fn felt_at_rest(&self, name: &str) -> Option<f64> {
         let slot = *self.index.slots.get(name)?;
         let felt = if self.steady { self.felt[slot] } else { self.rests.as_ref()?.felt[slot] };
         match felt {

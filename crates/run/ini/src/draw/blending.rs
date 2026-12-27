@@ -104,9 +104,9 @@ impl Moved {
         reached.map_or_else(|| Some(otherwise()), |when| (self.beside.is_some() || !when.is_never()).then_some(when))
     }
 
-    pub(crate) fn entered(&self, conditions: &xxmi_eval::Conditions, entry: Option<usize>, run: usize, filed: bool) -> super::sourced::Entered {
+    pub(super) fn entered(&self, conditions: &xxmi_eval::Conditions, entry: Option<usize>, run: usize, filed: bool) -> super::walked::Entered {
         let here = !self.handed() && self.beside.is_none();
-        super::sourced::Entered { entry, line: if here { self.at } else { run }, beside: if here { None } else { self.key(conditions) }, filed: self.handed().then_some(filed) }
+        super::walked::Entered { entry, line: if here { self.at } else { run }, beside: if here { None } else { self.key(conditions) }, filed: self.handed().then_some(filed) }
     }
 
     fn key(&self, conditions: &xxmi_eval::Conditions) -> Option<(usize, usize)> {
@@ -168,8 +168,7 @@ pub(crate) fn blending_sections(
                     here = match claimed.iter().position(|had| had.name == name) {
                         Some(at) => Some(at),
                         None => {
-                            let numbered = strip_prefix_ci(&name, "textureoverridecomponent")
-                                .and_then(|rest| rest.parse::<u32>().ok());
+                            let numbered = xxmi_syntax::numbered_part(&name);
                             claimed.push(Claimed {
                                 name: name.clone(),
                                 spelled: if dresses { source[header.from as usize..header.to as usize].to_string() } else { String::new() },

@@ -10,7 +10,7 @@ use xxmi_eval::Run;
 use xxmi_logic::Diagram;
 use xxmi_rest::{Passes, Stream, Writer};
 
-use super::super::super::{buffer_of, filling, Buffer, DrawCall, DrawSource, Slot, STREAMS};
+use super::super::super::{Buffer, DrawCall, DrawSource, Slot, STREAMS};
 use super::Known;
 
 pub(in super::super) type Writers = std::cell::RefCell<std::collections::BTreeMap<Option<usize>, Rc<Vec<Writer>>>>;
@@ -27,7 +27,7 @@ impl Known<'_> {
         for (at, slot) in vertex.iter().enumerate() {
             let Slot::Computed(link) = self.held(run, *slot) else { continue };
             let by = run.wrote.iter().find(|(had, _)| Some(*had) == *slot).map(|&(_, by)| by);
-            let shape = self.elsewhere.shape(&xxmi_program::across(self.namespace, &link));
+            let shape = self.ini.elsewhere.shape(&self.ini.across(&link));
             let dressed = |stream: &Stream<Buffer>| match &stream.whole {
                 Some(buffer) if stream.laid.is_empty() => Some(shape.map_or_else(|| buffer.clone(), |shape| Buffer { file: buffer.file.clone(), format: shape.format.clone(), stride: shape.stride, kind: buffer.kind.clone() })),
                 _ => self.laid(run, call, index, (stream, shape?)),
@@ -62,8 +62,8 @@ impl Known<'_> {
             true => (0, u32::MAX, 0),
             false => (call.first_index, call.count, call.base_vertex?),
         };
-        let whole = self.declared.values().filter(|own| own.stride == shape.stride && own.format == shape.format).cloned().collect();
-        self.elsewhere.lay(self.here, xxmi_world::Laying { stream: stream.clone(), shape: shape.clone(), whole, index: self.file_named(index)?, drawn })
+        let whole = self.buffers.every().filter(|own| own.stride == shape.stride && own.format == shape.format).cloned().collect();
+        self.ini.elsewhere.lay(self.ini.here, xxmi_world::Laying { stream: stream.clone(), shape: shape.clone(), whole, index: self.file_named(index)?, drawn })
     }
 
     fn rest_of(&self, entry: Option<usize>, (link, by): (&str, Option<usize>)) -> Answers {
@@ -71,9 +71,9 @@ impl Known<'_> {
             return had.clone();
         }
         let (own, present) = (self.writers_of(entry), self.writers_of_present());
-        let same = |a: &str, b: &str| xxmi_program::across(self.namespace, a) == xxmi_program::across(self.namespace, b);
+        let same = |a: &str, b: &str| self.ini.across(a) == self.ini.across(b);
         let holds = |writer: &Writer, output: &str| {
-            let holds = self.elsewhere.held_at_rest(self.here, &writer.shader, output);
+            let holds = self.ini.elsewhere.held_at_rest(self.ini.here, &writer.shader, output);
             if holds.is_none() {
                 self.waiting.borrow_mut().insert(writer.shader.clone());
             }
@@ -85,30 +85,30 @@ impl Known<'_> {
     }
 
     pub(in crate::draw) fn file_named(&self, resource: &str) -> Option<Buffer> {
-        buffer_of(resource, self.declared, self.filled, self.described).or_else(|| filling(resource, self.filled).find_map(|link| self.elsewhere.buffer(link, self.here)))
+        self.buffers.buffer(resource).or_else(|| self.theirs(resource))
     }
 
     fn writers_of_present(&self) -> Rc<Vec<Writer>> {
-        Rc::clone(self.present.get_or_init(|| Rc::new(self.conditions.computes_present().iter().filter_map(|pass| self.writer(pass)).chain(self.away(self.conditions.entry("present"))).collect())))
+        Rc::clone(self.present.get_or_init(|| Rc::new(self.ini.conditions.computes_present().iter().filter_map(|pass| self.writer(pass)).chain(self.away(self.ini.conditions.entry("present"))).collect())))
     }
 
     fn writer(&self, pass: &xxmi_eval::Computed<'_>) -> Option<Writer> {
-        let shader = self.elsewhere.shader_here(pass.pass, self.here)?;
-        Some(Writer::new(Some(pass.run), shader, pass.ways.iter().map(|(when, bound)| (when, &bound[..])), &pass.writes, self.conditions.wrote_over(pass.run)))
+        let shader = self.ini.elsewhere.shader_here(pass.pass, self.ini.here)?;
+        Some(Writer::new(Some(pass.run), shader, pass.ways.iter().map(|(when, bound)| (when, &bound[..])), &pass.writes, self.ini.conditions.wrote_over(pass.run)))
     }
 
     fn writers_of(&self, entry: Option<usize>) -> Rc<Vec<Writer>> {
         if let Some(found) = self.writers.borrow().get(&entry) {
             return Rc::clone(found);
         }
-        let found = Rc::new(self.conditions.computes(entry).iter().filter_map(|pass| self.writer(pass)).chain(self.away(entry)).collect::<Vec<_>>());
+        let found = Rc::new(self.ini.conditions.computes(entry).iter().filter_map(|pass| self.writer(pass)).chain(self.away(entry)).collect::<Vec<_>>());
         self.writers.borrow_mut().insert(entry, Rc::clone(&found));
         found
     }
 
     fn away(&self, entry: Option<usize>) -> Vec<Writer> {
-        let written = self.conditions.computes_away(entry).into_iter().filter_map(|pass| {
-            let shader = self.elsewhere.shader_away(&pass, self.here)?;
+        let written = self.ini.conditions.computes_away(entry).into_iter().filter_map(|pass| {
+            let shader = self.ini.elsewhere.shader_away(&pass, self.ini.here)?;
             Some(Writer::new(None, &shader, pass.when.iter().zip(pass.bound.iter().map(Vec::as_slice)), &pass.writes, Vec::new()))
         });
         written.collect()

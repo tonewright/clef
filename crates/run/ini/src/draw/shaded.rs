@@ -7,38 +7,39 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use super::buffers::Buffers;
+use super::ini::Ini;
+
 pub(super) struct Placed<'a> {
     pub(super) files: &'a BTreeMap<Arc<str>, String>,
-    pub(super) filled: &'a BTreeMap<String, String>,
-    pub(super) declared: &'a BTreeMap<String, super::Buffer>,
-    pub(super) namespace: Option<&'a str>,
-    pub(super) inis: (&'a super::lists::Elsewhere<'a>, usize),
+    pub(super) buffers: &'a Buffers,
+    pub(super) ini: Ini<'a>,
 }
 
 impl xxmi_shaded::Place for Placed<'_> {
     fn file(&self, resource: &str) -> Option<String> {
-        super::filling(resource, self.filled).find_map(|at| self.files.get(at)).cloned()
+        self.buffers.links(resource).find_map(|at| self.files.get(at)).cloned()
     }
 
     fn buffer(&self, resource: &str) -> Option<xxmi_shaded::ShaderBuffer> {
-        let declared = super::filling(resource, self.filled).find_map(|at| self.declared.get(at).or_else(|| self.inis.0.declared(at, self.namespace)))?;
+        let declared = self.buffers.links(resource).find_map(|at| self.buffers.named(at).or_else(|| self.ini.elsewhere.declared(at, self.ini.namespace)))?;
         xxmi_shaded::ShaderBuffer::of(&declared.kind, &declared.format)
     }
 
     fn file_in(&self, program: usize, file: &str) -> String {
-        self.inis.0.moved_here(program, self.inis.1, file)
+        self.ini.elsewhere.moved_here(program, self.ini.here, file)
     }
 
     fn own_of(&self, program: usize) -> Option<&xxmi_shaded::Own> {
-        self.inis.0.owns.get(program)
+        self.ini.elsewhere.owns.get(program)
     }
 
     fn composed(&self) -> BTreeMap<String, String> {
-        self.inis.0.composes.textures(self.inis.1)
+        self.ini.elsewhere.composes.textures(self.ini.here)
     }
 
     fn copied(&self, resource: &str) -> Vec<String> {
-        super::filling(resource, self.filled).map(str::to_string).collect()
+        self.buffers.links(resource).map(str::to_string).collect()
     }
 }
 

@@ -6,14 +6,16 @@
 
 pub use xxmi_texture::*;
 
-use super::DrawCall;
+use super::walked::{self, Walked};
 
-pub(super) fn applied(calls: &[DrawCall], role: Role, resource: &str, components: &[u32]) -> bool {
-    let ways = calls.iter().filter(|c| components.contains(&c.component)).flat_map(|c| c.bound.iter().flatten());
+pub(super) fn applied(walked: &[Walked], role: Role, resource: &str, components: &[u32]) -> bool {
+    let ways = walked::calls(walked).filter(|c| components.contains(&c.component)).flat_map(|c| c.bound.iter().flatten());
     ways.flat_map(|way| &way.roles).any(|(at, held)| *at == role && held.as_deref() == Some(resource))
 }
 
 mod bound;
+mod stated;
+pub(super) use stated::Stating;
 pub(super) use bound::held;
 pub use bound::{bind, At};
 

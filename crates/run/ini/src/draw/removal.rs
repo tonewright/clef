@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use super::blending::UNCOUNTED;
 use super::overrides::Settings;
+use super::walked::{self, Walked};
 use super::{Condition, DrawCall};
 use xxmi_syntax::ascii::starts_with_ci;
 
@@ -103,9 +104,9 @@ pub(super) struct Standing {
 }
 
 // A run of the loader's own lists, or of one declared here, may draw: a mod may run one it never wrote.
-pub(super) fn standing(read: Vec<Read>, (parts, calls): (&BTreeMap<String, u32>, &[DrawCall]), declared_here: &dyn Fn(&str) -> bool, (uncounted, skips): (Reached<'_>, Reached<'_>)) -> Standing {
+pub(super) fn standing(read: &[Read], (parts, walked): (&BTreeMap<String, u32>, &[Walked]), declared_here: &dyn Fn(&str) -> bool, (uncounted, skips): (Reached<'_>, Reached<'_>)) -> Standing {
     let part = |r: &Read| parts.get(&r.removal.section.to_ascii_lowercase()).copied();
-    let drawn = |at: u32| calls.iter().any(|c| c.component == at && (c.count != 0 || c.whole));
+    let drawn = |at: u32| walked::calls(walked).any(|c| c.component == at && (c.count != 0 || c.whole));
     let alone = |r: &&Read| r.removal.condition.is_never() && !r.draws && !r.bound && r.runs.iter().all(|(to, when)| skips(to, when, r.entry).is_never());
     let kept = read.iter().filter(alone).filter_map(part).filter(|&at| !drawn(at)).collect();
     let may_draw = |r: &Read, (to, when): &(String, Condition)| (to.contains('\\') || declared_here(to)) && when.meets(&r.removal.condition);
@@ -114,7 +115,7 @@ pub(super) fn standing(read: Vec<Read>, (parts, calls): (&BTreeMap<String, u32>,
         let at = part(r).filter(|_| !lone(r))?;
         let condition = r.runs.iter().fold(r.removal.condition.clone(), |skip, (to, when)| skip.and(&uncounted(to, when, r.entry).not()));
         let another = |c: &DrawCall| c.slots.iter().any(|way| matches!(way.position, super::Slot::Copied(from) if from != at));
-        let mut own = calls.iter().filter(|c| c.component == at && (c.count != 0 || c.whole) && !another(c));
+        let mut own = walked::calls(walked).filter(|c| c.component == at && (c.count != 0 || c.whole) && !another(c));
         let covered = own.any(|c| condition.and(&c.condition.not()).is_never());
         (!condition.is_never() && !covered).then(|| Removal { condition, ..r.removal.clone() })
     };

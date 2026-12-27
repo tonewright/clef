@@ -8,7 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use super::{Role, Statement, TextureBinding};
-use crate::draw::{Bound, Condition, DrawCall};
+use crate::draw::walked::{self, Walked};
+use crate::draw::{Bound, Condition};
 
 /// Where a way binds a resource: a role, or a pixel register.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -47,10 +48,10 @@ pub fn bind(way: &mut Bound, at: At, (resource, file, priority): (&str, &str, i3
 
 /// Each sheet a way to a draw holds at a role that no statement gives the draw's part, stated there: a library's list
 /// set it through a resource that only points at it. A `swapped` resource is its hash's to place.
-pub(in crate::draw) fn held(calls: &[DrawCall], files: &BTreeMap<Arc<str>, String>, swapped: &BTreeSet<String>, namespace: Option<&str>, (stated, bound): (&mut Vec<Statement>, &mut Vec<TextureBinding>)) {
+pub(in crate::draw) fn held(walked: &[Walked], files: &BTreeMap<Arc<str>, String>, swapped: &BTreeSet<String>, namespace: Option<&str>, (stated, bound): (&mut Vec<Statement>, &mut Vec<TextureBinding>)) {
     let across = |resource: &str| xxmi_program::across(namespace, resource);
     let written: BTreeSet<(String, Role, u32)> = stated.iter().filter_map(|s| Some((across(&s.resource), s.role?, s))).flat_map(|(resource, role, s)| s.components.iter().map(move |c| (resource.clone(), role, *c))).collect();
-    for call in calls {
+    for call in walked::calls(walked) {
         for way in call.bound.iter().flatten() {
             for (role, resource) in &way.roles {
                 let Some(resource) = resource.as_deref().filter(|r| !swapped.contains(*r)) else { continue };
@@ -74,28 +75,4 @@ fn state(when: &Condition, at: At, (resource, file, priority): (&str, &str, i32)
 }
 
 #[cfg(test)]
-mod tests {
-    use std::collections::BTreeMap;
-
-    use super::{bind, At, Role, Statement};
-    use crate::draw::{Bound, Compare, Condition};
-
-    #[test]
-    fn a_resource_is_stated_and_filed_once_for_each_place_and_part_it_is_bound_at_under_every_way_binding_it() {
-        let light = Role::new("lightmap");
-        let way = |skin: i32| Bound { condition: Condition::term("skin", Compare::Eq, skin), registers: Vec::new(), roles: Vec::new(), pictures: Vec::new(), swaps: Vec::new(), stood: Vec::new() };
-        let (mut one, mut none) = (way(1), way(0));
-        let named = Statement { resource: String::from("r"), role: Some(light), register: None, components: vec![2], condition: Condition::never(), binds: false };
-        let (mut stated, mut bound) = (vec![named], Vec::new());
-        bind(&mut one, At::Role(light), ("r", "r.dds", 3), 2, (&mut stated, &mut bound));
-        bind(&mut none, At::Role(light), ("r", "r.dds", 3), 2, (&mut stated, &mut bound));
-        bind(&mut none, At::Register(5), ("r", "r.dds", 3), 2, (&mut stated, &mut bound));
-        bind(&mut one, At::Role(light), ("r", "r.dds", 3), 7, (&mut stated, &mut bound));
-        assert_eq!((none.roles, none.registers), (vec![(light, Some(String::from("r")))], vec![(5, Some(String::from("r")))]));
-        let at = |skin: i32| BTreeMap::from([(String::from("skin"), skin)]);
-        let said: Vec<_> = stated.iter().map(|s| (s.role.map(Role::word), s.register, &s.components[..], s.condition.holds(&at(0)), s.condition.holds(&at(1)), s.binds)).collect();
-        assert_eq!(said, [(Some("lightmap"), None, &[2][..], false, false, false), (Some("lightmap"), None, &[2], true, true, true), (None, Some(5), &[2], true, false, true), (Some("lightmap"), None, &[7], false, true, true)]);
-        let filed: Vec<_> = bound.iter().map(|b| (b.role.map(Role::word), b.slot, &b.components[..], b.file.as_str(), b.priority)).collect();
-        assert_eq!(filed, [(Some("lightmap"), None, &[2][..], "r.dds", 3), (None, Some(5), &[2], "r.dds", 3), (Some("lightmap"), None, &[7], "r.dds", 3)]);
-    }
-}
+mod tests;

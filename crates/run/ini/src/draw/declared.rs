@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use super::Buffer;
 
@@ -14,18 +14,14 @@ use super::Buffer;
 pub struct Declared(BTreeSet<String>);
 
 impl Declared {
-    pub(super) fn of(declared: &BTreeMap<String, Buffer>) -> Self {
-        Self(declared.values().map(|buffer| buffer.file.to_ascii_lowercase()).collect())
+    pub(super) fn of<'b>(declared: impl Iterator<Item = &'b Buffer>) -> Self {
+        Self(declared.map(|buffer| buffer.file.to_ascii_lowercase()).collect())
     }
 
     /// Whether `buffer` is a file of the ini's own.
     pub fn name(&self, buffer: &Buffer) -> bool {
         self.0.contains(&buffer.file.to_ascii_lowercase())
     }
-}
-
-pub(super) fn file_of<'a>(name: &str, declared: &'a BTreeMap<String, Buffer>, filled: &BTreeMap<String, String>) -> Option<&'a Buffer> {
-    super::filling(name, filled).find_map(|at| declared.get(at))
 }
 
 /// An array a `[Resource*]` section declares: how many elements, of the format it states.

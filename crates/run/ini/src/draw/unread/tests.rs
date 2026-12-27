@@ -258,11 +258,16 @@ fn a_palette_is_named_where_a_pass_no_framework_row_knows_writes_it_whatever_buf
     assert_eq!(palettes(&own_palette("ib = ResourceIndexBuffer\nvb0 = ResourcePositionBuffer\n", "ResourceBones")), ["resourcebones"]);
 }
 
+fn walked(calls: &[crate::DrawCall]) -> Vec<crate::draw::walked::Walked> {
+    let entered = crate::draw::walked::Entered { entry: None, line: 0, beside: None, filed: None };
+    calls.iter().map(|call| crate::draw::walked::Walked::new(call.clone(), 0, entered, Vec::new())).collect()
+}
+
 #[test]
 fn a_palette_the_framework_builds_or_a_draw_of_nothing_reads_is_not_named() {
     let read = draws(&own_palette("", "ResourceBones"));
     let written = std::collections::BTreeSet::from([xxmi_program::across(Some("mine"), "resourcebones")]);
-    let named = |out: &super::Draws| super::built(out, &written, Some("mine"));
+    let named = |out: &super::Draws| super::built(out, &walked(&out.calls), &written, Some("mine"));
     assert_eq!(named(&read), ["resourcebones"]);
     let palette = || String::from("resourcebones");
     let gather = |palette: String, name: String| super::super::Gather { line: 0, run: 0, palette, skeleton: String::new(), table: Default::default(), map: None, shader: None, slots: None, refines: None, held: Vec::new(), name };
@@ -343,10 +348,11 @@ filename = U.buf
 
 #[test]
 fn a_palette_a_draw_reads_only_on_ways_beside_its_own_buffers_is_one_its_mod_builds() {
-    use crate::draw::{Buffer, Condition, DrawCall, DrawSource, Draws, Skeleton};
+    use crate::draw::{walked::Walked, Buffer, Condition, DrawCall, DrawSource, Draws, Skeleton};
     let elsewhere = DrawSource { index: Some(Buffer { file: String::from("I.buf"), ..Default::default() }), ..Default::default() };
-    let on = |when: Condition| DrawCall { condition: Condition::never(), skeleton: Skeleton::Mod(String::from("resourcearm")), beside: Some(vec![(elsewhere.clone(), when)]), ..DrawCall::drawn(0, 0, 3, None) };
-    let built = |call: DrawCall| super::built(&Draws { calls: vec![call], ..Default::default() }, &std::collections::BTreeSet::from([String::from("resourcearm")]), None);
+    let call = DrawCall { condition: Condition::never(), skeleton: Skeleton::Mod(String::from("resourcearm")), ..DrawCall::drawn(0, 0, 3, None) };
+    let on = |when: Condition| Walked { beside: Some(vec![(elsewhere.clone(), when)]), ..walked(std::slice::from_ref(&call)).remove(0) };
+    let built = |one: Walked| super::built(&Draws::default(), &[one], &std::collections::BTreeSet::from([String::from("resourcearm")]), None);
     assert_eq!(built(on(Condition::always())), ["resourcearm"]);
     assert!(built(on(Condition::never())).is_empty());
 }

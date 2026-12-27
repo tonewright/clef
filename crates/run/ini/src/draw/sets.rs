@@ -13,7 +13,9 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{binding, buffer_of, Buffer, DrawCall};
+use super::buffers::Buffers;
+use super::walked::Walked;
+use super::{binding, Buffer, DrawCall};
 use xxmi_syntax::{Register, SectionKind};
 
 /// The vertex buffers an object's draws were paired with, which an exporter binds in overrides of their own.
@@ -100,10 +102,10 @@ impl Sets {
     }
 
     /// Every vertex buffer an override binds apart from the draws, a file's, each once at its slot.
-    pub(super) fn apart(&self, hashes: &BTreeMap<String, String>, declared: &BTreeMap<String, Buffer>, filled: &BTreeMap<String, String>, described: &BTreeMap<String, Buffer>) -> Vec<BoundApart> {
+    pub(super) fn apart(&self, hashes: &BTreeMap<String, String>, declared: &Buffers) -> Vec<BoundApart> {
         let mut out: Vec<BoundApart> = Vec::new();
         for (section, (slot, resource)) in self.bound.iter().flat_map(|(section, slots)| slots.iter().map(move |one| (section, one))) {
-            let Some(buffer) = buffer_of(resource, declared, filled, described) else { continue };
+            let Some(buffer) = declared.buffer(resource) else { continue };
             if !out.iter().any(|had| had.slot == *slot && had.buffer == buffer) {
                 let section = self.caller(section);
                 out.push(BoundApart { slot: *slot, resource: resource.clone(), buffer, hash: hashes.get(&section).cloned(), section });
@@ -118,14 +120,7 @@ impl Sets {
     ///
     /// The sets this made, one for each distinct set of resources: the section that binds the first of them, its
     /// hash, and the buffers by slot.
-    pub(super) fn pair(
-        &self,
-        calls: &mut [DrawCall],
-        hashes: &BTreeMap<String, String>,
-        declared: &BTreeMap<String, Buffer>,
-        filled: &BTreeMap<String, String>,
-        described: &BTreeMap<String, Buffer>,
-    ) -> Vec<VertexSet> {
+    pub(super) fn pair(&self, walked: &mut [Walked], hashes: &BTreeMap<String, String>, declared: &Buffers) -> Vec<VertexSet> {
         let mut by_slot: BTreeMap<u32, Vec<(&String, &String)>> = BTreeMap::new();
         for (section, slots) in &self.bound {
             for (slot, name) in slots {
@@ -134,9 +129,9 @@ impl Sets {
         }
         let mut made: Vec<VertexSet> = Vec::new();
         let open = |call: &DrawCall| by_slot.keys().any(|slot| call.source.vertex.get(*slot as usize).is_some_and(Option::is_none));
-        for call in calls.iter_mut().filter(|call| open(call)) {
+        for call in walked.iter_mut().map(|one| &mut one.call).filter(|call| open(call)) {
             let drawn = call.source.index.as_ref();
-            let named = self.indexes.iter().find(|name| drawn.is_some() && buffer_of(name, declared, filled, described).as_ref() == drawn);
+            let named = self.indexes.iter().find(|name| drawn.is_some() && declared.buffer(name).as_ref() == drawn);
             let Some(index) = named.or_else(|| self.index_of.get(&call.component)) else { continue };
             let mut resources: BTreeMap<u32, (String, String)> = BTreeMap::new();
             for (slot, all) in &by_slot {
@@ -150,7 +145,7 @@ impl Sets {
                     resources.insert(*slot, (tied[0].0.clone(), tied[0].1.clone()));
                 }
             }
-            let mut buffers: BTreeMap<u32, Buffer> = resources.iter().filter_map(|(slot, (name, _))| Some((*slot, buffer_of(name, declared, filled, described)?))).collect();
+            let mut buffers: BTreeMap<u32, Buffer> = resources.iter().filter_map(|(slot, (name, _))| Some((*slot, declared.buffer(name)?))).collect();
             let kept: Vec<Option<&Buffer>> = buffers.iter().filter_map(|(slot, buffer)| Some((buffer, call.source.vertex.get(*slot as usize)?.as_ref()?))).map(|(buffer, bound)| (bound == buffer).then_some(bound)).collect();
             let binds = call.source.vertex.iter().any(Option::is_some);
             if kept.iter().any(Option::is_none) || (binds && kept.is_empty()) {

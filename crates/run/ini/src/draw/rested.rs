@@ -8,7 +8,6 @@ use std::collections::BTreeSet;
 
 use xxmi_eval::{load_set::Settled, Conditions};
 use xxmi_menu::{Clicks, Menu};
-use xxmi_framework_table::Framework;
 use xxmi_given::Inputs;
 use xxmi_program::Program;
 use xxmi_host::Scene;
@@ -16,32 +15,33 @@ use xxmi_kinds::{Kind, Variable};
 use xxmi_press::{written, Written};
 use xxmi_world::Asking;
 
-use super::{preceding, waiting, Condition, DrawCall, Draws, Loaded};
+use super::loaded::Loaded;
+use super::{preceding, waiting, Condition, DrawCall, Draws};
 
-type Read<'a> = (&'a [Program], &'a [&'a str]);
 type Run = (Vec<Conditions>, Vec<Draws>);
 
-pub(super) fn chosen(framework: &Framework, sources: &[&str], loaded: Loaded, read: Read, (own, drawn_by, keyed): (usize, &BTreeSet<String>, bool), (variables, clicks): (&[Variable], &[Clicks]), (inputs, worked, asking): (Inputs, &xxmi_eval::load_set::Worked, &Asking<'_>)) -> (Run, Vec<Menu>) {
-    let guarded = waiting::guarded(read.0);
-    let read = (guarded.as_deref().unwrap_or(read.0), read.1);
-    let dressed = |ran: waiting::Ran| dress(framework, sources, loaded.0, read, ran.run);
+pub(super) fn chosen(loaded: Loaded, programs: &[Program], keyed: bool, (variables, clicks): (&[Variable], &[Clicks]), inputs: Inputs) -> (Run, Vec<Menu>) {
+    let (own, asking) = (loaded.own, loaded.asking);
+    let guarded = waiting::guarded(programs);
+    let every = guarded.as_deref().unwrap_or(programs);
+    let dressed = |ran: waiting::Ran| dress(loaded, every, ran.run);
     let mut buttons = Vec::new();
     let menus: BTreeSet<String> = variables.iter().filter(|v| v.kind == Kind::Menu && inputs.values.contains_key(&v.name)).map(|v| v.name.to_ascii_lowercase()).collect();
     if let (false, _) | (_, true) = (keyed, menus.is_empty()) {
-        let run = dressed(waiting::drawn(framework, sources, loaded, read, (own, drawn_by), (inputs, worked, asking), (keyed.then_some((clicks, &mut buttons)), &|_, _| true, None)).expect("every draw is wanted"));
+        let run = dressed(waiting::drawn(loaded, every, inputs, (keyed.then_some((clicks, &mut buttons)), &|_, _| true, None)).expect("every draw is wanted"));
         return (run, buttons);
     }
     let rested = |programs: &[Program], names: &BTreeSet<String>, clicks: Option<waiting::Clicked<'_>>, wanted: waiting::Wanted<'_>, first: Option<(&Settled, bool)>, asking: &Asking<'_>| {
         let mut resting = inputs.clone();
         resting.values.retain(|name, _| !names.contains(&name.to_ascii_lowercase()));
         resting.resting.extend(variables.iter().filter(|v| names.contains(&v.name.to_ascii_lowercase())).map(|v| v.name.clone()));
-        waiting::drawn(framework, sources, loaded, (programs, read.1), (own, drawn_by), (resting, worked, asking), (clicks, wanted, first))
+        waiting::drawn(Loaded { asking, ..loaded }, programs, resting, (clicks, wanted, first))
     };
-    let mut first = rested(read.0, &BTreeSet::new(), Some((clicks, &mut buttons)), &|_, _| true, None, asking).expect("every draw is wanted");
+    let mut first = rested(every, &BTreeSet::new(), Some((clicks, &mut buttons)), &|_, _| true, None, asking).expect("every draw is wanted");
     let (composing, settled, mixed) = (first.composing.take(), first.settled.clone(), first.mixed);
-    let running = composing.as_deref().unwrap_or(read.0);
+    let running = composing.as_deref().unwrap_or(every);
     let first = dressed(first);
-    let programs = &read.0[..own];
+    let programs = &every[..own];
     let told = told_apart(&menus, programs, (&first.0, &first.1));
     if told.is_empty() {
         return (first, buttons);
@@ -49,7 +49,7 @@ pub(super) fn chosen(framework: &Framework, sources: &[&str], loaded: Loaded, re
     let writes: Vec<Written> = programs.iter().zip(&first.0).map(|(program, found)| written(program, found)).collect();
     let writing = |at: usize, found: &Conditions| written(&programs[at], found) == writes[at];
     let same = |again: &Run| (0..own).all(|at| writing(at, &again.0[at])) && again.1 == first.1;
-    let refused: BTreeSet<&String> = told.iter().filter(|name| variables.iter().any(|v| v.name.eq_ignore_ascii_case(name) && refused(v, &inputs, (own, read.0, &first.0), &settled))).collect();
+    let refused: BTreeSet<&String> = told.iter().filter(|name| variables.iter().any(|v| v.name.eq_ignore_ascii_case(name) && refused(v, &inputs, (own, every, &first.0), &settled))).collect();
     let told: Vec<&String> = told.iter().collect();
     let (mut names, mut kept, mut next) = (BTreeSet::new(), None, 0);
     loop {
@@ -81,7 +81,7 @@ pub(super) fn chosen(framework: &Framework, sources: &[&str], loaded: Loaded, re
     (kept.unwrap_or(first), buttons)
 }
 
-fn dress(framework: &Framework, sources: &[&str], documents: &[&xxmi_syntax::Document], (programs, paths): Read, (found, mut draws): Run) -> Run {
+fn dress(Loaded { framework, sources, documents, paths, .. }: Loaded, programs: &[Program], (found, mut draws): Run) -> Run {
     if let [_, _, ..] = sources {
         let dressings: Vec<_> = sources.iter().zip(documents).zip(programs).zip(&found).map(|(((source, document), program), conditions)| preceding::of(source, document, conditions, &Scene::drawing(framework, program))).collect();
         draws.iter_mut().enumerate().for_each(|(at, one)| preceding::dress(one, at, paths, &dressings));

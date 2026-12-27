@@ -7,17 +7,17 @@
 use std::collections::BTreeMap;
 
 use super::super::Skeleton;
-use super::Entered;
+use super::Walked;
 use xxmi_eval::{Conditions, Run};
 
-pub(super) fn left((entered, earlier): (&[Entered], &BTreeMap<usize, Vec<usize>>), conditions: &Conditions, read: &dyn Fn(&Run, &Skeleton) -> Skeleton) -> BTreeMap<usize, Skeleton> {
+pub(super) fn left((walked, earlier): (&[Walked], &BTreeMap<usize, Vec<usize>>), conditions: &Conditions, read: &dyn Fn(&Run, &Skeleton) -> Skeleton) -> BTreeMap<usize, Skeleton> {
     let mut asked: Vec<usize> = earlier.values().flatten().copied().collect();
     asked.sort_by_key(|at| (earlier.get(at).map_or(0, Vec::len), *at));
     asked.dedup();
     let mut drawn: BTreeMap<usize, Skeleton> = BTreeMap::new();
     for at in asked {
         let before = of(at, earlier, &drawn);
-        let mut here: Vec<Skeleton> = entered.iter().filter(|e| e.entry == Some(at)).flat_map(|e| conditions.runs_beside(e.entry, e.line, e.beside)).map(|run| read(&run, &before)).collect();
+        let mut here: Vec<Skeleton> = walked.iter().map(|one| one.entered).filter(|e| e.entry == Some(at)).flat_map(|e| conditions.runs_beside(e.entry, e.line, e.beside)).map(|run| read(&run, &before)).collect();
         if !here.is_empty() {
             super::agree(&mut here);
             drawn.insert(at, super::alike(here.into_iter()));

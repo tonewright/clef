@@ -5,32 +5,16 @@
 //! first index is a variable, each range the loader draws at the values the variables hold where the line runs; `auto`
 //! as the whole index buffer bound where it runs, its count left to a reader of the buffer.
 
-use std::collections::BTreeMap;
-
 use xxmi_eval::Conditions;
 
-use super::lists::Lists;
-use super::sourced::Entered;
+use super::ini::Ini;
 use super::{Condition, DrawCall, Section};
 
-pub(super) fn drawing(section: &Section, (entry, name): (Option<usize>, Option<&str>), (followed, parts): (&[(&str, &str)], &BTreeMap<String, u32>), conditions: &Conditions) -> Vec<(Option<usize>, u32)> {
-    match (section, name) {
-        (Section::Component(component), _) => vec![(entry, *component)],
-        (Section::TextureOverride, Some(name)) => followed.iter().filter(|&&(_, after)| after == name).filter_map(|&(part, _)| Some((conditions.entry(part), *parts.get(part)?))).collect(),
+pub(super) fn drawing(section: Section, (entry, name): (Option<usize>, &str), followed: &[(&str, &str)], ini: Ini) -> Vec<(Option<usize>, u32)> {
+    match section {
+        Section::Component(component) => vec![(entry, component)],
+        Section::TextureOverride => followed.iter().filter(|&&(_, after)| after == name).filter_map(|&(part, _)| Some((ini.conditions.entry(part), *ini.parts.get(part)?))).collect(),
         _ => Vec::new(),
-    }
-}
-
-type Drew<'d, 'e> = (&'d mut Vec<DrawCall>, &'d mut Vec<usize>, &'d mut Vec<Entered>, &'d mut Lists<'e>);
-
-pub(super) fn read(line: &str, drawing: Vec<(Option<usize>, u32)>, label: &mut Option<String>, (conditions, no): (&Conditions, usize), (calls, read_at, entered, lists): Drew<'_, '_>) {
-    for (entry, component) in drawing {
-        for call in drawn(line, component, label, (conditions, entry, no)) {
-            calls.push(call);
-            read_at.push(no);
-            entered.push(Entered { entry, line: no, beside: None, filed: None });
-            lists.drawn();
-        }
     }
 }
 

@@ -6,18 +6,17 @@
 //! against a `first` run starts from what that settled on, and where that took nothing a pass writes is not worked out
 //! again taking it.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use xxmi_eval::{load_set::Settled, Conditions};
 use xxmi_menu::{Clicks, Menu};
-use xxmi_framework_table::Framework;
 use xxmi_given::Inputs;
 use xxmi_program::Program;
 use xxmi_host::Scene;
 use xxmi_shaded::Refused;
-use xxmi_world::Asking;
 
-use super::{draws_in, lists, Draws, Loaded};
+use super::loaded::Loaded;
+use super::{draws_in, lists, Draws};
 
 pub(super) type Clicked<'a> = (&'a [Clicks], &'a mut Vec<Menu>);
 
@@ -30,14 +29,15 @@ pub(super) struct Ran {
     pub(super) mixed: bool,
 }
 
-pub(super) fn drawn<'w>(framework: &Framework, sources: &[&str], (documents, registered): Loaded, (programs, paths): (&[Program], &[&str]), (own, drawn): (usize, &BTreeSet<String>), (inputs, worked, asking): (Inputs, &xxmi_eval::load_set::Worked, &'w Asking<'w>), (clicks, wanted, first): (Option<Clicked<'_>>, Wanted<'_>, Option<(&Settled, bool)>)) -> Option<Ran> {
+pub(super) fn drawn(loaded: Loaded, programs: &[Program], inputs: Inputs, (clicks, wanted, first): (Option<Clicked<'_>>, Wanted<'_>, Option<(&Settled, bool)>)) -> Option<Ran> {
+    let Loaded { framework, sources, documents, registered, own, .. } = loaded;
     let every: Vec<&Program> = programs.iter().collect();
     let replays = xxmi_settle::Replays::of(framework, &every);
     let over = |found: &[Conditions]| {
-        let elsewhere = lists::elsewhere(sources, documents, (programs, paths), found, drawn, registered, asking);
+        let elsewhere = lists::elsewhere(loaded, programs, found);
         side_by_side::side_by_side(&(0..own).collect::<Vec<_>>(), |&at| super::lanes::read(&replays, at, draws_in(sources[at], documents[at], &found[at], &Scene::drawing(framework, &programs[at]), (&elsewhere, at), &registered[at].repeated)))
     };
-    let read = xxmi_eval::load_set::read_from(framework, programs, &inputs, worked, first.map(|(settled, _)| settled));
+    let read = xxmi_eval::load_set::read_from(framework, programs, &inputs, loaded.worked, first.map(|(settled, _)| settled));
     let unwanted: Vec<usize> = (0..own).filter(|&at| !wanted(at, &read.found[at])).collect();
     if !unwanted.is_empty() {
         if first.is_some_and(|(_, mixed)| !mixed) {
@@ -53,7 +53,7 @@ pub(super) fn drawn<'w>(framework: &Framework, sources: &[&str], (documents, reg
         *menus = found;
     }
     if let Some(composing) = composed(programs, &read.found, &draws) {
-        let ran = self::drawn(framework, sources, (documents, registered), (&composing, paths), (own, drawn), (inputs, worked, asking), (None, wanted, first))?;
+        let ran = drawn(loaded, &composing, inputs, (None, wanted, first))?;
         return Some(Ran { composing: ran.composing.or(Some(composing)), ..ran });
     }
     let again = if draws.iter().all(|one| one.remaps.undrawn == 0) { None } else { read.taking_written() };

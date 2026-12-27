@@ -5,11 +5,11 @@
 //! streams and state on an index buffer a pass of the mod's own wrote, drawn whole from its first index, that pass's
 //! trim of the part; drawn any other way from a copy of the game's index buffer, left out, said.
 
-use std::collections::BTreeMap;
-
 use xxmi_eval::{Binding, Run};
 
-use super::super::{filling, ComponentInfo, DrawCall, GameRange, Redrawn, Slot, Trim, STREAMS};
+use super::super::buffers::Buffers;
+use super::super::walked::{self, Walked};
+use super::super::{ComponentInfo, DrawCall, GameRange, Redrawn, Slot, Trim, STREAMS};
 use super::slots::Known;
 
 type Read<'a> = (Option<usize>, Option<u32>, &'a [Option<u32>; STREAMS]);
@@ -45,9 +45,9 @@ impl Redraws {
         let pending = match written {
             Some((pass, register)) if game() => match apart(run, call, index) {
                 Some(how) => Pending::Left(how),
-                None => Pending::Trim(pass, register, call.count, known.conditions.condition(&run.when).is_always()),
+                None => Pending::Trim(pass, register, call.count, known.ini.conditions.condition(&run.when).is_always()),
             },
-            _ if copied_from_game(run, index, known.filled) => Pending::Left(String::from(COPIED)),
+            _ if copied_from_game(run, index, known.buffers) => Pending::Left(String::from(COPIED)),
             _ => return false,
         };
         self.pending.push(pending);
@@ -82,7 +82,7 @@ impl Redraws {
 
     pub(super) fn game_drawn(known: &Known<'_>, run: &Run<'_>, call: &DrawCall, (index, vertex): (Option<u32>, &[Option<u32>; STREAMS])) -> Option<bool> {
         let game = !call.whole && call.count != 0 && matches!(known.held(run, index), Slot::Game) && vertex.iter().all(|&at| matches!(known.held(run, at), Slot::Game));
-        (game && !dressed(run, index)).then(|| known.conditions.condition(&run.when).is_always())
+        (game && !dressed(run, index)).then(|| known.ini.conditions.condition(&run.when).is_always())
     }
 
     pub(super) fn tentative(&mut self, call: &DrawCall, always: bool, at: std::ops::Range<usize>) {
@@ -90,10 +90,10 @@ impl Redraws {
         self.tentative.push(Tentative { range, base: call.base_vertex, always, at });
     }
 
-    pub(super) fn game_ranges<T>(&mut self, out: &mut Vec<DrawCall>, at: &mut Vec<T>) {
+    pub(super) fn game_ranges(&mut self, out: &mut Vec<Walked>) {
         let tentative = std::mem::take(&mut self.tentative);
         let theirs = |i: usize| tentative.iter().any(|t| t.at.contains(&i));
-        let own: Vec<u32> = out.iter().enumerate().filter(|&(i, c)| !theirs(i) && c.source.index.is_some() && c.shaded.is_none()).map(|(_, c)| c.component).collect();
+        let own: Vec<u32> = walked::calls(out).enumerate().filter(|&(i, c)| !theirs(i) && c.source.index.is_some() && c.shaded.is_none()).map(|(_, c)| c.component).collect();
         let mut gone: Vec<usize> = Vec::new();
         for t in tentative.into_iter().filter(|t| own.contains(&t.range.component)) {
             gone.extend(t.at);
@@ -108,7 +108,6 @@ impl Redraws {
         gone.dedup();
         for i in gone.into_iter().rev() {
             out.remove(i);
-            at.remove(i);
         }
     }
 
@@ -154,10 +153,10 @@ fn apart(run: &Run<'_>, call: &DrawCall, index: Option<u32>) -> Option<String> {
 
 impl Known<'_> {
     fn writer_of(&self, entry: Option<usize>, link: &str) -> Option<(String, u32)> {
-        let wanted = xxmi_program::across(self.namespace, link);
-        self.conditions.written_by(entry).find_map(|(pass, bound)| {
+        let wanted = self.ini.across(link);
+        self.ini.conditions.written_by(entry).find_map(|(pass, bound)| {
             let number = |register| xxmi_syntax::slot(register).and_then(|(_, number)| number);
-            let register = bound.into_iter().filter(|(_, resource)| xxmi_program::across(self.namespace, resource) == wanted).find_map(|(register, _)| number(register))?;
+            let register = bound.into_iter().filter(|(_, resource)| self.ini.across(resource) == wanted).find_map(|(register, _)| number(register))?;
             Some((pass.to_string(), register))
         })
     }
@@ -167,9 +166,9 @@ fn dressed(run: &Run<'_>, index: Option<u32>) -> bool {
     !run.shaders.is_empty() || run.bound.iter().any(|(slot, held)| Some(*slot) != index && !matches!(held, Binding::Game | Binding::Saved(..) | Binding::Merged { .. } | Binding::Kept(..)))
 }
 
-fn copied_from_game(run: &Run<'_>, slot: Option<u32>, filled: &BTreeMap<String, String>) -> bool {
+fn copied_from_game(run: &Run<'_>, slot: Option<u32>, buffers: &Buffers) -> bool {
     let Some((_, Binding::Resource(name))) = slot.and_then(|slot| run.bound.iter().find(|(had, _)| *had == slot)) else { return false };
-    filling(name, filled).any(|at| at == "ib")
+    buffers.links(name).any(|at| at == "ib")
 }
 
 #[cfg(test)]

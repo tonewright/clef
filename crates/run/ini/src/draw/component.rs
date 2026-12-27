@@ -9,10 +9,11 @@
 //! and the block of the merged skeleton the component occupies — and it is read
 //! by nothing in the preview and by everything about building the mod again.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
-use xxmi_syntax::Document;
+
+use super::ini::Ini;
 
 /// What a `[TextureOverrideComponentN]` claims about its component.
 ///
@@ -50,10 +51,9 @@ pub struct ComponentInfo {
     /// The passes of the mod's own, by what they run, that change what this component's draws bind and that the host
     /// does not run: drawn as its files hold it.
     pub computed: Vec<String>,
-    /// Every pass of the mod's own its section runs, in the order its section runs them; not serialized, so a reading
-    /// that has been through a file holds none.
+    /// Every pass of the mod's own its section runs, in the order its section runs them.
     pub computes: Vec<Computes>,
-    /// Every pass of the mod's own a list in another ini ran for its section; not serialized, read only by the rig reader.
+    /// Every pass of the mod's own a list in another ini ran for its section.
     pub reached: Vec<Reached>,
     /// Each run of the framework's merger its section makes, in order; the one into the mesh's skeleton
     /// ([`Draws::skeleton`](super::Draws::skeleton)) is [`Self::vg_offset`] and [`Self::vg_count`].
@@ -99,10 +99,10 @@ pub struct ComponentInfo {
     /// without its `$`: what the loader writes whenever the game draws this component, whatever the mod's state.
     pub sets: Vec<(String, f64)>,
     /// Each resource the ini swaps by hash that its section, or a list it runs, binds at a pixel register only under a
-    /// test of the shader: where its file draws, not its role; not serialized.
+    /// test of the shader: where its file draws, not its role.
     pub armed: BTreeSet<String>,
     /// Each resource the ini swaps by hash that its section, or a list it runs, binds at a pixel register outside any
-    /// shader arm; not serialized.
+    /// shader arm.
     pub plain: BTreeSet<String>,
 }
 
@@ -139,7 +139,7 @@ pub(super) fn assigns(key: &str, suffix: &str) -> bool {
     key.len() >= suffix.len() && key.as_bytes()[key.len() - suffix.len()..].eq_ignore_ascii_case(suffix.as_bytes())
 }
 
-pub(super) fn mapped(source: &str, document: &Document, parts: &BTreeMap<String, u32>, mut components: Vec<ComponentInfo>) -> Vec<ComponentInfo> {
+pub(super) fn mapped(Ini { source, document, parts, .. }: Ini, mut components: Vec<ComponentInfo>) -> Vec<ComponentInfo> {
     if components.iter().any(|c| c.vg_offset.is_some() || c.vg_count.is_some()) {
         return components;
     }
@@ -273,9 +273,9 @@ impl Reached {
     }
 }
 
-pub(super) fn held_of(others: &[(&str, xxmi_eval::Binding<'_>)], part: u32, part_of: &dyn Fn(usize) -> Option<u32>) -> Vec<(String, Held)> {
+pub(super) fn held_of(others: &[(&str, xxmi_eval::Binding<'_>)], part: u32, ini: Ini) -> Vec<(String, Held)> {
     let game = |register: &str, row: Option<usize>, before: bool| match row {
-        Some(row) => part_of(row).map_or(Held::Unknown, |part| Held::Game { register: register.to_string(), part, before }),
+        Some(row) => ini.part_at(row).map_or(Held::Unknown, |part| Held::Game { register: register.to_string(), part, before }),
         None => Held::Game { register: register.to_string(), part, before },
     };
     let held = |at: &str, binding: &xxmi_eval::Binding<'_>| match *binding {
@@ -310,35 +310,4 @@ impl Passed {
 }
 
 #[cfg(test)]
-mod tests {
-    fn mapped(second: &str, first_body: &str) -> Vec<(Option<u32>, Option<u32>, Option<String>)> {
-        tabled(&format!("format = R32G32_UINT\ndata = {second}"), first_body)
-    }
-
-    fn tabled(second: &str, first_body: &str) -> Vec<(Option<u32>, Option<u32>, Option<String>)> {
-        let component = |n: u32, body: &str| format!("[TextureOverrideComponent{n}]\nhash = 0a0b0c0d\nmatch_first_index = {}\nmatch_index_count = 3\n{body}drawindexed = 3, {}, 0\n\n", n * 3, n * 3);
-        let text = format!("[ResourceMergedSkeleton]\n\n{}{}[ResourceDrawBoneMapComponent0]\nformat = DXGI_FORMAT_R32G32_UINT\ndata = 0 0 1 1 2 2\n\n[ResourceDrawBoneMapComponent1]\n{second}\n", component(0, first_body), component(1, ""));
-        crate::fixture::draws(&text).components.into_iter().map(|c| (c.vg_offset, c.vg_count, c.unread_bones)).collect()
-    }
-
-    fn unread(second: &str) -> String {
-        tabled(second, "").remove(1).2.unwrap_or_default()
-    }
-
-    #[test]
-    fn a_components_range_is_its_bone_tables_place_after_the_tables_before_it_where_it_states_none() {
-        assert_eq!(mapped("0 3 1 0", ""), [(Some(0), Some(3), None), (Some(3), Some(2), None)]);
-        assert_eq!(mapped("0 3 1 0", "vg_offset = 0\nvg_count = 7\n"), [(Some(0), Some(7), None), (None, None, None)]);
-    }
-
-    #[test]
-    fn bone_tables_that_place_a_bone_past_its_own_slot_give_no_component_a_range() {
-        let why = Some(String::from("[ResourceDrawBoneMapComponent1] places bone 1 at 5, neither its own slot 4 nor an earlier component's"));
-        assert_eq!(mapped("0 3 1 5", ""), [(None, None, why.clone()), (None, None, why)]);
-        assert!(unread("format = r32g32_uint\ndata = 0 3 0 4").ends_with("does not place each of its bones once"));
-        assert!(unread("format = R32G32_UINT\ndata = 0 3 1").ends_with("holds no whole pairs of numbers"));
-        assert!(unread("format = R32G32_UINT").ends_with("holds no whole pairs of numbers"));
-        assert!(unread("format = R16_UINT\ndata = 0 3 1 0").ends_with("is not a table of R32G32_UINT pairs"));
-        assert!(unread("format = R32G32_UINT\ndata = 0 3 1 0\n\n[ResourceDrawBoneMapComponent2]\nformat = R32G32_UINT\ndata = 0 5").ends_with("names a component no section draws"));
-    }
-}
+mod tests;

@@ -36,10 +36,7 @@ impl Gathered {
     pub fn linked(&self, places: &[usize], asking: &Asking<'_>) -> Vec<Program> {
         let of = self.reading(places);
         let named = |path: &str, variable: &str| self.named(path, variable);
-        let read = xxmi_ini::draw::with_linked(&self.beside(), (&of.own, &self.texts(&self.around(&of.at))), (self.framework(), asking), &named, |_, _, _, mut programs| {
-            programs.truncate(of.own.len());
-            programs
-        });
+        let read = xxmi_ini::draw::programs_named(self.framework(), &self.beside(), (&of.own, &self.texts(&self.around(&of.at))), asking, &named);
         of.as_asked(read)
     }
 

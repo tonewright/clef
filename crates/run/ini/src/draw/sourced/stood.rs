@@ -4,15 +4,14 @@
 //! What a way to a draw binds at a pixel constant buffer that a pass of the mod's own wrote, or a copy of what
 //! it wrote: a resource standing in at the game's register.
 
-use std::collections::BTreeMap;
-
-use xxmi_eval::{Binding, Conditions, Run};
+use xxmi_eval::{Binding, Run};
 use xxmi_syntax::{Register, Stage};
 
-use super::super::lists::Elsewhere;
+use super::super::buffers::Buffers;
+use super::super::ini::Ini;
 use super::super::Stood;
 
-pub(super) fn worn(run: &Run, conditions: &Conditions, (filled, elsewhere): (&BTreeMap<String, String>, &Elsewhere)) -> Vec<Stood> {
+pub(super) fn worn(run: &Run, buffers: &Buffers, Ini { conditions, elsewhere, .. }: Ini) -> Vec<Stood> {
     run.wrote
         .iter()
         .filter_map(|&(slot, statement)| {
@@ -22,7 +21,7 @@ pub(super) fn worn(run: &Run, conditions: &Conditions, (filled, elsewhere): (&BT
                 Binding::Resource(name) => Some(*name),
                 _ => None,
             });
-            let rows = held.and_then(|name| super::super::filling(name, filled).find(|link| conditions.wrote_by(statement).any(|wrote| wrote == *link)));
+            let rows = held.and_then(|name| buffers.links(name).find(|link| conditions.wrote_by(statement).any(|wrote| wrote == *link)));
             let (pass, run, told) = match conditions.pass_away(statement) {
                 Some(away) => (elsewhere.pass_named(away)?, None, elsewhere.alone(away)),
                 None => (conditions.pass_run_by(statement)?, Some(statement), true),

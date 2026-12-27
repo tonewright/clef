@@ -9,11 +9,10 @@
 //! the same way a draw's buffers are, because the tables are routinely copied once before the pass reads them. What a
 //! pass rewrites is what its section last filled its output from: a mod may rewrite each stream in one scratch buffer.
 
-use std::collections::BTreeMap;
-
 use xxmi_framework_table::Importer;
 
-use super::{buffer_of, Buffer, BufferSet, Draws};
+use super::buffers::Buffers;
+use super::{Buffer, BufferSet, Draws};
 
 impl BufferSet {
     /// The table of full bone ids a remap pass rewrites `blend` through, where one does.
@@ -39,19 +38,12 @@ fn keyed(file: &str) -> String {
 
 pub(super) type Pass = (String, Vec<(u32, String)>, Vec<String>);
 
-pub(super) fn importer_buffers(
-    out: &mut Draws,
-    passes: &[Pass],
-    host: &dyn xxmi_host::Host,
-    declared: &BTreeMap<String, Buffer>,
-    filled: &BTreeMap<String, String>,
-    described: &BTreeMap<String, Buffer>,
-) {
+pub(super) fn importer_buffers(out: &mut Draws, passes: &[Pass], host: &dyn xxmi_host::Host, buffers: &Buffers) {
     for (pass, bound, written) in passes {
         for (register, target) in bound {
             let Some(role) = host.framework().importer(pass, *register) else { continue };
-            let Some(buffer) = buffer_of(target, declared, filled, described) else { continue };
-            for blend in written.iter().filter_map(|written| buffer_of(written, declared, filled, described)) {
+            let Some(buffer) = buffers.buffer(target) else { continue };
+            for blend in written.iter().filter_map(|written| buffers.buffer(written)) {
                 match role {
                     Importer::BlendRemap => _ = out.buffers.blend_remaps.entry(keyed(&blend.file)).or_insert_with(|| buffer.clone()),
                     Importer::BlendReverse => {

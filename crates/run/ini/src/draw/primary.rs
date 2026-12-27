@@ -7,21 +7,17 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_syntax::Register;
 
-use super::{buffer_of, Buffer, DrawSource, Draws, STREAMS};
+use super::buffers::Buffers;
+use super::walked::{self, Walked};
+use super::{Buffer, DrawSource, Draws, STREAMS};
 
 // Each slot falls back on its own: a mod may bind `vb4` inside `if ResourceBlendBufferOverride === null`,
 // which is a condition on a resource nothing here can settle, so no run of it carries a blend buffer -- and a mesh
 // with no blend buffer has no skeleton to move it by.
-pub(super) fn primary(
-    out: &mut Draws,
-    bound: &BTreeMap<(Register, u32), Vec<(String, u32)>>,
-    declared: &BTreeMap<String, Buffer>,
-    filled: &BTreeMap<String, String>,
-    described: &BTreeMap<String, Buffer>,
-) {
+pub(super) fn primary(out: &mut Draws, walked: &[Walked], bound: &BTreeMap<(Register, u32), Vec<(String, u32)>>, buffers: &Buffers) {
     let voted = |of: &dyn Fn(&DrawSource) -> Option<&Buffer>, with: Option<&Buffer>| -> Option<Buffer> {
         let mut counted: Vec<(&Buffer, u32)> = Vec::new();
-        let sources = out.calls.iter().map(|call| &call.source).filter(|s| with.is_none() || at(s, 0) == with);
+        let sources = walked::calls(walked).map(|call| &call.source).filter(|s| with.is_none() || at(s, 0) == with);
         for buffer in sources.filter_map(of).filter(|b| out.declared.name(b)) {
             match counted.iter_mut().find(|(had, _)| *had == buffer) {
                 Some((_, times)) => *times += 1,
@@ -45,12 +41,12 @@ pub(super) fn primary(
         bound
             .get(&slot)?
             .iter()
-            .filter(|(name, _)| buffer_of(name, declared, filled, described).is_some())
+            .filter(|(name, _)| buffers.declared(name).is_some())
             .fold(None::<(&String, u32)>, |best, (name, n)| match best {
                 Some((_, m)) if m >= *n => best,
                 _ => Some((name, *n)),
             })
-            .and_then(|(name, _)| buffer_of(name, declared, filled, described))
+            .and_then(|(name, _)| buffers.buffer(name))
     };
     out.buffers.index = most((Register::Index, 0), &|s| s.index.as_ref());
     for slot in (0..STREAMS as u32).chain(bound.keys().filter(|(held, _)| *held == Register::Vertex).map(|(_, at)| *at)).collect::<BTreeSet<u32>>() {

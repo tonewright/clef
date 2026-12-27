@@ -5,7 +5,6 @@
 
 use serde::{Deserialize, Serialize};
 
-use xxmi_framework_table::Framework;
 use xxmi_program::PictureFilter;
 
 use super::{Condition, DrawSource, Role, Shaded, Fade};
@@ -92,8 +91,8 @@ pub struct DrawCall {
     /// [`Self::opacity`] — a renderer has to tell a constant from a per-texel
     /// alpha, and a spelling neither of those from both.
     pub fade: Option<Fade>,
-    /// Where a mask a framework's list cuts by is bound for this draw ([`Framework::cuts_by`]), within its condition;
-    /// `None` where no way to it holds one.
+    /// Where a mask a framework's list cuts by ([`cuts_by`](xxmi_framework_table::Framework::cuts_by)) is bound for this
+    /// draw, within its condition; `None` where no way to it holds one.
     pub cut: Option<Condition>,
     /// The framework's lists run before it in its section, those that clear what lists set left out, as its `run` lines
     /// name them.
@@ -104,8 +103,6 @@ pub struct DrawCall {
     /// What each way to it holds at its index and position slots, each way once; empty where the reader did not
     /// follow one.
     pub slots: Vec<Slots>,
-    pub(super) beside: Option<Vec<(DrawSource, Condition)>>,
-    pub(super) lent: Option<Vec<(DrawSource, Condition)>>,
     /// What each way to it binds at its `ps-tN` registers; empty where no way binds one, `None` where the reader did
     /// not follow its ways.
     pub bound: Option<Vec<Bound>>,
@@ -135,27 +132,12 @@ pub struct DrawCall {
     /// The pixel registers its ways hold what they leave to its part at, so nothing there is untold.
     pub left: Vec<u32>,
     pub(crate) reached: usize,
-    pub(crate) composited: bool,
-    pub(crate) handed: Option<usize>,
 }
 
 impl DrawCall {
-    pub(super) fn held(calls: &[DrawCall], framework: &Framework, resource: &str, component: u32, register: u32) -> Option<Role> {
-        let leaves = |role: &Role| framework.leaves_at(*role, register);
-        let ways = calls.iter().filter(|call| call.component == component).flat_map(|call| call.bound.iter().flatten());
-        let ways = ways.filter(|way| way.registers.iter().any(|(at, bound)| *at == register && bound.as_deref() == Some(resource)));
-        let mut held = ways.map(|way| way.roles.iter().find(|(role, at)| at.as_deref() == Some(resource) && leaves(role)).map(|(role, _)| *role));
-        let first = held.next()??;
-        held.all(|role| role == Some(first)).then_some(first)
-    }
-
-    pub(super) fn draws(&self) -> bool {
-        !self.condition.is_never() || self.beside.iter().flatten().any(|(_, when)| !when.is_never())
-    }
-
     pub(super) fn drawn(component: u32, first_index: u32, count: u32, label: Option<String>) -> DrawCall {
         let (bound, skeleton, shaded, layer, ordinal) = (None, Skeleton::Unknown, None, None, None);
-        DrawCall { component, first_index, count, base_vertex: None, whole: false, label, condition: Condition::always(), opacity: None, fade: None, cut: None, listed: Vec::new(), slots: Vec::new(), beside: None, lent: None, source: DrawSource::default(), bound, skeleton, palettes: Vec::new(), written_by: None, remapped: None, shaded, layer, ordinal, ordinals: Vec::new(), into: None, left: Vec::new(), reached: 0, composited: false, handed: None }
+        DrawCall { component, first_index, count, base_vertex: None, whole: false, label, condition: Condition::always(), opacity: None, fade: None, cut: None, listed: Vec::new(), slots: Vec::new(), source: DrawSource::default(), bound, skeleton, palettes: Vec::new(), written_by: None, remapped: None, shaded, layer, ordinal, ordinals: Vec::new(), into: None, left: Vec::new(), reached: 0 }
     }
 }
 

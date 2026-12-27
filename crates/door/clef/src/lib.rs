@@ -39,7 +39,7 @@ use xxmi_gathered::{bounded, Gathered};
 pub use asks::{Clicked, Draws, Held, Pressed, Presses, Shape, Whole};
 pub use xxmi_facts::{Bound, Range, Seen, Texture};
 pub use xxmi_framework_table::Framework;
-pub use xxmi_gathered::{wanted, Ini, Wanted, Whose};
+pub use xxmi_gathered::{wanted, Ini, Needs, Wanted, Whose};
 pub use kept::{Store, READING};
 pub use key_chord::Key;
 pub use xxmi_settle::{Click, Named};

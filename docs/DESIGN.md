@@ -40,10 +40,10 @@ one door below, and one thing about them is wrong:
    Each ask is a type of its own that names what it is answered, so a caller matches on nothing. The mod's inis are
    given at once and named by their paths; which of the others each is read beside is Clef's to work out.
 
-   A mod may name what only another mod holds. `Mod::wants` says so after opening and `clef::wanted` before.
-   `xxmi_syntax::namespace::ran_in` reads the namespaces a document runs lists or shaders in. Both grouping and
-   the evaluator use that scanner. A caller that needs controls beside a complete answer asks `Mod::interactive`.
-   It can replay them together or query constants with `Mod::with_probes` without receiving a program.
+   `wanted` and `Mod::wants` give missing names before and after opening. `Needs::add` reuses earlier name
+   facts across bounded batches. Check the full group before use. Syntax provides `namespace::ran_in` for calls
+   and `link::locations` for path keys and spans. `Mod::interactive` adds replay controls to a complete answer.
+   `Mod::with_probes` exposes constants without giving the caller a program.
 
 3. **What an answer rests on is the inis and questions with recorded replies.** `World` is one method over one closed
    enum: a texture's format, size, target or picture at a register, what a shader's pass writes at rest, which ini

@@ -19,7 +19,7 @@ use xxmi_syntax::{link::{walked, Beside, File, LoadSet, Registry}, statement::de
 use told::Told;
 use wanted::Spoken;
 
-pub use wanted::{wanted, Wanted};
+pub use wanted::{wanted, Needs, Wanted};
 
 /// An ini, as the loader names and reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]

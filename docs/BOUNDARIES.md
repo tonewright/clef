@@ -32,7 +32,7 @@ variables against loader registration lives beside the scanner in Libretto. Clef
 
 ## The crates Overtone needs too
 
-`crc32c`, `fnv-hash`, `side-by-side` and `texture-name` are Clef's, and Overtone takes them from here.
+`crc32c`, `fnv-hash`, `side-by-side` and `texture-name` are Clef's. Libretto takes `crc32c` for hashes.
 They are moved, never copied: two of `side-by-side` would be two pools of threads.
 
 These crates stay here because Overtone already depends on Clef. Stave can read descriptions

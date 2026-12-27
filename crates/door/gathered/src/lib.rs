@@ -21,7 +21,6 @@ use xxmi_syntax::{Document, Origin};
 use told::Told;
 use wanted::Spoken;
 
-pub use told::ran_in;
 pub use wanted::{wanted, Wanted};
 
 /// An ini, as the loader names and reads it.

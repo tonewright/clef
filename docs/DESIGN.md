@@ -43,9 +43,10 @@ with, behind the one door below, and two things about them are wrong:
    Each ask is a type of its own that names what it is answered, so a caller matches on nothing. The mod's inis are
    given at once and named by their paths; which of the others each is read beside is Clef's to work out.
 
-   A mod may name what only another mod holds. `Mod::wants` says so of one opened, and `xxmi_gathered::wanted` of inis
-   not yet gathered, so a host lends or states it in one go. A host that still reads the programs itself sits on
-   `xxmi-gathered`, whose `open` and `bounded` hold the same limits as the door.
+   A mod may name what only another mod holds. `Mod::wants` says so after opening and `clef::wanted` before.
+   `xxmi_syntax::namespace::ran_in` reads the namespaces a document runs lists or shaders in. Both grouping and
+   the evaluator use that scanner. A caller that needs controls beside a complete answer asks `Mod::interactive`.
+   It can replay them together or query constants with `Mod::with_probes` without receiving a program.
 
 3. **What an answer rests on is the inis and questions with recorded replies.** `World` is one method over one closed
    enum: a texture's format, size, target or picture at a register, what a shader's pass writes at rest, which ini
@@ -147,9 +148,8 @@ To come:
 | 7 | The limits, and inis made at random (built) | no real mod reaches the limits; both runs agree on the inis |
 | 8 | Overtone over to Clef, its own evaluator deleted | every description the same |
 
-Steps 5 to 7 may change places. Overtone took step 8 over `xxmi-gathered` first, its own evaluator deleted, then asked
-through the door, with answers kept. It still reads each ini's program through `xxmi-gathered`; what it takes of one
-being answered by `Stated`, `Clicked` and `Pressed` instead is the rest of it.
+Steps 5 to 7 may change places. The Libretto integration takes declarations and opaque replay controls from one
+selection. Independent test oracles still compare programs directly. The host writes its own descriptions.
 
 ## Interactions across selections
 

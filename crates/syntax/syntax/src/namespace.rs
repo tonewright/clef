@@ -3,6 +3,8 @@
 
 //! Namespaces as the loader keys names by them: a file's, and the one a `$\<namespace>\<name>` reads in.
 
+use std::collections::BTreeSet;
+
 use crate::document::{Document, Origin};
 use xxmi_expr::scan::variable_end;
 
@@ -124,4 +126,21 @@ pub fn read_in(source: &str) -> impl Iterator<Item = (&str, &str)> {
             return Some(read);
         }
     })
+}
+
+/// Every namespace `document` runs a command list or a custom shader in, lowercased.
+pub fn ran_in(document: &Document) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for (_, key, value) in document.entries() {
+        if crate::statement::run_phase(key.as_bytes()).is_none() {
+            continue;
+        }
+        let value = value.trim().to_ascii_lowercase();
+        let (kind, rest) = crate::SectionKind::split(&value);
+        let Some(rest) = rest.strip_prefix('\\').filter(|_| kind.run().is_some()) else { continue };
+        if let Some((ns, _)) = rest.rsplit_once('\\').filter(|(ns, _)| !ns.is_empty()) {
+            out.insert(ns.to_string());
+        }
+    }
+    out
 }

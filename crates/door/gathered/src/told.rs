@@ -35,7 +35,7 @@ impl Told {
         Self {
             namespace: namespace::of_document(document),
             reads: read.filter(|(ns, name)| !ns.is_empty() && !name.is_empty() && !framework.owns_namespace(ns)).collect(),
-            runs: ran_in(document),
+            runs: namespace::ran_in(document),
             resources: names_in(document),
             writes,
             fills,
@@ -50,23 +50,6 @@ impl Told {
     pub(crate) fn uses(&self) -> impl Iterator<Item = &String> {
         self.runs.iter().chain(self.resources.iter().map(|(ns, _)| ns))
     }
-}
-
-/// Every namespace `document` runs a command list or a custom shader in, lowercased.
-pub fn ran_in(document: &Document) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    for (_, key, value) in document.entries() {
-        if xxmi_syntax::statement::run_phase(key.as_bytes()).is_none() {
-            continue;
-        }
-        let value = value.trim().to_ascii_lowercase();
-        let (kind, rest) = SectionKind::split(&value);
-        let Some(rest) = rest.strip_prefix('\\').filter(|_| kind.run().is_some()) else { continue };
-        if let Some((ns, _)) = rest.rsplit_once('\\').filter(|(ns, _)| !ns.is_empty()) {
-            out.insert(ns.to_string());
-        }
-    }
-    out
 }
 
 fn computed_in(document: &Document) -> BTreeSet<String> {

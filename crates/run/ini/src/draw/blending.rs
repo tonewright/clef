@@ -6,12 +6,11 @@
 use std::collections::BTreeMap;
 
 use super::*;
-use xxmi_blend::{Blend, Factors, Target};
+use xxmi_blend::{Fade, Target};
 
 #[derive(Debug, Clone)]
 pub(crate) struct Blending {
-    pub(crate) blends: bool,
-    pub(crate) fade: Fade,
+    pub(crate) fade: Option<Option<Fade>>,
     pub(crate) draws: Vec<Moved>,
     pub(crate) runs: Vec<Run>,
 }
@@ -76,6 +75,12 @@ impl Moved {
         reached.map_or_else(|| Some(otherwise()), |when| (self.beside.is_some() || !when.is_never()).then_some(when))
     }
 
+    pub(crate) fn blended(&self, conditions: &xxmi_eval::Conditions, (entry, run): (Option<usize>, usize), fade: Option<Fade>) -> Option<Condition> {
+        let told = conditions.runs_beside(entry, run, self.beside.map(|file| (file, self.at)).or_else(|| conditions.handed(self.at)));
+        let ways: Vec<_> = told.iter().filter(|way| xxmi_eval::fade(&way.shaders) == fade).map(|way| &*way.when).collect();
+        (!told.is_empty()).then(|| conditions.any_of(&ways))
+    }
+
     pub(super) fn entered(&self, conditions: &xxmi_eval::Conditions, entry: Option<usize>, run: usize, filed: bool) -> super::walked::Entered {
         let here = !self.handed() && self.beside.is_none();
         super::walked::Entered { entry, line: if here { self.at } else { run }, beside: if here { None } else { self.key(conditions) }, filed: self.handed().then_some(filed) }
@@ -107,12 +112,9 @@ pub(crate) fn blending_sections(
     let mut section: Option<String> = None;
     // Which of `claimed` the lines below belong to, so that a line costs no comparison of section names.
     let mut here: Option<usize> = None;
-    // The opacity a `BLEND_FACTOR` section carries, gathered per section
-    // because the three colour channels are written as separate lines.
-    let mut factors: BTreeMap<String, BTreeMap<String, Option<f32>>> = BTreeMap::new();
+    let mut blends: BTreeMap<String, Vec<(&str, &str)>> = BTreeMap::new();
     let mut moved: BTreeMap<String, Vec<Moved>> = BTreeMap::new();
     let mut ran: BTreeMap<String, Vec<Run>> = BTreeMap::new();
-    let mut blends: BTreeMap<String, BTreeMap<Target, Option<Factors>>> = BTreeMap::new();
     // The `; Draw Component 4 Zlg` comment above a moved draw is the only name
     // it has, and it is the same convention the component sections use.
     let mut label: Option<String> = None;
@@ -222,70 +224,25 @@ pub(crate) fn blending_sections(
             continue;
         }
 
-        // `blend_factor[0] = 0.5` — the opacity, one channel per line, which is
-        // how the community's tooling writes it. Only the colour channels are
-        // read: the fourth is alpha and the technique pins it to 1.
-        if let Some(rest) = strip_prefix_ci(key, "blend_factor") {
-            let channel = rest.trim().trim_start_matches('[').trim_end_matches(']');
-            if matches!(channel, "0" | "1" | "2") {
-                factors.entry(name.clone()).or_default().entry(channel.to_string()).or_insert_with(|| value.trim().parse::<f32>().ok());
-            }
-            continue;
-        }
-
-        if let Some(target) = Target::of(key, "blend") {
-            blends.entry(name.clone()).or_default().entry(target).or_insert_with(|| Factors::read(value));
+        if Target::of(key, "blend").is_some() || Target::of(key, "blend_factor").is_some() {
+            blends.entry(name.clone()).or_default().push((key, value));
         }
     }
     for (name, said) in blends {
-        let blending = Target::each(|target| said.get(&target).and_then(Option::as_ref)).into_iter().flatten().find(|factors| Blend::of(factors).is_some());
-        if let Some(fade) = blending.and_then(Fade::of) {
-            out.insert(name, Blending { blends: true, fade, draws: Vec::new(), runs: Vec::new() });
-        }
+        out.insert(name, Blending { fade: Fade::stated(said.into_iter()), draws: Vec::new(), runs: Vec::new() });
     }
-    // A factor is only meaningful where the blend actually reads one, so it is
-    // applied over the sections already found rather than standing alone.
     for (name, draws) in moved {
         match out.get_mut(&name) {
             Some(found) => found.draws = draws,
             None => {
-                out.insert(name, Blending { blends: false, fade: Fade::Constant(1.0), draws, runs: Vec::new() });
+                out.insert(name, Blending { fade: None, draws, runs: Vec::new() });
             }
         }
     }
     for (name, runs) in ran {
-        out.entry(name).or_insert(Blending { blends: false, fade: Fade::Constant(1.0), draws: Vec::new(), runs: Vec::new() }).runs = runs;
-    }
-    for (name, channels) in factors {
-        // Only over a blend that reads a constant. Beside a `SRC_ALPHA` the
-        // same lines are a leftover the hardware never looks at, and honouring
-        // one would fade a draw whose texture had already decided.
-        if let Some(Blending {
-            fade: Fade::Constant(opacity),
-            ..
-        }) = out.get_mut(&name)
-        {
-            // The mean of the three, because they are an opacity *times a
-            // per-channel tint* and this shader has one number to put it in.
-            // Equal in the ordinary case, which is what the tooling writes
-            // unless somebody asked for a tint.
-            //
-            // Rounded, because the mean of three equal `f32`s is not one of
-            // them: three of `0.85` average to `0.8500001`, and a caller that
-            // writes this number into a file a person reads writes that. Four
-            // places is past anything an author states and past anything an
-            // eye can tell apart.
-            let channels: Vec<f32> = channels.into_values().flatten().collect();
-            if !channels.is_empty() {
-                *opacity = stated(channels.iter().sum::<f32>() / channels.len() as f32);
-            }
-        }
+        out.entry(name).or_insert(Blending { fade: None, draws: Vec::new(), runs: Vec::new() }).runs = runs;
     }
     (out, claimed)
-}
-
-pub(crate) fn stated(opacity: f32) -> f32 {
-    ((opacity * 10_000.0).round() / 10_000.0).clamp(0.0, 1.0)
 }
 
 pub(crate) fn into_namespace(namespace: &str, name: &str, declared: impl Fn(&str) -> bool) -> Option<String> {
@@ -293,16 +250,21 @@ pub(crate) fn into_namespace(namespace: &str, name: &str, declared: impl Fn(&str
     (!namespace.is_empty() && !name.contains('\\') && declared(&low)).then(|| xxmi_syntax::namespace::qualified(namespace, &low))
 }
 
-pub(crate) fn chain<'a>(first: &str, from: Condition, here: &'a BTreeMap<String, Blending>, elsewhere: &'a BTreeMap<String, Blending>, hop: impl Fn(&Run) -> Condition) -> Vec<(&'a Blending, Condition)> {
-    ways(first, from, here, elsewhere, hop).into_iter().filter_map(|(name, when)| Some((here.get(name).or_else(|| elsewhere.get(name))?, when))).collect()
+pub(crate) type Reached<'a> = (&'a Blending, Option<Fade>, Condition);
+
+pub(crate) fn chain<'a>(first: &'a str, from: Condition, here: &'a BTreeMap<String, Blending>, elsewhere: &'a BTreeMap<String, Blending>, hop: impl Fn(&Run) -> Condition) -> Vec<Reached<'a>> {
+    let list = |name: &str| here.get(name).or_else(|| elsewhere.get(name));
+    let entered = |name: &'a str, under: Option<Fade>| (name, list(name).and_then(|list| list.fade).unwrap_or(under));
+    let next = |(name, fade): (&'a str, Option<Fade>)| list(name).map(|list| list.runs.iter().map(|run| (entered(&run.to, fade), hop(run))).collect()).unwrap_or_default();
+    walk(entered(first, None), from, next).into_iter().filter_map(|((name, fade), when)| Some((list(name)?, fade, when))).collect()
 }
 
 pub(crate) fn ways<'a>(first: &'a str, from: Condition, here: &'a BTreeMap<String, Blending>, elsewhere: &'a BTreeMap<String, Blending>, hop: impl Fn(&Run) -> Condition) -> Vec<(&'a str, Condition)> {
     walk(first, from, |name| here.get(name).or_else(|| elsewhere.get(name)).map(|list| list.runs.iter().map(|run| (run.to.as_str(), hop(run))).collect()).unwrap_or_default())
 }
 
-pub(crate) fn walk<'a>(first: &'a str, from: Condition, next: impl Fn(&'a str) -> Vec<(&'a str, Condition)>) -> Vec<(&'a str, Condition)> {
-    let mut out: Vec<(&str, Condition)> = Vec::new();
+pub(crate) fn walk<K: Copy + PartialEq>(first: K, from: Condition, next: impl Fn(K) -> Vec<(K, Condition)>) -> Vec<(K, Condition)> {
+    let mut out: Vec<(K, Condition)> = Vec::new();
     let mut ways = vec![(first, from, 1)];
     while let Some((name, when, depth)) = ways.pop() {
         if depth > xxmi_program::DEPTH {
@@ -327,7 +289,7 @@ pub(super) fn parts(claimed: &[Claimed], blending: &BTreeMap<String, Blending>, 
     let mut found: Vec<(u32, usize, &str, Option<u32>)> = Vec::new();
     for (at, one) in claimed.iter().enumerate() {
         let (drawn_after, follows) = (followed.iter().any(|&(part, _)| part == one.name), followed.iter().any(|&(_, after)| after == one.name));
-        let draws = (one.draws && !follows) || (drawn_after && one.hides != Some(true)) || one.runs.iter().any(|to| elsewhere.reached(blending, to, Condition::always(), |_| Condition::always()).iter().any(|(found, _)| !found.draws.is_empty()));
+        let draws = (one.draws && !follows) || (drawn_after && one.hides != Some(true)) || one.runs.iter().any(|to| elsewhere.reached(blending, to, Condition::always(), |_| Condition::always()).iter().any(|(found, ..)| !found.draws.is_empty()));
         if draws || one.numbered.is_some() || (one.claims && one.skips && merges(&one.name)) {
             found.push((one.first.unwrap_or(u32::MAX), at, &one.name, one.numbered));
         }

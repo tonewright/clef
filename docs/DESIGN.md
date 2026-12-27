@@ -151,9 +151,8 @@ Control per selected ini. Mod::sources resolves the same paths for source facts 
 The first declaration and last assignment of a shared constant follow loader order, even when requested
 backwards. Sequence and the asks Pressed and Clicked press keys by one rule, so they leave the same. What no run
 can tell of a press is State::unsaid, and a replay past the limits is none. clicks tries menu paths from rest.
-The programs stay private to Clef. A stored Whole needs only linking for replay. A cold read shares its programs.
-Mod::with_probes asks whether any part draws with a constant held, by the names of the original selection. It and Held
-tell the calls a run reaches by one rule. Neither API changes stored answer bytes.
+A stored Whole needs only linking for replay, and a cold read shares its programs. Mod::with_probes asks whether any part
+draws with a constant held, by the names of the original selection; it and Held tell a run's calls by one rule.
 
 ## Source analysis
 
@@ -191,7 +190,7 @@ its own result, with no second API for the types, the interpreter or the key rea
   shows once it has run out is not told. No real mod known has one.
 - **A test between two whole numbers.** A condition is over whole numbers, so a switch that holds fractions, where a draw
   or a key hangs by it, is named among what was given up.
-- **A layer drawn twice at one state**, once with a sheet of the mod's and once with the game's, is said to read the
-  mod's.
+- **A draw made twice in one pass at one state**, wearing another sheet each time, plainly and by a shader or by two, is
+  one draw wearing one of them: nothing tells it from a draw each pass makes one way.
 - **A global spelled by the path of an ini that declares no namespace** is read as another variable.
 - **A list that runs itself** is followed 16 deep, where the loader goes on to 256.

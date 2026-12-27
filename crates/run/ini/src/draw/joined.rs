@@ -8,9 +8,12 @@ use super::{Bound, Condition, DrawCall, Over, Shaded};
 
 pub(super) fn joined(walked: Vec<Walked>) -> (Vec<Walked>, Vec<Walked>) {
     let mut out: Vec<Walked> = Vec::with_capacity(walked.len());
-    let mut reached: Vec<(usize, Condition)> = Vec::with_capacity(walked.len());
+    let mut reached: Vec<(usize, (usize, Condition))> = Vec::with_capacity(walked.len());
     for mut one in walked {
         let when = one.call.condition.clone();
+        let sights = std::mem::take(&mut one.sights);
+        let once = sights.len() == 1;
+        let seen = |at: usize| sights.into_iter().map(|(place, sight)| (place, (at, if once { when.clone() } else { when.and(&sight) }))).filter(|(_, (_, when))| !when.is_never()).collect::<Vec<_>>();
         let redrawn = |had: &Walked| one.handed.is_some() && had.handed != one.handed && apart(&had.call) == apart(&one.call) && redrawn(&had.call, &one.call);
         let drawn: Vec<usize> = (0..out.len()).filter(|&at| redrawn(&out[at])).collect();
         if let Some(&last) = drawn.last() {
@@ -20,7 +23,7 @@ pub(super) fn joined(walked: Vec<Walked>) -> (Vec<Walked>, Vec<Walked>) {
                     out[at].call.shaded = sided(out[at].call.shaded.take(), one.call.shaded.clone());
                 }
                 out[last].call.ordinals.push(one.line);
-                reached.push((last, when));
+                reached.extend(seen(last));
                 continue;
             }
             only_where(&mut one, left);
@@ -28,19 +31,20 @@ pub(super) fn joined(walked: Vec<Walked>) -> (Vec<Walked>, Vec<Walked>) {
         match out.iter().rposition(|had| alike(had, &one)) {
             Some(at) => {
                 join(&mut out[at], one);
-                reached.push((at, when));
+                reached.extend(seen(at));
             }
             None => {
                 one.call.layer = match apart(&one.call) {
                     true => Some(Over::Apart),
                     false => over(&out, &one.call),
                 };
-                reached.push((out.len(), when));
+                reached.extend(seen(out.len()));
                 out.push(one);
             }
         }
     }
-    reached.sort_by_key(|(at, _)| out[*at].composited);
+    reached.sort_by_key(|(place, (at, _))| (out[*at].composited, *place));
+    let reached: Vec<(usize, Condition)> = reached.into_iter().map(|(_, sight)| sight).collect();
     let parts: Vec<u32> = walked::calls(&out).map(|call| call.component).collect();
     for (place, at) in xxmi_order::ordered(&parts, &reached).into_iter().enumerate() {
         out[at].call.reached = place;

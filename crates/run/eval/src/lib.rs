@@ -16,4 +16,4 @@
 mod conditions;
 pub mod load_set;
 
-pub use conditions::{both_sides, conditions, whole, Away, Binding, Computed, Conditions, Merged, Palette, Param, Remapped, Run, Shader, Spelled, Swap, Taken};
+pub use conditions::{fade, conditions, whole, Away, Binding, Computed, Conditions, Merged, Palette, Param, Remapped, Run, Shader, Spelled, Swap, Taken};

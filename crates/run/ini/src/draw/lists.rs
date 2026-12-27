@@ -116,7 +116,7 @@ impl<'w> Elsewhere<'w> {
         }
     }
 
-    pub(super) fn reached<'a>(&'a self, blending: &'a BTreeMap<String, Blending>, target: &str, from: Condition, hop: impl Fn(&Run) -> Condition) -> Vec<(&'a Blending, Condition)> {
+    pub(super) fn reached<'a>(&'a self, blending: &'a BTreeMap<String, Blending>, target: &'a str, from: Condition, hop: impl Fn(&Run) -> Condition) -> Vec<super::blending::Reached<'a>> {
         super::blending::chain(target, from, blending, &self.lists, hop)
     }
 

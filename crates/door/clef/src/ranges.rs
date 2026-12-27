@@ -19,7 +19,7 @@ impl Ranges {
         let range = |call: &crate::answer::call::DrawCall| {
             let sections = shape.parts.iter().filter(|(_, part)| **part == call.component).map(|(section, _)| section);
             let at: Vec<usize> = call.ordinal.iter().chain(&call.ordinals).filter_map(|o| lines.get(*o).copied()).collect();
-            Range { empty: call.count == 0, at: sections.flat_map(|section| at.iter().map(move |line| (section.clone(), *line))).collect() }
+            Range { empty: call.count == 0 && !call.whole, at: sections.flat_map(|section| at.iter().map(move |line| (section.clone(), *line))).collect() }
         };
         Self(shape.calls.iter().map(range).collect())
     }

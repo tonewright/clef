@@ -71,6 +71,15 @@ fn a_toggle_let_go_puts_back_its_own_values_alone_and_only_then_runs_its_post_li
 }
 
 #[test]
+fn a_toggle_whose_condition_a_clock_decides_may_not_have_let_go() {
+    let unsaid = |text: &str, chords: &[&str]| run(text, chords, &["c"]).last().is_some_and(|state| state.unsaid.contains("x"));
+    let clock = "[Constants]\nglobal $x = 0\nglobal $c = 0\n[KeyT]\nkey = T\ntype = toggle\ncondition = $c < 3\n$x = 1\n[KeyC]\nkey = C\nrun = CommandListC\n[CommandListC]\npost $c = time\n";
+    assert!(unsaid(clock, &["T", "C", "T"]));
+    let two = format!("{clock}[KeyU]\nkey = U\ntype = toggle\n$x = 2\n");
+    assert!(unsaid(&two, &["T", "U", "C", "T", "U"]), "what the other toggle puts back hangs on whether this one let go");
+}
+
+#[test]
 fn two_toggles_of_one_variable_let_go_in_the_order_they_were_pressed_leave_what_it_was_before_both() {
     let text = "[Constants]\nglobal $a = 5\n[KeyOne]\nkey = 1\ntype = toggle\n$a = 1\n[KeyTwo]\nkey = 2\ntype = toggle\n$a = 2\n";
     assert_eq!(each(&run(text, &["1", "2", "1", "2"], &[]), "a"), [5.0, 1.0, 2.0, 5.0, 5.0]);

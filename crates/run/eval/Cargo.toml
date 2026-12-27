@@ -10,6 +10,8 @@ autotests = false
 [dependencies]
 # What it answers with, as plain data.
 xxmi-answer = { workspace = true }
+# How a custom shader blends what is drawn under it.
+xxmi-blend = { workspace = true }
 # The program a run executes, lowered from an ini. This crate opens no files.
 xxmi-program = { workspace = true }
 # What each slot and resource holds as a run's number.

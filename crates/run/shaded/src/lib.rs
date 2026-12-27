@@ -147,7 +147,7 @@ fn read(run: &Run, conditions: &Conditions, host: &dyn Host, beside: &Beside, (s
     let file = |key: &str| said(key).map(|(program, value)| beside.file_in(program, value));
     let named = |stage: Stage| said(stage.key()).filter(|(_, value)| !value.eq_ignore_ascii_case("null")).map(|(program, value)| beside.file_in(program, value));
     let (vertex, pixel, geometry) = (file("vs"), file("ps"), named(Stage::Geometry));
-    let two_sided = xxmi_eval::both_sides(&run.shaders);
+    let two_sided = run.shaders.iter().rev().find_map(|shader| shader.sides()).unwrap_or(false);
     let section = beside.own_of(inner.program).spelled.get(&inner.section).cloned().unwrap_or_else(|| inner.section.clone());
     if vertex.is_none() && pixel.is_none() && geometry.is_none() {
         return two_sided.then(|| (Shaded { section, two_sided, ..Shaded::default() }, Vec::new()));

@@ -67,6 +67,12 @@ fn a_test_repeated_on_a_value_the_game_alone_tells_wears_on_each_side_what_the_f
     assert_eq!(sides, [(3, vec![sheet("resourceb")]), (6, vec![sheet("resourcea")])]);
     let after = worn("if $u == 3\nps-t0 = ResourceA\nendif\nif $u == 3\nps-t1 = ResourceB\nendif\ndrawindexed = 3, 0, 0\n");
     assert_eq!(after, [(3, vec![sheet("resourcea"), sheet("resourceb")])]);
+    for (first, again) in [("$u != 3", "$u == 3"), ("$u == 3", "!($u == 3)"), ("!($u != 3)", "$u != 3")] {
+        let turned = worn(&format!("ps-t0 = ResourceA\nif {first}\nps-t0 = ResourceB\nendif\nif {again}\ndrawindexed = 3, 0, 0\nendif\n"));
+        assert_eq!(turned, [(3, vec![sheet("resourcea")])], "{first}, then {again}");
+    }
+    let nested = worn("ps-t0 = ResourceA\nif $u == 3\nps-t0 = ResourceB\nif $u != 3\nps-t0 = ResourceA\nendif\ndrawindexed = 3, 0, 0\nendif\n");
+    assert_eq!(nested, [(3, vec![sheet("resourceb")])], "a test holds what it held within its own arm");
 }
 
 #[test]

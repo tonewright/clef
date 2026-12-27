@@ -12,10 +12,10 @@ if $gloves == 0\n    drawindexed = 6, 3, 0\nendif\nrun = CustomShaderSocks\n\
 [CustomShaderSocks]\nif $gloves == 1\n    drawindexed = 9, 9, 0\nendif\nrun = CustomShaderGloves\n";
 
 #[test]
-fn a_draw_a_shader_reaches_through_another_it_runs_is_drawn_under_both_and_with_its_own_blend() {
+fn a_draw_a_shader_reaches_through_another_it_runs_is_drawn_under_both_and_blends_as_the_one_that_says_how() {
     let found = draws(CHAIN);
     let calls: Vec<_> = found.calls.iter().map(|c| (c.first_index, c.count, c.opacity)).collect();
-    assert_eq!(calls, [(0, 3, None), (3, 6, Some(0.65)), (9, 9, None)]);
+    assert_eq!(calls, [(0, 3, None), (3, 6, Some(0.65)), (9, 9, Some(0.65))]);
     let at = |gloves: i32| BTreeMap::from([(String::from("gloves"), gloves)]);
     assert!(found.calls[2].condition.holds(&at(1)) && !found.calls[2].condition.holds(&at(0)));
 }
@@ -121,6 +121,43 @@ fn a_draw_fades_as_the_first_render_target_that_blends_does_its_own_line_over_ev
     assert_eq!(drawn("Blend[2] = ADD BLEND_FACTOR INV_BLEND_FACTOR\nblend = ADD ONE ZERO"), half);
     assert_eq!(drawn("blend = ADD BLEND_FACTOR INV_BLEND_FACTOR\nblend[1] = disable"), half);
     assert_eq!(drawn("blend = ADD BLEND_FACTOR INV_BLEND_FACTOR\nblend[0] = ADD ONE ONE"), [None]);
+}
+
+fn part(lines: &str, lists: &str) -> crate::Draws {
+    draws(&format!("[Constants]\nglobal persist $hat = 0\n[KeyHat]\nkey = h\ntype = cycle\n$hat = 0,1\n[ResourceA]\nfilename = a.dds\n[ResourceB]\nfilename = b.dds\n[CommandListHat]\ndrawindexed = 3, 27, 0\n{lists}\n[TextureOverrideComponent0]\nhash = 11111111\nmatch_first_index = 0\nmatch_index_count = 30\n{lines}\n"))
+}
+
+#[test]
+fn a_list_two_arms_run_is_drawn_where_each_arm_runs_it() {
+    let read = part("if $hat == 0\nrun = CommandListHat\nelse\ndrawindexed = 3, 3, 0\nrun = CommandListHat\nendif", "");
+    let mut order: Vec<_> = read.calls.iter().map(|call| (call.reached, call.first_index)).collect();
+    order.sort_unstable();
+    assert_eq!(order, [(0, 3), (1, 27)], "the one state drawing both draws them in the else's order");
+    let read = part("if $hat == 0\n; Draw Component 0 Bare\nrun = CommandListHat\nelse\n; Draw Component 0 Glow\nrun = CommandListHat\nendif", "");
+    let [bare, worn] = [0, 1].map(|hat| std::collections::BTreeMap::from([(String::from("hat"), hat)]));
+    let named: Vec<_> = read.calls.iter().map(|call| (call.label.as_deref().unwrap_or_default(), call.condition.holds(&bare), call.condition.holds(&worn))).collect();
+    assert_eq!(named, [("0 Bare", true, false), ("0 Glow", false, true)]);
+}
+
+#[test]
+fn a_list_a_shader_runs_blends_as_the_shader_does_unless_its_own_lines_say_otherwise() {
+    let fades = |lists: &str| part("handling = skip\nrun = CustomShaderSheer", lists).calls.iter().map(|call| call.fade).collect::<Vec<_>>();
+    let blend = "[CustomShaderSheer]\nblend = ADD SRC_ALPHA INV_SRC_ALPHA\n";
+    let sheer = [Some(crate::Fade::SourceAlpha)];
+    assert_eq!(fades(&format!("{blend}drawindexed = 3, 27, 0")), sheer);
+    assert_eq!(fades(&format!("{blend}run = CommandListHat")), sheer);
+    assert_eq!(fades(&format!("{blend}run = CustomShaderInner\n[CustomShaderInner]\ncull = none\nrun = CommandListHat")), sheer);
+    assert_eq!(fades(&format!("{blend}run = CustomShaderInner\n[CustomShaderInner]\nblend = disable\nrun = CommandListHat")), [None]);
+}
+
+#[test]
+fn a_list_run_plainly_and_by_a_shader_that_blends_draws_under_each_what_its_own_way_there_reaches() {
+    let lists = "[Constants]\nglobal $pass = 0\n[CommandListBoth]\n$pass = 1\nrun = CommandListLegs\n$pass = 2\nrun = CustomShaderSheer\n[CustomShaderSheer]\nblend = ADD SRC_ALPHA INV_SRC_ALPHA\nrun = CommandListLegs\n[CommandListLegs]\nif $pass == 1\ndrawindexed = 3, 0, 0\nelse\ndrawindexed = 3, 6, 0\nendif\ndrawindexed = 3, 12, 0\n";
+    let read = part("run = CommandListBoth", lists);
+    let mut drawn: Vec<_> = read.calls.iter().chain(&read.layers).map(|call| (call.first_index, call.fade)).collect();
+    drawn.sort_by_key(|(first, fade)| (*first, fade.is_some()));
+    let sheer = Some(crate::Fade::SourceAlpha);
+    assert_eq!(drawn, [(0, None), (6, sheer), (12, None), (12, sheer)]);
 }
 
 #[test]

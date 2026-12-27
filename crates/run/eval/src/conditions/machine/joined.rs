@@ -128,18 +128,32 @@ impl<'a> Machine<'a> {
 
     pub(super) fn split(&mut self, arms: &'a Arms, condition: &Sym, marked: u32, phase: Phase, path: &Path, depth: usize) {
         let key = arms[0].0.filter(|_| unknowable(condition)).and_then(|expr| self.forks.key(&self.here().nodes, expr, &|slot| self.cell(slot as usize)));
-        let again = key.as_ref().map(|key| self.forks.again(key)).unwrap_or_default();
+        if let Some(holds) = key.as_ref().and_then(|(key, holds)| Some(self.forks.known(key)? == *holds)) {
+            return match holds {
+                true => self.arm(marked, &arms[0].1, phase, path, depth),
+                false => self.branch(&arms[1..], phase, path, depth),
+            };
+        }
+        let holds = key.as_ref().is_none_or(|(_, holds)| *holds);
+        let key = key.map(|(key, _)| key);
+        let turned = |(cell, taken, passed)| if holds { (cell, taken, passed) } else { (cell, passed, taken) };
+        let again: Vec<_> = key.as_ref().map(|key| self.forks.again(key)).unwrap_or_default().into_iter().map(turned).collect();
+        let split = key.is_some();
         let mark = self.journal.len();
         self.watching.window.split();
         self.left.parted();
         again.iter().for_each(|(slot, taken, _)| self.assign(*slot, taken.value.clone()));
+        key.into_iter().for_each(|key| self.forks.enter(key, holds));
         self.arm(marked, &arms[0].1, phase, &Path::within(path, condition, Want::Taken), depth);
+        let key = if split { self.forks.leave() } else { None };
         let taken = self.undo(mark);
         self.watching.window.next_arm();
         self.left.other_way();
         again.iter().for_each(|(slot, _, passed)| self.assign(*slot, passed.value.clone()));
         self.work.down();
+        key.into_iter().for_each(|key| self.forks.enter(key, !holds));
         self.branch(&arms[1..], phase, &Path::within(path, condition, Want::Passed), depth);
+        let key = if split { self.forks.leave() } else { None };
         self.work.up();
         let passed = self.undo(mark);
         self.watching.window.join();
@@ -147,7 +161,7 @@ impl<'a> Machine<'a> {
         let mut forks = key.as_ref().map(|_| Vec::new());
         self.rejoin_keeping(condition, (taken, passed), &again, forks.as_mut());
         if let (Some(key), Some(forks)) = (key, forks) {
-            self.forks.keep(key, forks);
+            self.forks.keep(key, forks.into_iter().map(|fork| if holds { fork } else { fork.turned() }).collect());
         }
     }
 

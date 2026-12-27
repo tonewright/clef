@@ -28,7 +28,7 @@ mod pictures;
 mod shader;
 mod swapped;
 pub use swapped::Swap;
-pub use shader::{both_sides, Shader};
+pub use shader::{fade, Shader};
 mod reading;
 mod remapped;
 mod ways;

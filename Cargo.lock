@@ -291,6 +291,7 @@ dependencies = [
  "fx-hash",
  "side-by-side",
  "xxmi-answer",
+ "xxmi-blend",
  "xxmi-bound",
  "xxmi-composing",
  "xxmi-cycle",

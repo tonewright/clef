@@ -65,7 +65,7 @@ fn a_draw_is_drawn_under_its_shaders_where_one_turns_culling_off_naming_no_file_
     let found = run(&[&bare]).remove(0);
     let drawn = |text: &str| -> Vec<(Vec<String>, usize, bool)> {
         let ways = found.runs(found.entry("textureoverridecomponent0"), line_of(&bare, text));
-        ways.iter().map(|way| (way.shaders.iter().map(|s| s.section.clone()).collect(), way.params.len(), xxmi_eval::both_sides(&way.shaders))).collect()
+        ways.iter().map(|way| (way.shaders.iter().map(|s| s.section.clone()).collect(), way.params.len(), way.shaders.iter().rev().find_map(|s| s.sides()).unwrap_or(false))).collect()
     };
     assert_eq!(drawn("drawindexed = 5, 0, 0"), [(vec![String::from("customshaderbody"), String::from("customshadertwosided")], 2, true)]);
     assert_eq!(drawn("drawindexed = 4, 5, 0"), [(Vec::new(), 0, false)]);

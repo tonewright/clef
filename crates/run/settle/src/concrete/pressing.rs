@@ -155,8 +155,10 @@ impl Machine<'_> {
             });
             if first.is_some() {
                 keys.saved.remove(&gid);
+            } else if let Some((first, _)) = keys.saved.get_mut(&gid).filter(|_| self.doubt > 0) {
+                *first = Some(Value::Unknown);
             }
-            lands.insert(gid, first.unwrap_or(own));
+            self.leaves(gid, first.unwrap_or(own), lands);
             self.wrote.insert((gid, place));
         }
         let run = self.elsewhere[place.0].key(place.0, (place.1, &self.programs[place.0].keys()[place.1]), 0);
@@ -174,9 +176,13 @@ impl Machine<'_> {
 
     fn lands(&mut self, slot: usize, value: Option<Value>, lands: &mut Lands) {
         let gid = self.gid(slot);
+        self.leaves(gid, value, lands);
+        self.wrote.extend(self.pressing.map(|place| (gid, place)));
+    }
+
+    fn leaves(&self, gid: usize, value: Option<Value>, lands: &mut Lands) {
         let sure = self.doubt == 0 || self.standing(gid, lands) == value;
         lands.insert(gid, if sure { value } else { Some(Value::Unknown) });
-        self.wrote.extend(self.pressing.map(|place| (gid, place)));
     }
 
     fn land(&mut self, due: Due, keys: &Keys) {

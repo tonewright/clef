@@ -260,7 +260,7 @@ fn a_palette_is_named_where_a_pass_no_framework_row_knows_writes_it_whatever_buf
 
 fn walked(calls: &[crate::DrawCall]) -> Vec<crate::draw::walked::Walked> {
     let entered = crate::draw::walked::Entered { entry: None, line: 0, beside: None, filed: None };
-    calls.iter().map(|call| crate::draw::walked::Walked::new(call.clone(), 0, entered, Vec::new())).collect()
+    calls.iter().map(|call| crate::draw::walked::Walked::new(call.clone(), (0, 0), entered, Vec::new())).collect()
 }
 
 #[test]

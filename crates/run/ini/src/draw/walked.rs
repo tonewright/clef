@@ -24,6 +24,7 @@ pub(super) struct Walked {
     pub(super) line: usize,
     pub(super) entered: Entered,
     pub(super) lists: Runs,
+    pub(super) sights: Vec<(usize, Condition)>,
     pub(super) composited: bool,
     pub(super) handed: Option<usize>,
     pub(super) beside: Option<Besides>,
@@ -31,20 +32,24 @@ pub(super) struct Walked {
 }
 
 impl Walked {
-    pub(super) fn new(call: DrawCall, line: usize, entered: Entered, lists: Runs) -> Self {
-        Self { call, line, entered, lists, composited: false, handed: None, beside: None, lent: None }
+    pub(super) fn new(call: DrawCall, (line, place): (usize, usize), entered: Entered, lists: Runs) -> Self {
+        let sights = vec![(place, call.condition.clone())];
+        Self { call, line, entered, lists, sights, composited: false, handed: None, beside: None, lent: None }
     }
 
     // A line's ways are read whole, whichever `run` reached it.
     pub(super) fn draws_again(&self, one: &Self) -> bool {
         let drawn = |one: &Self| (one.call.component, one.call.first_index, one.call.count, one.call.base_vertex, one.call.whole, one.call.fade);
         let plain = |one: &Self| one.handed.is_none() && one.entered.beside.is_none() && one.entered.filed.is_none();
-        plain(self) && plain(one) && (self.line, self.entered.entry, self.entered.line, self.composited) == (one.line, one.entered.entry, one.entered.line, one.composited) && drawn(self) == drawn(one)
+        let named = |one: &Self| one.call.label.clone();
+        let apart = named(self).is_some_and(|had| named(one).is_some_and(|label| label != had));
+        !apart && plain(self) && plain(one) && (self.line, self.entered.entry, self.entered.line, self.composited) == (one.line, one.entered.entry, one.entered.line, one.composited) && drawn(self) == drawn(one)
     }
 
     pub(super) fn also(&mut self, one: Self) {
         self.call.condition = self.call.condition.or(&one.call.condition);
         self.call.label = self.call.label.take().or(one.call.label);
+        self.sights.extend(one.sights);
         self.lists.extend(one.lists.into_iter().filter(|ran| !self.lists.contains(ran)).collect::<Runs>());
     }
 

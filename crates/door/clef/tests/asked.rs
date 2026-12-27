@@ -189,12 +189,13 @@ fn a_probe_tests_the_original_constant_without_editing_the_source() {
 
 #[test]
 fn a_probe_tells_a_part_by_what_its_section_claims_whatever_it_is_called_and_a_call_of_nothing_draws_nothing() {
-    let draws = |name: &str, count: u32| {
-        let source = format!("[TextureOverride{name}]\nhash = 12345678\nmatch_first_index = 0\nmatch_index_count = 30\nhandling = skip\ndrawindexed = {count}, 0, 0\n");
+    let draws = |name: &str, drawn: &str| {
+        let source = format!("[TextureOverride{name}]\nhash = 12345678\nmatch_first_index = 0\nmatch_index_count = 30\nhandling = skip\ndrawindexed = {drawn}\n");
         let of = Mod::open(&WWMI, vec![Ini::own(BODY, &source)]).unwrap();
         of.with_probes(&[BODY], |probes| (probes[0].has_calls(), probes[0].draws(None))).unwrap()
     };
-    assert_eq!([draws("Component0", 30), draws("Body", 30), draws("Component0", 0)], [(true, true), (true, true), (true, false)]);
+    assert_eq!(["30, 0, 0", "auto", "0, 0, 0"].map(|drawn| draws("Component0", drawn)), [(true, true), (true, true), (true, false)]);
+    assert_eq!(draws("Body", "30, 0, 0"), (true, true));
 }
 
 #[test]

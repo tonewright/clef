@@ -110,7 +110,7 @@ fn a_way_binding_nothing_is_left_out_of_a_draw_on_a_built_palette_whatever_its_o
 #[test]
 fn a_draw_on_a_built_palette_whose_buffers_are_not_to_be_read_is_counted() {
     let entered = Entered { entry: None, line: 0, beside: None, filed: None };
-    let drawn = |position: Slot| Walked::new(DrawCall { slots: vec![Slots { index: Slot::File, position }], ..DrawCall::drawn(0, 0, 3, None) }, 0, entered, Vec::new());
+    let drawn = |position: Slot| Walked::new(DrawCall { slots: vec![Slots { index: Slot::File, position }], ..DrawCall::drawn(0, 0, 3, None) }, (0, 0), entered, Vec::new());
     let mut read = super::super::Draws::default();
     read.remaps.built.push(String::from("bones"));
     walked::given_out(&mut read, vec![drawn(Slot::Unread), drawn(Slot::File)], Vec::new());

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{blending, Condition, Fade};
+use super::{Condition, Fade};
 
 #[derive(Default)]
 pub(super) struct Handed {
@@ -38,7 +38,7 @@ impl Handed {
 }
 
 fn fade(opacity: f64) -> Option<Fade> {
-    (opacity > 0.0).then(|| Fade::Sheer(blending::stated(opacity as f32)))
+    (opacity > 0.0).then(|| Fade::Sheer(Fade::held(opacity as f32)))
 }
 
 fn shaded(out: &mut Vec<(Option<Fade>, Condition)>, fade: Option<Fade>, when: Condition) {

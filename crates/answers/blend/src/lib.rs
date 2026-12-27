@@ -86,6 +86,26 @@ impl Fade {
         }
     }
 
+    /// What a section's `lines`, each a key and its value, ask of the draws in it: the first render target that blends says.
+    /// `None` where no line is a `blend`, so what the section is run under stands.
+    pub fn stated<'s>(lines: impl Iterator<Item = (&'s str, &'s str)> + Clone) -> Option<Option<Fade>> {
+        let first = |target: Target, word: &str| lines.clone().find(|(key, _)| Target::of(key, word) == Some(target)).map(|(_, value)| value);
+        lines.clone().find(|(key, _)| Target::of(key, "blend").is_some())?;
+        let blend = Target::each(|target| first(target, "blend").and_then(Factors::read)).into_iter().flatten().find(|factors| Blend::of(factors).is_some());
+        Some(blend.as_ref().and_then(Fade::of).map(|fade| match fade {
+            Fade::Constant(opacity) => {
+                let tint: Vec<f32> = (0..3).filter_map(|channel| first(Target::One(channel), "blend_factor")?.trim().parse().ok()).collect();
+                Fade::Constant(if tint.is_empty() { opacity } else { Fade::held(tint.iter().sum::<f32>() / tint.len() as f32) })
+            }
+            fade => fade,
+        }))
+    }
+
+    /// An opacity held to 0 to 1 and to four places, past which the mean of three equal numbers is not one of them.
+    pub fn held(opacity: f32) -> f32 {
+        ((opacity * 10_000.0).round() / 10_000.0).clamp(0.0, 1.0)
+    }
+
     /// An opacity as a description writes it: to the four places a `blend_factor` mean is read at.
     pub fn spelled(opacity: f32) -> f64 {
         (f64::from(opacity) * 1e4).round() / 1e4

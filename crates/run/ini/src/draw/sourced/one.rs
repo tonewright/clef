@@ -105,7 +105,7 @@ struct Ran<'c, 'n> {
     layers: layered::Layers<'c>,
 }
 
-type Folding = (Vec<Option<u32>>, Option<(bool, (u32, u32))>);
+type Folding = (Vec<Option<u32>>, Option<(bool, (u32, u32))>, Option<super::super::Fade>);
 
 impl<'a> Reader<'a> {
     pub(super) fn new(ini: Ini<'a>, buffers: &'a Buffers, wearing: Reading<'a>, shading: &'a Beside<'a>) -> Self {
@@ -145,7 +145,7 @@ impl<'a> Reader<'a> {
         let memo = Memo::new(Vec::new());
         let ran = |(k, one): (usize, &Walked)| {
             let (filed, drew) = (one.entered.filed, (one.call.count, one.call.first_index));
-            let handed = |run: &Run| filed.is_none_or(|filed| run.drew() == Some(drew) && run.filed() == filed);
+            let handed = |run: &Run| filed.is_none_or(|filed| run.drew() == Some(drew) && run.filed() == filed) && (one.composited || xxmi_eval::fade(&run.shaders) == one.call.fade);
             let all: Vec<Run> = shared(&mut base, k + 1 == group.len(), &handed);
             let shaders = super::buffered(&all, self.shading);
             let (sheets, roles) = (super::unbuffered(&self.named, &shaders), super::unbuffered(&self.roled, &shaders));
@@ -158,7 +158,7 @@ impl<'a> Reader<'a> {
                 }
                 false => (all, Vec::new()),
             };
-            let folding = (sheets.to_vec(), filed.map(|filed| (filed, drew)));
+            let folding = (sheets.to_vec(), filed.map(|filed| (filed, drew)), one.call.fade);
             if folded.as_ref().is_none_or(|(had, _)| *had != folding) {
                 folded = Some((folding, layered::folded(every, &sheets, conditions)));
             }

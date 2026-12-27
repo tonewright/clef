@@ -214,8 +214,8 @@ impl Machine<'_> {
         let id = *self.watching.interned.entry((program, at)).or_insert(next);
         if id == next {
             let stage = |key: &str| key.len() == 2 && xxmi_syntax::Stage::keyed(key).is_some_and(|stage| stage != xxmi_syntax::Stage::Compute);
-            let shader = Shader { program, section: section.name.clone(), settings: section.shading.clone() };
-            self.watching.telling.push(shader.sides() == Some(true) || section.shading.iter().any(|(key, _)| stage(key)));
+            let shader = Shader { program, section: section.name.clone(), settings: section.shading.clone(), fade: xxmi_blend::Fade::stated(section.shading.iter().map(|(key, value)| (key.as_str(), value.as_str()))) };
+            self.watching.telling.push(shader.sides() == Some(true) || shader.fade.is_some() || section.shading.iter().any(|(key, _)| stage(key)));
             self.watching.shaders.push(shader);
         }
         self.watching.told += usize::from(self.watching.telling[id]);

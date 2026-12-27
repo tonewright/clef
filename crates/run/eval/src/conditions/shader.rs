@@ -1,13 +1,16 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use xxmi_blend::Fade;
+
 /// A custom shader that draws, as the draws reached under it are drawn: the ini it is in, by its place among the
-/// programs run together, its section, lowercased, and what its lines set.
+/// programs run together, its section, lowercased, what its lines set and what they ask of a blend ([`Fade::stated`]).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Shader {
     pub program: usize,
     pub section: String,
     pub settings: Vec<(String, String)>,
+    pub fade: Option<Option<Fade>>,
 }
 
 impl Shader {
@@ -23,7 +26,7 @@ impl Shader {
     }
 }
 
-/// Whether the innermost of a draw's custom shaders that says anything of culling turns it off.
-pub fn both_sides(shaders: &[&Shader]) -> bool {
-    shaders.iter().rev().find_map(|s| s.sides()).unwrap_or(false)
+/// What the innermost of a draw's custom shaders that says anything of blending asks of it.
+pub fn fade(shaders: &[&Shader]) -> Option<Fade> {
+    shaders.iter().rev().find_map(|shader| shader.fade).flatten()
 }

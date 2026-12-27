@@ -104,7 +104,8 @@ impl Walk<'_> {
         for (entry, component) in counted::drawing(self.at.section, (self.at.entry, &self.at.name), self.sections.followed, self.ini) {
             let Some(drawn) = assign else { continue };
             for call in counted::drawn(drawn, component, &mut self.at.label, (conditions, entry, no)) {
-                self.walked.push(Walked::new(call, no, Entered { entry, line: no, beside: None, filed: None }, self.lists.here.clone()));
+                self.sighted += 1;
+                self.walked.push(Walked::new(call, (no, self.sighted), Entered { entry, line: no, beside: None, filed: None }, self.lists.here.clone()));
             }
         }
         match self.at.section {

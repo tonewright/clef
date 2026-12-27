@@ -48,7 +48,6 @@ xxmi-framework-table = { path = "crates/program/framework-table" }
 xxmi-frameworks = { path = "crates/frameworks/xxmi-frameworks" }
 xxmi-gathered = { path = "crates/door/gathered" }
 xxmi-host = { path = "crates/run/host" }
-xxmi-identity = { path = "crates/syntax/identity" }
 xxmi-ini = { path = "crates/run/ini" }
 xxmi-kinds = { path = "crates/run/kinds" }
 xxmi-logic = { path = "crates/conditions/logic" }

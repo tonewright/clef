@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use xxmi_syntax::link::{load, File, Linked, LoadSet};
@@ -56,8 +56,6 @@ fn xxmi_ini_and_the_loader_read_the_installed_mods_alike() {
     let set = LoadSet::new(files.iter().map(File::parse).collect());
     let mut tally = Tally::default();
     let mut refused_by_file: BTreeMap<u32, Vec<(u32, Statement)>> = BTreeMap::new();
-    let mut persist_by_file: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
-    let redeclared: BTreeSet<(u32, u32)> = set.redeclared().iter().copied().collect();
     for (index, entry) in set.entries().iter().enumerate() {
         let (first_file, first_section) = entry.parts[0];
         let first = &set.files()[first_file as usize].document;
@@ -67,13 +65,8 @@ fn xxmi_ini_and_the_loader_read_the_installed_mods_alike() {
         let list = set.list(index as u32);
         for line in &list.lines {
             let (file, _) = entry.parts[line.part as usize];
-            match line.statement {
-                Statement::Unrecognised | Statement::Crash => refused_by_file.entry(file).or_default().push((line.line, line.statement)),
-                Statement::Global { name, persist: true, .. } if !redeclared.contains(&(file, line.line)) => {
-                    let document = &set.files()[file as usize].document;
-                    persist_by_file.entry(file).or_default().insert(text(&document.text(name)[1..]).to_ascii_lowercase());
-                }
-                _ => {}
+            if matches!(line.statement, Statement::Unrecognised | Statement::Crash) {
+                refused_by_file.entry(file).or_default().push((line.line, line.statement));
             }
         }
     }
@@ -86,26 +79,8 @@ fn xxmi_ini_and_the_loader_read_the_installed_mods_alike() {
         mods += 1;
         let document = &file.document;
         let source = String::from_utf8_lossy(document.source()).into_owned();
-        let ini = xxmi_identity::parse(&source);
         let program = xxmi_ini::eval::Program::read(&source);
         let at = |line: u32| format!("{} :{}", file.path, line + 1);
-
-        let declared = document.lines().iter().rev().find_map(|l| match l.kind {
-            Kind::Namespace { value } => Some(text(document.text(value))),
-            _ => None,
-        });
-        if ini.namespace.as_deref().map(str::trim) != declared.as_deref() {
-            tally.add("namespace differs", || format!("{}: wwmi {:?}, loader {:?}", file.path, ini.namespace, declared));
-        }
-
-        let wwmi_persist: BTreeSet<String> = ini.variables.iter().map(|v| v.trim().to_ascii_lowercase()).collect();
-        let loader_persist = persist_by_file.get(&file_index).cloned().unwrap_or_default();
-        for name in wwmi_persist.difference(&loader_persist) {
-            tally.add("persist global only xxmi-ini sees", || format!("{}: ${name}", file.path));
-        }
-        for name in loader_persist.difference(&wwmi_persist) {
-            tally.add("persist global only the loader sees", || format!("{}: ${name}", file.path));
-        }
 
         for (section_index, section) in document.sections().iter().enumerate() {
             let section_index = section_index as u32;

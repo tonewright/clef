@@ -399,13 +399,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "xxmi-identity"
-version = "0.1.0"
-dependencies = [
- "xxmi-syntax",
-]
-
-[[package]]
 name = "xxmi-ini"
 version = "0.1.0"
 dependencies = [
@@ -416,7 +409,6 @@ dependencies = [
  "xxmi-captured",
  "xxmi-eval",
  "xxmi-frameworks",
- "xxmi-identity",
  "xxmi-kinds",
  "xxmi-logic",
  "xxmi-order",
@@ -463,15 +455,6 @@ dependencies = [
  "xxmi-logic",
  "xxmi-pieces",
  "xxmi-program",
- "xxmi-syntax",
-]
-
-[[package]]
-name = "xxmi-meshes"
-version = "0.1.0"
-dependencies = [
- "xxmi-frameworks",
- "xxmi-ini",
  "xxmi-syntax",
 ]
 

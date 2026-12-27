@@ -151,6 +151,12 @@ Steps 5 to 7 may change places. Overtone took step 8 over `xxmi-gathered` first,
 through the door, with answers kept. It still reads each ini's program through `xxmi-gathered`; what it takes of one
 being answered by `Stated`, `Clicked` and `Pressed` instead is the rest of it.
 
+## Source analysis
+
+Libretto takes the identity scanner and grouping by buffer set. Neither is used by the interpreter. Keep menu
+effects and conditional texture bindings here, where evaluation needs them. Libretto can present those results
+without loading a second program. A consumer needing declarations reads Stated from Whole in request order.
+
 ## Why not
 
 - **Kept inside Overtone.** Its own changes would land on it several times a day, and only a check would hold the border.

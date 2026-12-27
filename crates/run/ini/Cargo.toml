@@ -45,8 +45,6 @@ dxgi-family.workspace = true
 xxmi-world = { workspace = true }
 
 [dev-dependencies]
-# What a mod says of itself, which the loader agreement reads the draw walk beside.
-xxmi-identity = { workspace = true }
 # The disk the tests that read an installed loader's folder read it from.
 xxmi-syntax = { workspace = true, features = ["fixture"] }
 # The framework a test's ini text is written for, which a mod is read as: upwards, and only here.

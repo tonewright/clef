@@ -24,6 +24,12 @@ Clef takes text and replies and gives an answer. What needs a file's bytes, a ga
 
 Nothing here builds against a host, a sibling folder or a game, a test included.
 
+## Libretto
+
+Libretto owns credit and identity scanning, grouping evaluated draws by vertex buffer set, and connecting those
+draws to files. Clef supplies syntax and evaluated answers. The comparison of scanned names and persistent
+variables against loader registration lives beside the scanner in Libretto. Clef still checks loader behavior.
+
 ## The crates Overtone needs too
 
 `crc32c`, `fnv-hash`, `side-by-side` and `texture-name` are Clef's, and Overtone takes them from here.

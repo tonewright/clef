@@ -16,13 +16,16 @@ pub(super) struct Known<'a> {
     pub(super) present: rest::Present,
     positions: Option<u32>,
     pub(super) rests: rest::Rests,
-    pub(super) memo: xxmi_logic::symbolic::Memo,
-    pub(super) waiting: std::cell::RefCell<std::collections::BTreeSet<String>>,
+    waiting: std::sync::Mutex<std::collections::BTreeSet<String>>,
 }
 
 impl<'a> Known<'a> {
     pub(super) fn new(ini: Ini<'a>, buffers: &'a Buffers, positions: Option<u32>) -> Self {
-        Known { ini, buffers, writers: rest::Writers::default(), present: rest::Present::default(), positions, rests: rest::Rests::default(), memo: xxmi_logic::symbolic::Memo::new(Vec::new()), waiting: Default::default() }
+        Known { ini, buffers, writers: rest::Writers::default(), present: rest::Present::default(), positions, rests: rest::Rests::default(), waiting: Default::default() }
+    }
+
+    pub(super) fn waiting(self) -> std::collections::BTreeSet<String> {
+        self.waiting.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     pub(super) fn held(&self, run: &Run, slot: Option<u32>) -> Slot {

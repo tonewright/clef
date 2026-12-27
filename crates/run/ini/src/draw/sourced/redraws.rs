@@ -16,7 +16,7 @@ type Read<'a> = (Option<usize>, Option<u32>, &'a [Option<u32>; STREAMS]);
 
 const COPIED: &str = "from a copy of its index buffer, through a pass that is not run";
 
-enum Pending {
+pub(super) enum Pending {
     Trim(String, u32, u32, bool),
     Left(String),
 }
@@ -31,31 +31,11 @@ struct Tentative {
 #[derive(Default)]
 pub(super) struct Redraws {
     out: Redrawn,
-    pending: Vec<Pending>,
     tentative: Vec<Tentative>,
 }
 
 impl Redraws {
-    pub(super) fn read(&mut self, known: &Known<'_>, run: &Run<'_>, call: &DrawCall, (entry, index, vertex): Read<'_>) -> bool {
-        let written = match known.held(run, index) {
-            Slot::Computed(link) => known.writer_of(entry, &link),
-            _ => None,
-        };
-        let game = || vertex.iter().all(|&at| matches!(known.held(run, at), Slot::Game));
-        let pending = match written {
-            Some((pass, register)) if game() => match apart(run, call, index) {
-                Some(how) => Pending::Left(how),
-                None => Pending::Trim(pass, register, call.count, known.ini.conditions.condition(&run.when).is_always()),
-            },
-            _ if copied_from_game(run, index, known.buffers) => Pending::Left(String::from(COPIED)),
-            _ => return false,
-        };
-        self.pending.push(pending);
-        true
-    }
-
-    pub(super) fn settle(&mut self, component: u32, alone: bool) -> bool {
-        let pending = std::mem::take(&mut self.pending);
+    pub(super) fn settle(&mut self, component: u32, pending: Vec<Pending>, alone: bool) -> bool {
         if pending.is_empty() {
             return false;
         }
@@ -78,11 +58,6 @@ impl Redraws {
         if !self.out.left.iter().any(|(had, said)| *had == component && *said == how) {
             self.out.left.push((component, how));
         }
-    }
-
-    pub(super) fn game_drawn(known: &Known<'_>, run: &Run<'_>, call: &DrawCall, (index, vertex): (Option<u32>, &[Option<u32>; STREAMS])) -> Option<bool> {
-        let game = !call.whole && call.count != 0 && matches!(known.held(run, index), Slot::Game) && vertex.iter().all(|&at| matches!(known.held(run, at), Slot::Game));
-        (game && !dressed(run, index)).then(|| known.ini.conditions.condition(&run.when).is_always())
     }
 
     pub(super) fn tentative(&mut self, call: &DrawCall, always: bool, at: std::ops::Range<usize>) {
@@ -114,6 +89,27 @@ impl Redraws {
     pub(super) fn done(self) -> Redrawn {
         self.out
     }
+}
+
+pub(super) fn read(known: &Known<'_>, run: &Run<'_>, call: &DrawCall, (entry, index, vertex): Read<'_>) -> Option<Pending> {
+    let written = match known.held(run, index) {
+        Slot::Computed(link) => known.writer_of(entry, &link),
+        _ => None,
+    };
+    let game = || vertex.iter().all(|&at| matches!(known.held(run, at), Slot::Game));
+    match written {
+        Some((pass, register)) if game() => match apart(run, call, index) {
+            Some(how) => Some(Pending::Left(how)),
+            None => Some(Pending::Trim(pass, register, call.count, known.ini.conditions.condition(&run.when).is_always())),
+        },
+        _ if copied_from_game(run, index, known.buffers) => Some(Pending::Left(String::from(COPIED))),
+        _ => None,
+    }
+}
+
+pub(super) fn game_drawn(known: &Known<'_>, run: &Run<'_>, call: &DrawCall, (index, vertex): (Option<u32>, &[Option<u32>; STREAMS])) -> Option<bool> {
+    let game = !call.whole && call.count != 0 && matches!(known.held(run, index), Slot::Game) && vertex.iter().all(|&at| matches!(known.held(run, at), Slot::Game));
+    (game && !dressed(run, index)).then(|| known.ini.conditions.condition(&run.when).is_always())
 }
 
 pub(in super::super) fn claimed(redrawn: &mut Redrawn, components: &[ComponentInfo]) {

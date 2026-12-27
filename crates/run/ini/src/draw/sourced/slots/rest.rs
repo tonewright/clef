@@ -4,25 +4,30 @@
 //! What a stream a pass writes draws at rest: the file the passes' proven rows say it holds there, on the way they ran,
 //! or one laid from their tables.
 
-use std::rc::Rc;
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use xxmi_eval::Run;
-use xxmi_logic::Diagram;
+use xxmi_logic::{symbolic::Memo, Diagram};
 use xxmi_rest::{Passes, Stream, Writer};
 
 use super::super::super::{Buffer, DrawCall, DrawSource, Slot, STREAMS};
 use super::Known;
 
-pub(in super::super) type Writers = std::cell::RefCell<std::collections::BTreeMap<Option<usize>, Rc<Vec<Writer>>>>;
+pub(in super::super) type Writers = Mutex<BTreeMap<Option<usize>, Arc<Vec<Writer>>>>;
 
-pub(in super::super) type Present = std::cell::OnceCell<Rc<Vec<Writer>>>;
+pub(in super::super) type Present = OnceLock<Arc<Vec<Writer>>>;
 
-type Answers = Option<Rc<Vec<(Stream<Buffer>, Diagram<bool>)>>>;
+type Answers = Option<Arc<Vec<(Stream<Buffer>, Diagram<bool>)>>>;
 
-pub(in super::super) type Rests = std::cell::RefCell<std::collections::BTreeMap<(Option<usize>, Option<usize>), std::collections::BTreeMap<String, Answers>>>;
+pub(in super::super) type Rests = Mutex<BTreeMap<(Option<usize>, Option<usize>), BTreeMap<String, Answers>>>;
+
+fn known<T>(kept: &Mutex<T>) -> MutexGuard<'_, T> {
+    kept.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 impl Known<'_> {
-    pub(in super::super) fn rested(&self, run: &Run<'_>, (entry, call): (Option<usize>, &DrawCall), (index, vertex): (Option<u32>, &[Option<u32>; STREAMS]), beside: &DrawSource) -> Option<Vec<(DrawSource, Diagram<bool>)>> {
+    pub(in super::super) fn rested(&self, run: &Run<'_>, (entry, call): (Option<usize>, &DrawCall), (index, vertex): (Option<u32>, &[Option<u32>; STREAMS]), beside: &DrawSource, memo: &Memo) -> Option<Vec<(DrawSource, Diagram<bool>)>> {
         let mut ways = vec![(beside.clone(), run.when.clone().into_owned())];
         for (at, slot) in vertex.iter().enumerate() {
             let Slot::Computed(link) = self.held(run, *slot) else { continue };
@@ -33,7 +38,7 @@ impl Known<'_> {
                 _ => self.laid(run, call, index, (stream, shape?)),
             };
             let answers: Vec<(Buffer, Diagram<bool>)> = match self.rest_of(entry, (&link, by)).as_deref() {
-                Some(answers) => answers.iter().filter(|(_, way)| !self.memo.and(&run.when, way).is_never()).filter_map(|(stream, way)| Some((dressed(stream)?, way.clone()))).collect(),
+                Some(answers) => answers.iter().filter(|(_, way)| !memo.and(&run.when, way).is_never()).filter_map(|(stream, way)| Some((dressed(stream)?, way.clone()))).collect(),
                 None => Vec::new(),
             };
             if answers.is_empty() {
@@ -42,7 +47,7 @@ impl Known<'_> {
                     _ => continue,
                 }
             }
-            let joined = ways.iter().flat_map(|(source, when)| answers.iter().map(move |(buffer, way)| (source, buffer, self.memo.and(when, way))));
+            let joined = ways.iter().flat_map(|(source, when)| answers.iter().map(move |(buffer, way)| (source, buffer, memo.and(when, way))));
             ways = joined
                 .filter(|(.., when)| !when.is_never())
                 .map(|(source, buffer, when)| {
@@ -67,7 +72,7 @@ impl Known<'_> {
     }
 
     fn rest_of(&self, entry: Option<usize>, (link, by): (&str, Option<usize>)) -> Answers {
-        if let Some(had) = self.rests.borrow().get(&(entry, by)).and_then(|links| links.get(link)) {
+        if let Some(had) = known(&self.rests).get(&(entry, by)).and_then(|links| links.get(link)) {
             return had.clone();
         }
         let (own, present) = (self.writers_of(entry), self.writers_of_present());
@@ -75,12 +80,12 @@ impl Known<'_> {
         let holds = |writer: &Writer, output: &str| {
             let holds = self.ini.elsewhere.held_at_rest(self.ini.here, &writer.shader, output);
             if holds.is_none() {
-                self.waiting.borrow_mut().insert(writer.shader.clone());
+                known(&self.waiting).insert(writer.shader.clone());
             }
             holds
         };
-        let answers = Passes { own: &own, present: &present, same: &same, holds: &holds, file: &|resource| self.file_named(resource) }.at_rest(link, by).map(Rc::new);
-        self.rests.borrow_mut().entry((entry, by)).or_default().insert(link.to_string(), answers.clone());
+        let answers = Passes { own: &own, present: &present, same: &same, holds: &holds, file: &|resource| self.file_named(resource) }.at_rest(link, by).map(Arc::new);
+        known(&self.rests).entry((entry, by)).or_default().insert(link.to_string(), answers.clone());
         answers
     }
 
@@ -88,8 +93,8 @@ impl Known<'_> {
         self.buffers.buffer(resource).or_else(|| self.theirs(resource))
     }
 
-    fn writers_of_present(&self) -> Rc<Vec<Writer>> {
-        Rc::clone(self.present.get_or_init(|| Rc::new(self.ini.conditions.computes_present().iter().filter_map(|pass| self.writer(pass)).chain(self.away(self.ini.conditions.entry("present"))).collect())))
+    fn writers_of_present(&self) -> Arc<Vec<Writer>> {
+        Arc::clone(self.present.get_or_init(|| Arc::new(self.ini.conditions.computes_present().iter().filter_map(|pass| self.writer(pass)).chain(self.away(self.ini.conditions.entry("present"))).collect())))
     }
 
     fn writer(&self, pass: &xxmi_eval::Computed<'_>) -> Option<Writer> {
@@ -97,12 +102,12 @@ impl Known<'_> {
         Some(Writer::new(Some(pass.run), shader, pass.ways.iter().map(|(when, bound)| (when, &bound[..])), &pass.writes, self.ini.conditions.wrote_over(pass.run)))
     }
 
-    fn writers_of(&self, entry: Option<usize>) -> Rc<Vec<Writer>> {
-        if let Some(found) = self.writers.borrow().get(&entry) {
-            return Rc::clone(found);
+    fn writers_of(&self, entry: Option<usize>) -> Arc<Vec<Writer>> {
+        if let Some(found) = known(&self.writers).get(&entry) {
+            return Arc::clone(found);
         }
-        let found = Rc::new(self.ini.conditions.computes(entry).iter().filter_map(|pass| self.writer(pass)).chain(self.away(entry)).collect::<Vec<_>>());
-        self.writers.borrow_mut().insert(entry, Rc::clone(&found));
+        let found = Arc::new(self.ini.conditions.computes(entry).iter().filter_map(|pass| self.writer(pass)).chain(self.away(entry)).collect::<Vec<_>>());
+        known(&self.writers).insert(entry, Arc::clone(&found));
         found
     }
 

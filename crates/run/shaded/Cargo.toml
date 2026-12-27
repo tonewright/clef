@@ -22,6 +22,8 @@ xxmi-logic = { workspace = true }
 dxgi-family.workspace = true
 # The name a composed texture is spelled by as a sheet.
 xxmi-texture = { workspace = true }
+# The passes that compose a mod's textures, read on the hands its read was lent.
+side-by-side.workspace = true
 
 [dev-dependencies]
 # The loader's own framework, which a test's ini is run under.

@@ -485,9 +485,14 @@ fn pairwise(left: &Sym, right: &Sym, op: Op, domain: Domain, memo: &Memo) -> Sym
     }
     // Of the values an input can hold only where one is worked with, so only then apart by them.
     let input = |side: &Sym| side.leaves().any(|leaf| matches!(leaf, Leaf::Input(_)));
-    let holding = if input(left) || input(right) { memo.holding + 1 } else { 0 };
+    let apart = input(left) || input(right);
+    let holding = if apart { memo.holding + 1 } else { 0 };
     let made = memo.table.or(PAIRED, (holding, op, left.clone(), right.clone()), || {
-        let made = limited(STEPS, || left.apply(right, |a, b| (*a, *b)).bind(|(a, b)| combine(op, *a, *b, domain, memo)));
+        let combine = |a: &Leaf, b: &Leaf| combine(op, *a, *b, domain, memo);
+        let made = limited(STEPS, || match apart {
+            true => left.apply(right, |a, b| (*a, *b)).bind(|(a, b)| combine(a, b)),
+            false => left.apply(right, |a, b| *combine(a, b).constant().expect("one value, neither an input")),
+        });
         made.filter(|made| made.size() <= Sym::BUDGET)
     });
     memo.or_lost(made)

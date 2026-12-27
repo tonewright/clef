@@ -6,13 +6,20 @@ use std::sync::Barrier;
 
 use tacet::{give_up, limited, Limit};
 
-use super::{deep, resting, side_by_side, width, Hands};
+use super::{both, deep, resting, side_by_side, width, Hands};
 
 #[test]
 fn a_thread_lent_no_hands_works_every_item_itself_in_order() {
     let caller = std::thread::current().id();
     let worked = side_by_side(&[3, 1, 2], |&n| (n, std::thread::current().id() == caller));
     assert_eq!(worked, [(3, true), (1, true), (2, true)]);
+}
+
+#[test]
+fn two_works_of_a_job_are_worked_at_once_and_each_answer_is_its_own() {
+    let met = Barrier::new(2);
+    let answers = Hands::of(2).lend(|| both(|| met.wait().is_leader(), || u8::from(met.wait().is_leader())));
+    assert_eq!(u8::from(answers.0) + answers.1, 1);
 }
 
 #[test]

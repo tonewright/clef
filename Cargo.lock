@@ -557,6 +557,7 @@ version = "0.1.0"
 dependencies = [
  "dxgi-family",
  "serde",
+ "side-by-side",
  "xxmi-blend",
  "xxmi-eval",
  "xxmi-kinds",

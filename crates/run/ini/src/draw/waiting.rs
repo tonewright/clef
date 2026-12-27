@@ -44,10 +44,10 @@ pub(super) fn drawn<'w>(framework: &Framework, sources: &[&str], (documents, reg
             return None;
         }
     }
-    if let Some((tables, menus)) = clicks {
-        *menus = read.clicks(tables);
+    let (found, draws) = read.clicks_beside(clicks.as_ref().map_or(&[], |(tables, _)| tables), || over(&read.found));
+    if let Some((_, menus)) = clicks {
+        *menus = found;
     }
-    let draws = over(&read.found);
     if let Some(composing) = composed(programs, &read.found, &draws) {
         let ran = self::drawn(framework, sources, (documents, registered), (&composing, paths), (own, drawn), (inputs, worked, asking), (None, wanted, first))?;
         return Some(Ran { composing: ran.composing.or(Some(composing)), ..ran });

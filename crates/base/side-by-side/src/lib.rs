@@ -185,6 +185,13 @@ pub fn side_by_side<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync
     done.into_iter().map(|(_, answer)| answer).collect()
 }
 
+/// What `one` and `other` give, worked as a list of the two is.
+pub fn both<A: Send, B: Send>(one: impl Fn() -> A + Sync, other: impl Fn() -> B + Sync) -> (A, B) {
+    let mut made = side_by_side(&[true, false], |&first| if first { (Some(one()), None) } else { (None, Some(other())) }).into_iter();
+    let (one, other) = (made.next().and_then(|made| made.0), made.next().and_then(|made| made.1));
+    one.zip(other).expect("an answer from each")
+}
+
 /// `job` on a thread of its own with room to recurse however little the caller's has, sharing the hands and the limit the
 /// caller works under. The thread is set up as the hands' threads are, and as nothing else the caller's was.
 pub fn deep<R: Send>(job: impl FnOnce() -> R + Send) -> R {

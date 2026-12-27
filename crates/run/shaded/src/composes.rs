@@ -56,7 +56,9 @@ impl Composes {
 
     /// Each pass as the parts of ini `here` read it, by its section, or why it is not read.
     pub fn read(&self, here: usize, at: (&Conditions, &dyn Host), beside: &Beside) -> Vec<(String, Result<Composed, Refused>)> {
-        let passes = self.0.iter().enumerate().flat_map(|(ini, (_, passes))| passes.iter().map(move |pass| (ini, pass)));
-        passes.filter_map(|(ini, pass)| Some((pass.section.clone(), pass.read(Some(ini).filter(|ini| *ini != here), at, beside)?))).collect()
+        let passes = self.0.iter().enumerate().flat_map(|(ini, (_, passes))| passes.iter().map(move |pass| (Some(ini).filter(|ini| *ini != here), pass)));
+        let reached: Vec<(Option<usize>, &Composing)> = passes.filter(|(away, pass)| pass.reached(*away, at.0)).collect();
+        let read = side_by_side::side_by_side(&reached, |&(away, pass)| Some((pass.section.clone(), pass.read(away, at, beside)?)));
+        read.into_iter().flatten().collect()
     }
 }

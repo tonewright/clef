@@ -83,6 +83,10 @@ impl Composing {
         self.composed.targets.iter().zip(&self.targets).map(|((_, resource), (name, _))| (resource.as_str(), name.as_str()))
     }
 
+    pub(super) fn reached(&self, away: Option<usize>, conditions: &Conditions) -> bool {
+        conditions.composes(away, &self.composed.draws)
+    }
+
     /// This pass read at each state some run of it last drew at, its ini this one's, or the one at `away` among those
     /// read together; `None` where no way of this ini's parts reaches it.
     pub fn read(&self, away: Option<usize>, (conditions, host): (&Conditions, &dyn Host), beside: &Beside) -> Option<Result<Composed, Refused>> {

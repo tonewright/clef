@@ -22,6 +22,11 @@ impl Conditions {
         &self.composes.guarded
     }
 
+    /// Whether some state last drew one of `draws`, as [`Self::composed`] is asked by.
+    pub fn composes(&self, away: Option<usize>, draws: &[usize]) -> bool {
+        self.composes.last.iter().any(|one| one.program == away && draws.contains(&one.draw))
+    }
+
     /// Every way the draws `draws` of a pass composing textures last drew, by the draw's statement, those no state last drew left out:
     /// a pass of this ini's program, or of the program at `away` in a list this ini's sections reach.
     pub fn composed(&self, away: Option<usize>, draws: &[usize]) -> Vec<(usize, Vec<Run<'_>>)> {

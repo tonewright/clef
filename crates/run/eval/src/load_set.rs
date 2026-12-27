@@ -88,6 +88,14 @@ impl Read<'_> {
             })
             .collect()
     }
+
+    /// [`Self::clicks`], and what `other` gives, both at once where an ini has a click to read.
+    pub fn clicks_beside<T: Send>(&self, tables: &[Clicks], other: impl Fn() -> T + Sync) -> (Vec<Menu>, T) {
+        match tables.iter().all(Clicks::is_empty) {
+            true => (self.clicks(tables), other()),
+            false => side_by_side::both(|| self.clicks(tables), other),
+        }
+    }
 }
 
 /// [`crate::conditions`] for each of a mod's inis run as one load set: a value one of them computes and another reads or

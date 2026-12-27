@@ -42,6 +42,20 @@ pub fn draws_together_named(
     loaded(registries, (inis, beside), (framework, asking), named, |sources, documents, paths, programs| together(framework, sources, documents, paths, programs, false, (own, drawn), (worked, asking, theirs)).0 .0)
 }
 
+/// Link effective programs without evaluating the draws again when a stored answer supplies them.
+pub fn linked_programs(
+    framework: &Framework,
+    registries: &[&xxmi_syntax::link::Registry],
+    (inis, beside): (Inis, Inis),
+    asking: &Asking<'_>,
+    named: &dyn Fn(&str, &str) -> Option<String>,
+) -> Vec<Program> {
+    loaded(registries, (inis, beside), (framework, asking), named, |_, _, _, mut programs| {
+        programs.truncate(inis.len());
+        programs
+    })
+}
+
 fn loaded<T>(registries: &[&xxmi_syntax::link::Registry], (inis, beside): (Inis, Inis), (framework, asking): (&Framework, &Asking<'_>), named: &dyn Fn(&str, &str) -> Option<String>, finish: impl FnOnce(&[&str], Loaded, &[&str], Vec<Program>) -> T) -> T {
     let inis: Vec<(&str, &str)> = inis.iter().chain(beside).copied().collect();
     let sources: Vec<&str> = inis.iter().map(|(_, text)| text.strip_prefix('\u{feff}').unwrap_or(text)).collect();

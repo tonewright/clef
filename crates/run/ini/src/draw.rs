@@ -192,7 +192,7 @@ pub fn read_together_beside(
 pub type Inis<'a> = &'a [(&'a str, &'a str)];
 
 pub use xxmi_eval::Weighs;
-pub use named::{draws_together_named, read_together_named};
+pub use named::{linked_programs, draws_together_named, read_together_named};
 
 type Loaded<'a, 's> = (&'a [&'a xxmi_syntax::Document<'s>], &'a [kept::Registered]);
 

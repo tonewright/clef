@@ -126,3 +126,19 @@ fn an_answer_that_moved_or_is_spelled_otherwise_is_read_by_another_number() {
     let bytes: Vec<u8> = store.held.lock().unwrap().values().flatten().copied().collect();
     assert_eq!((READING, fnv_hash::bytes(&bytes)), (6, 14973859428997494748), "raise READING, and pin both here");
 }
+
+#[test]
+fn controls_reopened_from_a_stored_answer_follow_the_same_keys() {
+    let store = Kept::default();
+    let replay = || {
+        let session = open(INI);
+        let (answer, controls) = session.interactive(&Whole { inis: &[AT] }, &drawn_with(98), Some(&store)).unwrap();
+        let mut sequence = clef::Sequence::start(&[clef::Participant { loaded: AT, path: "mod", control: &controls[0] }]);
+        let states = ['H', 'C', 'H', 'C'].map(|k| sequence.press(of_vk(k), &BTreeSet::new()));
+        (answer, states)
+    };
+    let cold = replay();
+    assert_eq!(store.writes(), 2);
+    assert_eq!(cold, replay());
+    assert_eq!(store.writes(), 0);
+}

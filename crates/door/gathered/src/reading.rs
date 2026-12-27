@@ -32,6 +32,14 @@ impl Gathered {
         of.as_asked(xxmi_ini::draws_together_named(self.framework(), &self.beside(), (&of.own, &self.texts(&self.around(&of.at))), (asking, self.drawn()), &named, worked, &self.theirs()))
     }
 
+    /// The effective programs for a stored whole answer, without repeating evaluation.
+    pub fn linked(&self, places: &[usize], asking: &Asking<'_>) -> Vec<Program> {
+        let of = self.reading(places);
+        let named = |path: &str, variable: &str| self.named(path, variable);
+        let read = xxmi_ini::draw::linked_programs(self.framework(), &self.beside(), (&of.own, &self.texts(&self.around(&of.at))), asking, &named);
+        of.as_asked(read)
+    }
+
     /// The programs the loader runs, each variable called what the mod calls it.
     pub fn programs(&self, places: &[usize]) -> Vec<Program> {
         let of = self.reading(places);

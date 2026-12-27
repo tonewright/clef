@@ -78,6 +78,9 @@ fn a_click_and_a_run_of_presses_say_what_they_leave() {
     let (of, inis) = (both(), [BODY, MENU]);
     let clicks = [Click { pinned: &BTreeMap::new(), places: &[(0.15, 0.5)] }, Click { pinned: &BTreeMap::new(), places: &[(0.5, 0.5)] }];
     let clicked = of.ask(&Clicked { inis: &inis, clicks: &clicks }, &Silent).unwrap().said;
+    let parts: Vec<_> = inis.iter().map(|ini| of.controls(&[*ini], &Silent).unwrap().said.remove(0)).collect();
+    let joined = clef::clicks(&WWMI, &parts.iter().collect::<Vec<_>>(), &clicks).unwrap();
+    assert_eq!(joined, clicked);
     let top = |[before, after]: &[Vec<BTreeMap<String, clef::answer::Value>>; 2]| [before, after].map(|at| at[0].iter().find(|(name, _)| name.ends_with("top")).map(|(_, value)| *value));
     let number = |n: f64| Some(clef::answer::Value::Num(n));
     assert_eq!(clicked.iter().map(|run| run.as_ref().map(top)).collect::<Vec<_>>(), [Some([number(0.0), number(1.0)]), Some([number(0.0), number(0.0)])]);
@@ -159,4 +162,13 @@ fn presses_rest_on_what_the_game_replies_now_whatever_the_whole_was_asked_under(
 
 fn on_hands<T>(count: usize, read: impl FnOnce() -> T) -> T {
     side_by_side::Hands::of(count).lend(read)
+}
+
+#[test]
+fn a_probe_tests_the_original_constant_without_editing_the_source() {
+    let source = "[Constants]\nglobal $gate = 0\n[TextureOverrideComponent0]\nhash = 12345678\nif $gate == 1\ndrawindexed = 3, 0, 0\nendif\n";
+    let opened = Mod::open(&WWMI, vec![Ini::own(BODY, source)]).unwrap();
+    let probe = opened.probes(&[BODY]).unwrap().remove(0);
+    assert_eq!(probe.declared("gate"), Some(0.0));
+    assert_eq!((probe.draws(None), probe.draws(Some(("gate", 1)))), (Some(false), Some(true)));
 }

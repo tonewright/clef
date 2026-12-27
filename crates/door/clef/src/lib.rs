@@ -23,6 +23,11 @@
 
 mod asks;
 mod kept;
+mod replay;
+mod probe;
+pub use probe::Probe;
+
+pub use replay::{clicks, Control, Participant, Sequence};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};

@@ -94,7 +94,8 @@ impl Stated {
 }
 
 impl KeySection {
-    fn of(program: &Program, key: &xxmi_program::Key) -> Self {
+    /// What a single key section declares, with names resolved in its program.
+    pub fn of(program: &Program, key: &xxmi_program::Key) -> Self {
         Self {
             section: key.section.clone(),
             name: key.name.clone(),

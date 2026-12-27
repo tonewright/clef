@@ -18,6 +18,7 @@ pub use order::order;
 pub use written::{only_steps, read, writes_less, written, Written};
 
 /// One ini of a mod, as the loader loads it.
+#[derive(Clone, Copy)]
 pub struct Ini<'a> {
     /// Its path as the loader names it, `Mods\<folder>\<file>.ini`: its namespace where it declares none.
     pub loaded: &'a str,

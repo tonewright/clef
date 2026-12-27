@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, PoisonError};
 
 use key_chord::Key;
-use xxmi_eval::{Host, Program, Scene, Taken};
+use xxmi_eval::{Program, Scene, Taken};
 use xxmi_press::Loaded;
 use xxmi_settle::{Click, Named};
 use xxmi_world::{Asked, Asking};
@@ -96,7 +96,7 @@ pub struct State {
 }
 
 impl State {
-    fn of(loaded: &Loaded) -> State {
+    pub(crate) fn of(loaded: &Loaded) -> State {
         State { values: loaded.held(), stepped: loaded.stepped.clone() }
     }
 }
@@ -104,13 +104,13 @@ impl State {
 /// What clicks and presses are asked of, kept from a [`Whole`] with the questions it rests on.
 #[derive(Debug)]
 pub(crate) struct Kept {
-    programs: Vec<Program>,
-    keys: Vec<BTreeMap<String, Vec<Taken>>>,
-    asked: Asked,
+    pub(crate) programs: Vec<Program>,
+    pub(crate) keys: Vec<BTreeMap<String, Vec<Taken>>>,
+    pub(crate) asked: Asked,
 }
 
 impl Mod {
-    fn places(&self, inis: &[&str]) -> Result<Vec<usize>, Refused> {
+    pub(crate) fn places(&self, inis: &[&str]) -> Result<Vec<usize>, Refused> {
         let own = |path: &&str| self.gathered.place(path).filter(|&at| self.gathered.inis()[at].whose == Whose::Own);
         inis.iter().map(|path| own(path).ok_or_else(|| Refused::NotHere(path.to_string()))).collect()
     }
@@ -236,10 +236,7 @@ impl Ask for Clicked<'_> {
     fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, Refused> {
         let kept = of.kept(self.inis, asking)?;
         let programs: Vec<&Program> = kept.programs.iter().collect();
-        let scenes: Vec<Scene> = programs.iter().map(|program| Scene::drawing(of.gathered.framework(), program)).collect();
-        let hosts: Vec<&dyn Host> = scenes.iter().map(|scene| scene as &dyn Host).collect();
-        let pressed: Vec<Vec<usize>> = programs.iter().map(|program| xxmi_press::clicked(program)).collect();
-        Ok(xxmi_settle::clicked(&programs, &hosts, &pressed, self.clicks))
+        Ok(crate::replay::clicked(of.gathered.framework(), &programs, self.clicks))
     }
 }
 
@@ -253,18 +250,51 @@ impl Ask for Pressed<'_> {
     type Said = Presses;
 
     fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, Refused> {
-        let (places, kept) = (of.places(self.inis)?, of.kept(self.inis, asking)?);
-        let inis: Vec<xxmi_press::Ini> = places.iter().zip(&kept.programs).map(|(&at, program)| xxmi_press::Ini { loaded: &of.gathered.inis()[at].path, path: of.gathered.under(at), program }).collect();
-        let taken: Vec<_> = kept.keys.iter().collect();
-        let start = Loaded::declared(&inis, &taken);
+        let places = of.places(self.inis)?;
+        let controls = of.controls_for(self.inis, asking)?;
+        let parts: Vec<_> = places.iter().zip(&controls).map(|(&at, control)| crate::Participant {
+            loaded: &of.gathered.inis()[at].path, path: of.gathered.under(at), control,
+        }).collect();
+        let start = crate::Sequence::start(&parts);
         let run = |chords: &Vec<Key>| {
             let mut now = start.clone();
-            let mut press = |chord: &Key| {
-                xxmi_press::pressed(&inis, &taken, *chord, &mut now, &|variable| !self.guarding.contains(variable));
-                State::of(&now)
-            };
-            chords.iter().map(&mut press).collect()
+            chords.iter().map(|&key| now.press(key, self.guarding)).collect()
         };
-        Ok(Presses { start: State::of(&start), runs: self.runs.iter().map(run).collect() })
+        Ok(Presses { start: start.state(), runs: self.runs.iter().map(run).collect() })
+    }
+}
+
+impl Mod {
+    /// Return the whole answer and controls from the same world, reusing stored answers without running the draws.
+    /// Fails for paths outside this mod or when reading the selection exceeds its work limit.
+    pub fn interactive(&self, whole: &Whole<'_>, world: &dyn crate::World, store: Option<&dyn crate::Store>) -> Result<(crate::Answer<Read>, Vec<crate::Control>), Refused> {
+        let answer = match store {
+            Some(store) => self.ask_kept(whole, world, store)?,
+            None => self.ask(whole, world)?,
+        };
+        let places = self.places(whole.inis)?;
+        let saved = self.wholes.lock().unwrap_or_else(PoisonError::into_inner).get(&places).cloned();
+        let set = match saved.filter(|s| s.asked == answer.asked) {
+            Some(set) => set,
+            None => {
+                let programs = xxmi_gathered::bounded(|| self.gathered.linked(&places, &Asking::new(world))).ok_or(Refused::TooLarge)?;
+                self.keep(places, Kept { programs, keys: answer.said.keys.clone(), asked: answer.asked.clone() })
+            }
+        };
+        let controls = (0..set.programs.len()).map(|at| crate::Control { set: set.clone(), at }).collect();
+        Ok((answer, controls))
+    }
+
+    fn controls_for(&self, inis: &[&str], asking: &Asking<'_>) -> Result<Vec<crate::Control>, Refused> {
+        let set = self.kept(inis, asking)?;
+        Ok((0..inis.len()).map(|at| crate::Control { set: set.clone(), at }).collect())
+    }
+
+    /// Retain the controls for a later replay across several selections, in request order.
+    /// Fails for unknown or lent paths or when the work limit is exceeded.
+    pub fn controls(&self, inis: &[&str], world: &dyn crate::World) -> Result<crate::Answer<Vec<crate::Control>>, Refused> {
+        let asking = Asking::new(world);
+        let said = xxmi_gathered::bounded(|| self.controls_for(inis, &asking)).ok_or(Refused::TooLarge)??;
+        Ok(crate::Answer { said, asked: asking.asked() })
     }
 }

@@ -176,7 +176,7 @@ impl<'a> Walk<'a> {
         let mapped = component::mapped(self.ini, take(&mut self.components).into_values().collect());
         (out.components, out.skeleton) = merges::merged(self.ini, (&self.walked, &out.remaps.gathers), mapped);
         out.skeleton_before = out.skeleton.as_deref().and_then(|current| merges::before(self.ini, &out.components, current));
-        out.merged_skeleton = out.merged_skeleton || out.skeleton.is_some() || crate::skeleton::reaches_another_namespace_s(source);
+        out.merged_skeleton = out.merged_skeleton || out.skeleton.is_some() || host.framework().merger.as_ref().is_some_and(|merger| merger.named_away(source));
         texture::named::by_name(&mut out.textures, &mut out.statements, parts, host);
         if let Some(id) = self.sections.swapping {
             out.textures.iter_mut().filter(|bound| bound.components.is_empty()).for_each(|bound| bound.components = vec![id]);

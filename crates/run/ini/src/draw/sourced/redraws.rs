@@ -14,7 +14,7 @@ use super::slots::Known;
 
 type Read<'a> = (Option<usize>, Option<u32>, &'a [Option<u32>; STREAMS]);
 
-const COPIED: &str = "from a copy of its index buffer, through a pass Overtone does not run";
+const COPIED: &str = "from a copy of its index buffer, through a pass that is not run";
 
 enum Pending {
     Trim(String, u32, u32, bool),

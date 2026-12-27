@@ -8,5 +8,5 @@ const LAYERS: [&str; 8] = ["base", "conditions", "answers", "syntax", "program",
 #[test]
 fn the_repository_holds_its_rules() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
-    House { root, checks: "tools/checks", order: Order::Layers(&LAYERS), prefix: None, unsaid: &["runtime/overtone", "overtone_"] }.hold();
+    House { root, checks: "tools/checks", order: Order::Layers(&LAYERS), prefix: None, unsaid: &["Overtone", "runtime/overtone", "overtone_"] }.hold();
 }

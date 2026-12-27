@@ -55,7 +55,7 @@ impl<'f> Scene<'f> {
     }
 
     /// [`Self::drawing`] with the overrides named in `seen` on screen and no other: what a scene shows the game draws
-    /// of some of the meshes a mod watches for ([`Program::sections_of`]).
+    /// of some of the meshes a mod watches for.
     pub fn sighted(framework: &'f Framework, program: &Program, seen: &'f std::collections::BTreeSet<String>) -> Self {
         Self { drawn: Drawn::Only(seen), ..Self::drawing(framework, program) }
     }

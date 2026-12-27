@@ -41,7 +41,7 @@ pub fn entry_sets(program: &Program, host: &dyn Host, pins: Option<&Pins>) -> Ve
 }
 
 /// The atoms' values `program` reads with no part entered, then in each of `home`'s parts by the order of
-/// [`Program::ranges`].
+/// its `ranges`.
 pub fn entry_sets_in(program: &Program, host: &dyn Host, home: &Program) -> Vec<Vec<Value>> {
     entry_sets_pinned(program, host, home, None)
 }

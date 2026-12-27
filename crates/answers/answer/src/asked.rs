@@ -154,7 +154,7 @@ pub enum Question {
     Laid { ini: String, laying: Box<Laying> },
 }
 
-/// What a [`World`] replies.
+/// What a `World` replies.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Reply {
     /// Nothing is known of it.

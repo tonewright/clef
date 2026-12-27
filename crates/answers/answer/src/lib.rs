@@ -5,6 +5,9 @@
 
 pub mod asked;
 pub mod bones;
+pub mod call;
+pub mod component;
+pub mod draws;
 pub mod key;
 pub mod layout;
 pub mod menu;

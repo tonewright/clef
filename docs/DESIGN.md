@@ -1,6 +1,6 @@
 # Clef
 
-**Status:** partly built, 2026-12-26. Steps 1 to 3 and 6 of [the steps](#steps) are built, 4 and 5 in part. What Clef is, the
+**Status:** partly built, 2026-12-27. Steps 1 to 4 and 6 of [the steps](#steps) are built, 5 in part. What Clef is, the
 interface it is moving to, how its answers are kept, held right and made fast.
 
 ## Key bindings and texture names
@@ -16,13 +16,11 @@ host API without requiring every host to follow Lexicon's module layout.
 
 ## Today
 
-The crates here are Overtone's evaluator, standing alone. They read a mod right, as measured by the tests they came
-with, behind the one door below, and two things about them are wrong:
+The crates here began as Overtone's evaluator. They read a mod right, as measured by the tests they came with, behind the
+one door below, and one thing about them is wrong:
 
 - **The same work again.** A mod whose inis test the game's textures is run once for each pipeline of the game and once
-  for its outline and its shadow, almost all of each run the same. A persistent menu is tried again a choice at a time.
-- **Types and run in one.** An answer is plain data, but its types still lie in the crates that run a mod, so a caller
-  that needs only to read one builds the whole evaluator.
+  for its outline and its shadow. Those runs share what they worked out, but each still reads the inis and runs them.
 
 ## What Clef is
 
@@ -54,7 +52,8 @@ with, behind the one door below, and two things about them are wrong:
    variant. What the inis' texts test is asked before they run and the rest as a run comes to it, and an answer's
    questions are written down in their own order, so they are the same at any number of threads. A question has no
    effect: asked for a vertex stream a pass lays, a host says what it would be, and writes it when it likes.
-4. **An answer is plain data.** It holds no program: what a caller read off one, a key's section, a namespace, the
+4. **An answer is plain data.** Its types are one crate, `xxmi-answer`, which stands above everything that reads or runs
+   an ini, so a caller that only reads answers builds none of that. It holds no program: what a caller read off one, a key's section, a namespace, the
    registers tested, is told beside the draws (`Stated`). Each distinct condition, and each name, is written once in its
    bytes, whatever holds it.
 5. **What cannot be worked out is unknown, and named.** Work is counted and charged by the size of what it uses, against
@@ -126,7 +125,8 @@ To come:
 - **One read for every pipeline.** An ask about the outline or a shadow finds what the asks before it worked out, but
   still runs the inis under its own replies, and lists their draws again even where it runs them to the same conditions.
 - **What opening read is kept.** Each ask parses and links its inis again and builds their programs, though from one
-  pipeline to the next only the replies differ. The open mod keeps them, and such an ask starts at the replies.
+  pipeline to the next only the replies differ. A `Program` is already two halves, what the ini says (`Lowered`, shared
+  by every copy) and what the game replied; the open mod is to keep the first, and such an ask starts at the replies.
 - **One table of nodes a mod.** Every diagram of an open mod shares one table, a node made once, and equality is a
   number compared. This is how decision diagram libraries are built. Today each diagram owns its nodes, and only whole
   operations are remembered. The table is [Tacet](https://github.com/tonewright/tacet)'s to grow, where a cover is worked
@@ -142,7 +142,7 @@ To come:
 | 1 | The evaluator standing alone | its own tests, on nothing of Overtone's |
 | 2 | The heaviest mods timed and their answers digested by one command | the baseline every later step is held to |
 | 3 | The one door, `World`, the questions an answer rests on | the same answers, no slower |
-| 4 | Answers as data, no program leaving (built), the layers cut by it | the same answers |
+| 4 | Answers as data, no program leaving, the layers cut by it (built) | the same answers |
 | 5 | The fast parts, one at a time | the same answers, each timed |
 | 6 | Kept answers (built) | the same answer back, and nothing run |
 | 7 | The limits, and inis made at random (built) | no real mod reaches the limits; both runs agree on the inis |
@@ -172,6 +172,9 @@ without loading a second program. A consumer needing declarations reads Stated f
   drew wrong. The structure is rebuilt; the rules are carried over with their tests.
 - **An SMT solver or another diagram library.** The values here are intervals of numbers and the leaves files, not
   Booleans, and an answer must be the same bytes on every machine. Measured again if step 5 falls short.
+- **An answer's types beside the run that makes them**, behind a feature that leaves the run out. Every crate of the run
+  would carry the feature, and nothing would hold a type clear of what runs an ini. A crate a subject would be ten of a
+  hundred lines each. Each run's crate still gives its own types out, so a caller of it needs no second one.
 - **A query engine such as Salsa.** It follows inputs that move inside one process. Kept answers must outlive it.
 - **A time limit.** A slow machine would read another mod than a fast one.
 

@@ -4,8 +4,8 @@
 //! What the framework a mod is loaded by says of itself.
 //!
 //! A [`Framework`] is data: the names its own inis declare, its compute passes' registers, the libraries beside it.
-//! The loader's rules are `xxmi-eval`'s, and a framework only fills them in; a second framework is a second table
-//! and no change there.
+//! The loader's rules are the crates' that run an ini, and a framework only fills them in; a second framework is a
+//! second table and no change there.
 
 use xxmi_program::{Filters, Role};
 use xxmi_syntax::link::Registry;
@@ -143,9 +143,24 @@ pub struct Merger {
     pub bone_buffer: Option<u64>,
     /// Every register the game binds its bone buffers at for a draw, the current and the frame before's.
     pub marked_at: &'static [&'static str],
+    /// The name its exporter gives the skeleton it writes, `[Resource<name>]`, lowercase.
+    pub skeleton: &'static str,
 }
 
 impl Merger {
+    /// Whether `section`, lowercased, is the skeleton's.
+    pub fn is_skeleton(&self, section: &str) -> bool {
+        section.strip_prefix("resource") == Some(self.skeleton)
+    }
+
+    /// Whether a line of a mod names another namespace's skeleton, `\\<namespace>\\<name>`.
+    pub fn named_away(&self, source: &str) -> bool {
+        let word = |c: &u8| c.is_ascii_alphanumeric() || *c == b'_' || *c == b'\\';
+        let named = |line: &str, at: usize| line.as_bytes().get(at + 1..at + 1 + self.skeleton.len()).is_some_and(|name| name.eq_ignore_ascii_case(self.skeleton.as_bytes()));
+        let ends = |line: &str, at: usize| !line.as_bytes().get(at + 1 + self.skeleton.len()).is_some_and(word);
+        source.lines().filter(|line| !line.trim_start().starts_with(';')).any(|line| line.match_indices('\\').any(|(at, _)| named(line, at) && ends(line, at)))
+    }
+
     /// The register a draw reads the current palette at, and each other register the game binds its bones at.
     pub fn palettes(&self) -> (&'static str, impl Iterator<Item = &'static str> + '_) {
         (self.read_at, self.marked_at.iter().copied().filter(|at| !at.eq_ignore_ascii_case(self.read_at)))

@@ -34,7 +34,7 @@ fn a_part_drawn_again_whole_over_the_game_s_state_on_what_a_pass_wrote_is_that_p
 fn a_part_drawn_again_any_other_way_is_left_out_and_said_how() {
     let pass = "on a pass's indices";
     let cases = [
-        ("match_index_count = 30\n", "vb0 = ResourceOwnPosition\ndrawindexed = 30, 0, 0\n", String::from("from a copy of its index buffer, through a pass Overtone does not run")),
+        ("match_index_count = 30\n", "vb0 = ResourceOwnPosition\ndrawindexed = 30, 0, 0\n", String::from("from a copy of its index buffer, through a pass that is not run")),
         ("match_index_count = 30\n", "ps-t0 = ResourceTexture\ndrawindexed = 30, 0, 0\n", format!("{pass} with shaders, textures or constants of the mod's bound")),
         ("match_index_count = 30\n", "run = CustomShaderOwn\n", format!("{pass} with shaders, textures or constants of the mod's bound")),
         ("match_index_count = 30\n", "drawindexed = 30, 3, 0\n", format!("{pass} from index 3 at base vertex 0, where a trim is drawn whole at the game's")),

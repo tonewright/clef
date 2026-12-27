@@ -50,11 +50,14 @@ pub use xxmi_world::{Asked, Buffer, Laying, Question, Reply, Replying, Silent, W
 
 /// What an answer is made of.
 pub mod answer {
-    pub use xxmi_eval::Taken;
-    pub use xxmi_menu::Menu;
+    pub use xxmi_answer::*;
+    pub use xxmi_answer::call::DrawCall;
+    pub use xxmi_answer::draws::Draws;
+    pub use xxmi_answer::key::Taken;
+    pub use xxmi_answer::menu::Menu;
+    pub use xxmi_answer::variable::Variable;
     pub use xxmi_logic::expr::Value;
-    pub use xxmi_ini::{Condition, DrawCall, Draws};
-    pub use xxmi_kinds::Variable;
+    pub use xxmi_logic::{Condition, Diagram, Rows};
 }
 
 /// A mod, open: its inis read once, and what its asks worked out for each other.

@@ -28,6 +28,7 @@ dependencies = [
  "packed",
  "serde",
  "side-by-side",
+ "xxmi-answer",
  "xxmi-eval",
  "xxmi-facts",
  "xxmi-framework-table",
@@ -35,9 +36,7 @@ dependencies = [
  "xxmi-gathered",
  "xxmi-host",
  "xxmi-ini",
- "xxmi-kinds",
  "xxmi-logic",
- "xxmi-menu",
  "xxmi-press",
  "xxmi-program",
  "xxmi-rest",
@@ -279,13 +278,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "xxmi-captured"
-version = "0.1.0"
-dependencies = [
- "xxmi-answer",
-]
-
-[[package]]
 name = "xxmi-composing"
 version = "0.1.0"
 dependencies = [
@@ -422,10 +414,9 @@ name = "xxmi-ini"
 version = "0.1.0"
 dependencies = [
  "dxgi-family",
- "serde",
  "side-by-side",
+ "xxmi-answer",
  "xxmi-blend",
- "xxmi-captured",
  "xxmi-cycle",
  "xxmi-eval",
  "xxmi-facts",

@@ -11,39 +11,11 @@
 
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
-
 use super::buffers::Buffers;
 use super::walked::Walked;
 use super::{binding, Buffer, DrawCall};
 use xxmi_syntax::{Register, SectionKind};
-
-/// The vertex buffers an object's draws were paired with, which an exporter binds in overrides of their own.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct VertexSet {
-    /// The override that binds the first of them, lowercased.
-    pub section: String,
-    /// The hash that override matches, lowercased, where it states one.
-    pub hash: Option<String>,
-    /// By slot.
-    pub buffers: BTreeMap<u32, Buffer>,
-    /// The `[Resource*]` each slot was bound to, lowercased.
-    pub resources: BTreeMap<u32, String>,
-    /// The hash of the override that binds each slot, where it states one.
-    pub hashes: BTreeMap<u32, String>,
-}
-
-/// A vertex buffer an override binds apart from the draws, which a draw of its object reads.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct BoundApart {
-    pub slot: u32,
-    /// The `[Resource*]` bound, lowercased.
-    pub resource: String,
-    pub buffer: Buffer,
-    /// The override that binds it, lowercased, and the hash it matches, where it states one.
-    pub section: String,
-    pub hash: Option<String>,
-}
+pub use xxmi_answer::draws::{BoundApart, VertexSet};
 
 /// What the walk of an ini gathers for [`VertexSet`]s and for pairing them.
 #[derive(Default)]
@@ -91,14 +63,11 @@ impl Sets {
     }
 
     fn caller(&self, section: &str) -> String {
-        let mut at = section;
-        for _ in 0..8 {
-            match self.runs.get(at) {
-                Some(by) if by != at => at = by,
-                _ => break,
-            }
+        let mut passed = vec![section];
+        while let Some(by) = self.runs.get(passed[passed.len() - 1]).filter(|by| !passed.contains(&by.as_str())) {
+            passed.push(by);
         }
-        at.to_string()
+        passed[passed.len() - 1].to_string()
     }
 
     /// Every vertex buffer an override binds apart from the draws, a file's, each once at its slot.

@@ -14,7 +14,7 @@ const LISTS: &str = "[CommandListTakeA]\nResourceA = copy vs-cb4\n[CommandListTa
      if $form == 1\n    cs-cb9 = ref ResourceB\nelse\n    cs-cb9 = ref ResourceA\nendif\n\
      [ResourceA]\n[ResourceB]\n[ResourceD]\n[ResourceOther]\n[ResourceU]\n[ResourceN]\n";
 
-fn captured() -> xxmi_captured::Captured {
+fn captured() -> xxmi_answer::bones::Captured {
     draws(&format!("namespace = Mine\n[Constants]\nglobal persist $form = 0\n{}{}{LISTS}", part(0, "A"), part(1, "B"))).captured
 }
 

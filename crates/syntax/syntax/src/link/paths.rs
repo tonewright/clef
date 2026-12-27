@@ -24,3 +24,21 @@ fn under(document: &Document, keys: &[&'static str]) -> Vec<(&'static str, Strin
     let spans = sections.flat_map(|section| keys.iter().flat_map(move |&key| document.settings(section, key).map(move |span| (key, span))));
     spans.map(|(key, span)| (key, String::from_utf8_lossy(document.text(span)).trim().trim_matches('"').to_string())).collect()
 }
+
+/// `file`, named from the folder `there`, as an ini in the folder `here` names it: no `..` past a folder it goes into.
+pub fn moved(there: &str, here: &str, file: &str) -> String {
+    if there.eq_ignore_ascii_case(here) {
+        return file.to_string();
+    }
+    let split = |path: &str| path.split(['\\', '/']).filter(|part| !part.is_empty() && *part != ".").map(str::to_string).collect::<Vec<_>>();
+    let (there, here) = (split(there), split(here));
+    let common = there.iter().zip(&here).take_while(|(a, b)| a.eq_ignore_ascii_case(b)).count();
+    let mut out: Vec<String> = vec![String::from(".."); here.len() - common];
+    for part in there[common..].iter().cloned().chain(split(file)) {
+        match out.last() {
+            Some(last) if part == ".." && last != ".." => _ = out.pop(),
+            _ => out.push(part),
+        }
+    }
+    out.join("/")
+}

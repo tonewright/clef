@@ -24,7 +24,8 @@
 //! ```
 
 pub mod draw;
-mod skeleton;
+#[cfg(test)]
+mod skeleton_tests;
 
 #[cfg(test)]
 mod fixture;

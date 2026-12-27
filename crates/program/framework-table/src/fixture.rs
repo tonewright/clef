@@ -23,7 +23,7 @@ pub const LOADER: Framework = Framework {
         Pass { names: &["blendremapper"], register: 35, reads: Importer::BlendRemap },
         Pass { names: &["skeletonremapper"], register: 37, reads: Importer::BlendForward },
     ],
-    merger: Some(Merger { names: &["skeletonmerger"], reads: "cs-cb8", writes: "cs-u6", offset: r"\loader\vg_offset", count: r"\loader\vg_count", read_at: "vs-cb4", bone_rows: 3, bone_buffer: Some(0xf02b_af77), marked_at: &["vs-cb4", "vs-cb3"] }),
+    merger: Some(Merger { names: &["skeletonmerger"], reads: "cs-cb8", writes: "cs-u6", offset: r"\loader\vg_offset", count: r"\loader\vg_count", read_at: "vs-cb4", bone_rows: 3, bone_buffer: Some(0xf02b_af77), marked_at: &["vs-cb4", "vs-cb3"], skeleton: "mergedskeleton" }),
     remapper: Some(Remapper {
         map: r"\loader\blend_remap_id",
         count: r"\loader\vg_count",

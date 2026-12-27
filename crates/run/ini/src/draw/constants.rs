@@ -3,23 +3,7 @@
 
 //! The globals an ini declares in `[Constants]`.
 
-use serde::{Deserialize, Serialize};
-
-/// One `[Constants]` global.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Constant {
-    /// Without the `$`.
-    pub name: String,
-    pub value: i32,
-    /// `global persist` rather than plain `global`.
-    ///
-    /// The distinction is the whole filter: only persistent variables survive a
-    /// game restart, which is what makes them user-facing. Every draw in a real
-    /// library also references non-persistent bookkeeping — `merge_status_id_0`
-    /// appears in 205 inis — and offering those as variants would invent
-    /// toggles nobody can press.
-    pub persistent: bool,
-}
+pub use xxmi_answer::draws::Constant;
 
 pub(super) fn read(source: &str, document: &xxmi_syntax::Document) -> Vec<Constant> {
     xxmi_syntax::statement::declarations(document)

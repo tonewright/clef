@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::Buffer;
+use super::super::Buffer;
 
 #[test]
 fn a_blend_a_remap_pass_rewrites_through_tables_of_its_own_is_read_with_them() {

@@ -12,29 +12,7 @@
 use xxmi_framework_table::Importer;
 
 use super::buffers::Buffers;
-use super::{Buffer, BufferSet, Draws};
-
-impl BufferSet {
-    /// The table of full bone ids a remap pass rewrites `blend` through, where one does.
-    pub fn blend_remap_of(&self, blend: &Buffer) -> Option<&Buffer> {
-        self.blend_remaps.get(&keyed(&blend.file))
-    }
-
-    /// The table of slots a remap pass rewrites `blend` through, where one does and none through another.
-    pub fn blend_reverse_of(&self, blend: &Buffer) -> Option<&Buffer> {
-        self.blend_reverses.get(&keyed(&blend.file))?.as_ref()
-    }
-
-    /// The table the mesh's own blend stream is rewritten through: the one a pass rewrites its own buffer through,
-    /// else the first any remap pass binds.
-    pub fn own_blend_remap(&self) -> Option<&Buffer> {
-        self.vertex.values().find_map(|own| self.blend_remap_of(own)).or(self.blend_remap.as_ref())
-    }
-}
-
-fn keyed(file: &str) -> String {
-    file.to_ascii_lowercase()
-}
+use super::{BufferSet, Draws};
 
 pub(super) type Pass = (String, Vec<(u32, String)>, Vec<String>);
 
@@ -45,9 +23,9 @@ pub(super) fn importer_buffers(out: &mut Draws, passes: &[Pass], host: &dyn xxmi
             let Some(buffer) = buffers.buffer(target) else { continue };
             for blend in written.iter().filter_map(|written| buffers.buffer(written)) {
                 match role {
-                    Importer::BlendRemap => _ = out.buffers.blend_remaps.entry(keyed(&blend.file)).or_insert_with(|| buffer.clone()),
+                    Importer::BlendRemap => _ = out.buffers.blend_remaps.entry(BufferSet::key(&blend)).or_insert_with(|| buffer.clone()),
                     Importer::BlendReverse => {
-                        let had = out.buffers.blend_reverses.entry(keyed(&blend.file)).or_insert_with(|| Some(buffer.clone()));
+                        let had = out.buffers.blend_reverses.entry(BufferSet::key(&blend)).or_insert_with(|| Some(buffer.clone()));
                         had.take_if(|had| !had.file.eq_ignore_ascii_case(&buffer.file));
                     }
                     _ => {}

@@ -5,31 +5,12 @@
 
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
-
 use super::blending::UNCOUNTED;
 use super::overrides::Settings;
 use super::walked::{self, Walked};
 use super::{Condition, DrawCall};
 use xxmi_syntax::ascii::starts_with_ci;
-
-/// A section that removes one of the game's objects, or the one part of it whose range it states: a hash,
-/// `handling = skip` or `ib = null`, and no draw or `run` of a list the file declares or the loader holds beside it.
-///
-/// The same keyword beside a draw is a component somebody replaces, and in a
-/// `[ShaderOverride*]` it removes draws by shader rather than an object.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Removal {
-    /// The section's name as the file spells it, without its brackets.
-    pub section: String,
-    /// The last `hash =` in it, lowercased: the one the loader matches on.
-    pub hash: String,
-    /// The OR of every branch a `handling = skip` in it sits under.
-    pub condition: Condition,
-    /// The range it states, `(first, count)`: the one part it removes; the whole object where it states none. A count
-    /// of 0 is a `match_first_index` stated alone: the part starting there, as long as the object's shape says.
-    pub part: Option<(u32, u32)>,
-}
+pub use xxmi_answer::draws::Removal;
 
 pub(super) struct Removing {
     section: String,

@@ -48,7 +48,7 @@ filename = Meshes/Position.buf
 fn a_draw_a_part_reaches_in_some_state_that_no_call_was_read_from_is_named_with_the_section_it_lies_in() {
     assert_eq!(lost(PART), None);
     let water = PART.replace("[CommandListMore]\n", "[CommandListMore]\nrun = CustomShaderWater\n") + "[CustomShaderWater]\nps = Water.hlsl\ndrawindexedinstanced = 12, 2, 18, 0, 0\n";
-    assert_eq!(lost(&water).as_deref(), Some("draws in [CustomShaderWater], reached from [TextureOverrideComponent0], what Overtone does not read yet"));
+    assert_eq!(lost(&water).as_deref(), Some("draws in [CustomShaderWater], reached from [TextureOverrideComponent0], which is not read yet"));
     let never = PART.replace("[CommandListMore]\n", "[CommandListMore]\nif $never == 1\n    run = CustomShaderWater\nendif\n") + "[CustomShaderWater]\nps = Water.hlsl\ndrawindexed = 12, 18, 0\n";
     assert_eq!(lost(&never), None);
     let twice = PART.replace("drawindexed = 3, 0, 0\n", "if $x == 1\n    drawindexed = 3, 0, 0\nelse\n    drawindexed = 3, 0, 0\nendif\n");

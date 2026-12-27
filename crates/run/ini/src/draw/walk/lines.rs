@@ -52,7 +52,7 @@ impl Walk<'_> {
     }
 
     fn enter(&mut self, no: usize, spelled: &str) {
-        let Ini { document, conditions, parts, .. } = self.ini;
+        let Ini { document, conditions, host, parts, .. } = self.ini;
         self.fills.section();
         let (settings, entry) = (Settings::of(document, no), conditions.entry(spelled));
         let name: Arc<str> = Arc::from(spelled.to_ascii_lowercase());
@@ -62,7 +62,7 @@ impl Walk<'_> {
             Some(&part) => Section::Component(part),
             None => Section::classify(&name),
         };
-        self.out.merged_skeleton |= &*name == "resourcemergedskeleton";
+        self.out.merged_skeleton |= host.framework().merger.as_ref().is_some_and(|merger| merger.is_skeleton(&name));
         let overrides = SectionKind::of(name.as_bytes()) == SectionKind::TextureOverride;
         if let Some(hash) = settings.hash().filter(|_| overrides) {
             self.out.hashes.insert(name.to_string(), hash);
@@ -148,7 +148,7 @@ impl Walk<'_> {
         self.sets.part_line(component, assign);
         let Some((key, value)) = assign else { return };
         if let Some(info) = self.components.get_mut(&component) {
-            component::claim(key, value, info, || conditions.within(entry, no).is_always());
+            component::claim((key, value), self.ini.host.framework().merger.as_ref(), info, || conditions.within(entry, no).is_always());
         }
         self.at.handed.line(assign, no);
         if xxmi_syntax::statement::run_phase(key.as_bytes()).is_some() {

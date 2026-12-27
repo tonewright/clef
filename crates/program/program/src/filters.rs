@@ -232,7 +232,7 @@ impl Lowered {
 }
 
 /// Which of the sets of atoms' values a section reads, of `sets` sets: none entered first, then each of the program's
-/// [`Program::ranges`].
+/// [`Lowered::ranges`].
 pub fn set_of(program: &Lowered, at: usize, sets: usize) -> usize {
     let Some(range) = program.sections[at].range.filter(|_| sets > 1) else { return 0 };
     program.ranges().iter().position(|r| *r == range).map_or(0, |at| at + 1)

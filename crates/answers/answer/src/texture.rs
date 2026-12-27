@@ -230,3 +230,14 @@ pub struct Unmatched {
     pub bytes: u32,
     pub asked: Vec<u32>,
 }
+
+/// Whether a filename is something a texture slot could hold.
+///
+/// `[TextureOverride*]` covers more than pictures — the same directive redirects
+/// buffers — so a binding is kept only when what it points at is one.
+pub fn is_image(file: &str) -> bool {
+    let lower = file.to_ascii_lowercase();
+    [".dds", ".png", ".jpg", ".jpeg", ".tga", ".bmp"]
+        .iter()
+        .any(|ext| lower.ends_with(ext))
+}

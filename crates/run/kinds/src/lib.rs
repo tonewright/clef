@@ -184,7 +184,7 @@ impl xxmi_fate::Keyed for LoadSet<'_> {
 }
 
 /// The variables a symbolic run is over: every one a press reaches, every `persist` one `[Constants]` alone writes,
-/// with the detected, the loader's registry ([`Host::registry`]) and the counters marked.
+/// with the detected, the loader's own and the counters marked.
 pub fn inputs(variables: &[Variable], host: &dyn Host) -> Inputs {
     let moved = |v: &&Variable| {
         matches!(v.kind, Kind::Key | Kind::Detected)

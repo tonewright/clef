@@ -101,7 +101,7 @@ impl Program {
         self.index.atoms.iter().map(read).collect()
     }
 
-    /// Each test of [`Self::buffers_read`] in a part its sections match that reads 0, the size the part is bound there
+    /// Each test of [`Lowered::buffers_read`](crate::Lowered::buffers_read) in a part its sections match that reads 0, the size the part is bound there
     /// matching none a tag of its own or `under`'s asks there.
     pub fn unmatched(&self, under: &Filters) -> Vec<Unmatched> {
         let read = self.buffers_read();

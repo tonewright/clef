@@ -66,7 +66,7 @@ pub(super) fn marked(out: &mut Draws, ini: Ini, (drawn, layers): (&mut [Walked],
                     continue;
                 }
                 let from = document.section_named(name.as_bytes());
-                info.lost = Some(format!("draws in [{}], reached from [{}], what Overtone does not read yet", spelled(at), spelled(from)));
+                info.lost = Some(format!("draws in [{}], reached from [{}], which is not read yet", spelled(at), spelled(from)));
                 break;
             }
         }
@@ -120,7 +120,7 @@ fn computes_of(c: &xxmi_eval::Computed<'_>, ini: Ini, passes: &[super::Pass], (i
         ways: c.ways.iter().zip(&c.params).map(|((when, _), params)| (conditions.condition(when), super::component::params_of(params))).collect(),
         each: each(document, c),
         others: c.others.iter().map(|others| super::component::held_of(others, id, ini)).collect(),
-        sizes: c.bound.iter().filter_map(|&(_, held)| Some((held.to_string(), super::Array::declared_by(document, held)?))).collect::<BTreeMap<_, _>>().into_iter().collect(),
+        sizes: c.bound.iter().filter_map(|&(_, held)| Some((held.to_string(), super::Array::of(&xxmi_syntax::resource_named(document, held)?)?))).collect::<BTreeMap<_, _>>().into_iter().collect(),
         lanes: Vec::new(),
         copies: copies(document, passes, c.pass, &c.others),
         textures: c.bound.iter().filter(|(at, _)| c.writes.contains(at)).filter_map(|&(at, held)| written(document, at, held, xxmi_syntax::Resource::texture)).collect(),

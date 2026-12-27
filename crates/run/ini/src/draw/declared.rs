@@ -3,52 +3,10 @@
 
 //! A `[Resource*]` section's buffer, as it declares it.
 
-use serde::{Deserialize, Serialize};
-
-use std::collections::BTreeSet;
-
-use super::Buffer;
-
-/// The files an ini's own `[Resource*]` sections name, by which a buffer is the ini's own or another's.
-#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Declared(BTreeSet<String>);
-
-impl Declared {
-    pub(super) fn of<'b>(declared: impl Iterator<Item = &'b Buffer>) -> Self {
-        Self(declared.map(|buffer| buffer.file.to_ascii_lowercase()).collect())
-    }
-
-    /// Whether `buffer` is a file of the ini's own.
-    pub fn name(&self, buffer: &Buffer) -> bool {
-        self.0.contains(&buffer.file.to_ascii_lowercase())
-    }
-}
-
-/// An array a `[Resource*]` section declares: how many elements, of the format it states.
-#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Array {
-    /// Its `array`.
-    pub elements: u32,
-    /// Its `format`, verbatim; empty where it states none.
-    pub format: String,
-}
+pub use xxmi_answer::draws::{Array, Declared};
 
 pub(super) fn named<T>(document: &xxmi_syntax::Document, section: u32, declares: fn(&xxmi_syntax::Resource) -> Option<T>) -> Option<(String, T)> {
     let declared = declares(&xxmi_syntax::resource_at(document, section))?;
     let spelled = String::from_utf8_lossy(document.text(document.sections()[section as usize].name)).into_owned();
     Some((xxmi_syntax::SectionKind::split(&spelled).1.to_string(), declared))
-}
-
-impl Array {
-    pub(super) fn declared_by(document: &xxmi_syntax::Document, name: &str) -> Option<Self> {
-        Self::of(&xxmi_syntax::resource_named(document, name)?)
-    }
-
-    pub(super) fn declared(document: &xxmi_syntax::Document, section: u32) -> Option<Self> {
-        Self::of(&xxmi_syntax::resource_at(document, section))
-    }
-
-    fn of(resource: &xxmi_syntax::Resource) -> Option<Self> {
-        Some(Array { elements: resource.array()?, format: resource.format.clone().unwrap_or_default() })
-    }
 }

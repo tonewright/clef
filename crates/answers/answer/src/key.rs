@@ -60,7 +60,7 @@ pub struct KeySection {
     pub runs_a_list: bool,
 }
 
-/// A [`Piece`] spelled: where it holds as a condition, and the values it sets.
+/// A [`Piece`](crate::menu::Piece) spelled: where it holds as a condition, and the values it sets.
 pub type Spelled = (Condition, Vec<(String, f64)>);
 
 /// One position of a `[Key*]` with its guard and its pieces spelled as conditions.

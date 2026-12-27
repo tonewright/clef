@@ -9,8 +9,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use super::walked::{self, Runs, Walked};
+use super::arms::Arms;
 use super::{blending::Run, loaded::Loaded, overrides::Override};
-use xxmi_captured::{Arms, Bound};
+use xxmi_answer::bones::{Bound, Captured};
+use xxmi_framework_table::Merger;
 use xxmi_world::{Asking, Laying};
 use xxmi_texture::roles::{Home, Roles};
 use super::{blending_sections, copy_source, kept, slot_binding, Blending, Condition};
@@ -118,7 +120,7 @@ impl<'w> Elsewhere<'w> {
 
     pub(super) fn moved_here(&self, at: usize, here: usize, file: &str) -> String {
         match (self.folders.get(at), self.folders.get(here)) {
-            (Some(there), Some(here)) => relative(there, here, file),
+            (Some(there), Some(here)) => xxmi_syntax::link::moved(there, here, file),
             _ => file.to_string(),
         }
     }
@@ -194,30 +196,13 @@ enum Said {
     Bound(String, String),
 }
 
-fn captured_or_bound((key, value): (&str, &str)) -> Option<Said> {
+fn captured_or_bound((key, value): (&str, &str), merger: Option<&Merger>) -> Option<Said> {
     let (key, source) = (key.trim().to_ascii_lowercase(), copy_source(value).unwrap_or(value).trim().to_ascii_lowercase());
     match (xxmi_syntax::is_resource(&key), xxmi_syntax::is_resource(&source)) {
-        (true, false) if xxmi_captured::GAME_BONES.contains(&source.as_str()) => Some(Said::Captured(key)),
+        (true, false) if merger.is_some_and(|merger| merger.marked_at.iter().any(|at| at.eq_ignore_ascii_case(&source))) => Some(Said::Captured(key)),
         (false, true) if xxmi_syntax::slot(&key).is_some() => Some(Said::Bound(key, source)),
         _ => None,
     }
-}
-
-fn relative(there: &str, here: &str, file: &str) -> String {
-    if there.eq_ignore_ascii_case(here) {
-        return file.to_string();
-    }
-    let split = |path: &str| path.split(['\\', '/']).filter(|part| !part.is_empty() && *part != ".").map(str::to_string).collect::<Vec<_>>();
-    let (there, here) = (split(there), split(here));
-    let common = there.iter().zip(&here).take_while(|(a, b)| a.eq_ignore_ascii_case(b)).count();
-    let mut out: Vec<String> = vec![String::from(".."); here.len() - common];
-    for part in there[common..].iter().cloned().chain(split(file)) {
-        match out.last() {
-            Some(last) if part == ".." && last != ".." => _ = out.pop(),
-            _ => out.push(part),
-        }
-    }
-    out.join("/")
 }
 
 pub(super) fn declared(source: &str, document: &xxmi_syntax::Document, repeated: &BTreeSet<u32>) -> BTreeSet<String> {
@@ -292,7 +277,7 @@ pub(super) fn elsewhere<'w>(loaded: Loaded<'w>, programs: &[xxmi_program::Progra
             };
             if matches!(SectionKind::split(&section), (kind, list) if kind.run() == Some(Referent::CommandList) && !list.contains('\\')) {
                 let list = registered(&section, namespace);
-                match captured_or_bound((key, value)) {
+                match captured_or_bound((key, value), loaded.framework.merger.as_ref()) {
                     Some(Said::Captured(resource)) => out.captures.push((list.clone(), xxmi_program::across(Some(namespace), &resource))),
                     Some(Said::Bound(register, resource)) => out.binds.push((register, Bound { list: list.clone(), branches: arms.here(), line: no, resource: xxmi_program::across(Some(namespace), &resource) })),
                     None => {}
@@ -309,7 +294,7 @@ pub(super) fn elsewhere<'w>(loaded: Loaded<'w>, programs: &[xxmi_program::Progra
                 }
             } else if matches!(SectionKind::of(section.as_bytes()), SectionKind::Resource | SectionKind::Pool) && key.trim().eq_ignore_ascii_case("array") {
                 let Some(at) = document.section_holding(no as u32) else { continue };
-                if let Some(array) = super::Array::declared(document, at) {
+                if let Some(array) = super::Array::of(&xxmi_syntax::resource_at(document, at)) {
                     out.sizes.entry(xxmi_program::across(Some(namespace), &section)).or_insert(array);
                 }
                 if let Some((name, rows)) = super::declared::named(document, at, xxmi_syntax::Resource::rows) {
@@ -353,8 +338,8 @@ impl<'e> Lists<'e> {
         })
     }
 
-    pub(super) fn captured(&self, namespace: Option<&str>) -> xxmi_captured::Captured {
-        let mut out = xxmi_captured::Captured::default();
+    pub(super) fn captured(&self, namespace: Option<&str>) -> Captured {
+        let mut out = Captured::default();
         if self.elsewhere.captures.is_empty() {
             return out;
         }

@@ -1,13 +1,16 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! One draw an ini makes, and what each way to it binds.
+//! One draw of an ini's, and what has to be true for it to run.
 
 use serde::{Deserialize, Serialize};
+use xxmi_blend::Fade;
+use xxmi_logic::Condition;
 
-use xxmi_program::PictureFilter;
-
-use super::{Condition, DrawSource, Role, Shaded, Fade};
+use crate::draws::DrawSource;
+use crate::role::Role;
+use crate::shaded::{Drawn, Shaded, Target};
+use crate::texture::PictureFilter;
 
 /// The sheets one way to a draw binds.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -36,22 +39,22 @@ pub struct Stood {
     pub at: String,
     /// The pass's section.
     pub pass: String,
-    /// Which run of that section wrote it, as [`super::Computes::run`] names one; `None` where another ini ran it.
+    /// Which run of that section wrote it, as [`Computes::run`](crate::component::Computes::run) names one; `None` where another ini ran it.
     pub run: Option<usize>,
     /// The resource the pass wrote it into, where a copy names one.
     pub rows: Option<String>,
 }
 
 impl Bound {
-    pub(crate) fn none(condition: Condition) -> Self {
+    pub fn none(condition: Condition) -> Self {
         Bound { condition, registers: Vec::new(), roles: Vec::new(), pictures: Vec::new(), swaps: Vec::new(), stood: Vec::new() }
     }
 
-    pub(crate) fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.registers.is_empty() && self.roles.is_empty() && self.pictures.is_empty() && self.swaps.is_empty() && self.stood.is_empty()
     }
 
-    pub(crate) fn binds_as(&self, other: &Bound) -> bool {
+    pub fn binds_as(&self, other: &Bound) -> bool {
         (&self.registers, &self.roles, &self.pictures, &self.swaps, &self.stood) == (&other.registers, &other.roles, &other.pictures, &other.swaps, &other.stood)
     }
 }
@@ -91,7 +94,7 @@ pub struct DrawCall {
     /// [`Self::opacity`] — a renderer has to tell a constant from a per-texel
     /// alpha, and a spelling neither of those from both.
     pub fade: Option<Fade>,
-    /// Where a mask a framework's list cuts by ([`cuts_by`](xxmi_framework_table::Framework::cuts_by)) is bound for this
+    /// Where a mask a framework's list cuts by (`cuts_by` of its table) is bound for this
     /// draw, within its condition; `None` where no way to it holds one.
     pub cut: Option<Condition>,
     /// The framework's lists run before it in its section, those that clear what lists set left out, as its `run` lines
@@ -122,20 +125,21 @@ pub struct DrawCall {
     /// What of its part it draws again over, under another custom shader.
     pub layer: Option<Over>,
 
-    /// Which `drawindexed` line this was read from, as an index into [`super::draw_line_numbers`]; two calls that one line
+    /// Which `drawindexed` line this was read from, as an index into `xxmi_ini::draw_line_numbers`; two calls that one line
     /// draws share it. `None` where no line declares the draw.
     pub ordinal: Option<usize>,
     /// The other draw lines this call stands for, as [`Self::ordinal`] numbers them: another branch's alike call joined into it, or a shader's draw of the range the part draws already.
     pub ordinals: Vec<usize>,
     /// The target of the mod's own a pass draws it into in place of the game's.
-    pub into: Option<xxmi_program::Target>,
+    pub into: Option<Target>,
     /// The pixel registers its ways hold what they leave to its part at, so nothing there is untold.
     pub left: Vec<u32>,
-    pub(crate) reached: usize,
+    /// Where among its ini's draws the loader reaches it.
+    pub reached: usize,
 }
 
 impl DrawCall {
-    pub(super) fn drawn(component: u32, first_index: u32, count: u32, label: Option<String>) -> DrawCall {
+    pub fn drawn(component: u32, first_index: u32, count: u32, label: Option<String>) -> DrawCall {
         let (bound, skeleton, shaded, layer, ordinal) = (None, Skeleton::Unknown, None, None, None);
         DrawCall { component, first_index, count, base_vertex: None, whole: false, label, condition: Condition::always(), opacity: None, fade: None, cut: None, listed: Vec::new(), slots: Vec::new(), source: DrawSource::default(), bound, skeleton, palettes: Vec::new(), written_by: None, remapped: None, shaded, layer, ordinal, ordinals: Vec::new(), into: None, left: Vec::new(), reached: 0 }
     }
@@ -168,7 +172,7 @@ pub struct Slots {
 }
 
 impl Slots {
-    pub(super) fn add_to(self, ways: &mut Vec<Self>) {
+    pub fn add_to(self, ways: &mut Vec<Self>) {
         if !ways.contains(&self) {
             ways.push(self);
         }
@@ -210,7 +214,7 @@ pub enum Over {
     /// among theirs.
     Part,
     /// None of its part's triangles: a draw of no buffer whose shader places its vertices, drawn beside the part.
-    Placed(xxmi_shaded::Drawn),
+    Placed(Drawn),
     /// Its own range of an index buffer of its own over its part's vertices, drawn as one draw, as a reader of the
     /// buffers decides.
     Own,

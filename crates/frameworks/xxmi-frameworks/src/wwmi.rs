@@ -37,7 +37,7 @@ pub static WWMI: Framework = Framework {
         Pass { names: &["shapekeyloader", "loadshapekeys", "loadshapekeysbatch"], register: 0, reads: Importer::ShapeVertexIds },
         Pass { names: &["shapekeyloader", "loadshapekeys", "loadshapekeysbatch"], register: 1, reads: Importer::ShapeVertexOffsets },
     ],
-    merger: Some(Merger { names: &["skeletonmerger"], reads: "cs-cb8", writes: "cs-u6", offset: r"\wwmiv1\vg_offset", count: r"\wwmiv1\vg_count", read_at: "vs-cb4", bone_rows: 3, bone_buffer: Some(0xf02b_af77), marked_at: &["vs-cb4", "vs-cb3"] }),
+    merger: Some(Merger { names: &["skeletonmerger"], reads: "cs-cb8", writes: "cs-u6", offset: r"\wwmiv1\vg_offset", count: r"\wwmiv1\vg_count", read_at: "vs-cb4", bone_rows: 3, bone_buffer: Some(0xf02b_af77), marked_at: &["vs-cb4", "vs-cb3"], skeleton: "mergedskeleton" }),
     remapper: Some(Remapper {
         map: r"\wwmiv1\blend_remap_id",
         count: r"\wwmiv1\vg_count",

@@ -11,8 +11,6 @@ publish.workspace = true
 fixture = ["xxmi-framework-table/fixture"]
 
 [dependencies]
-# A draw is written down as it stands. Nothing else: this crate opens no files.
-serde = { workspace = true }
 # The loader's own reading of a file; this crate lowers it to meaning.
 xxmi-syntax = { workspace = true }
 # The inis run as the loader runs them, which a draw's condition is read from:
@@ -42,9 +40,8 @@ xxmi-logic = { workspace = true }
 xxmi-order = { workspace = true }
 # What a press writes, which a menu choice at rest leaves as it was.
 xxmi-press = { workspace = true }
-xxmi-captured = { workspace = true }
-# The colour space a resource's `color_space` names.
-dxgi-family.workspace = true
+# What it answers with, as plain data.
+xxmi-answer = { workspace = true }
 # What reading a mod asks of the game and of its other files.
 xxmi-world = { workspace = true }
 xxmi-cycle.workspace = true
@@ -55,6 +52,7 @@ xxmi-host.workspace = true
 xxmi-menu.workspace = true
 
 [dev-dependencies]
+dxgi-family.workspace = true
 # The disk the tests that read an installed loader's folder read it from.
 xxmi-syntax = { workspace = true, features = ["fixture"] }
 # The framework a test's ini text is written for, which a mod is read as: upwards, and only here.

@@ -350,18 +350,7 @@ pub fn every_placement(grouped: &[TextureSlot], statements: &[Statement]) -> Vec
 }
 
 pub use texture_name::parts_in as components_in;
-pub use xxmi_answer::texture::{TextureBinding, TextureSlot, Statement, Placement, Guarded};
-
-/// Whether a filename is something a texture slot could hold.
-///
-/// `[TextureOverride*]` covers more than pictures — the same directive redirects
-/// buffers — so a binding is kept only when what it points at is one.
-pub fn is_image(file: &str) -> bool {
-    let lower = file.to_ascii_lowercase();
-    [".dds", ".png", ".jpg", ".jpeg", ".tga", ".bmp"]
-        .iter()
-        .any(|ext| lower.ends_with(ext))
-}
+pub use xxmi_answer::texture::{is_image, TextureBinding, TextureSlot, Statement, Placement, Guarded};
 
 /// What a `this = null` swaps in: no texture, which a shader reads as zero in every channel, spelled as that colour.
 pub const UNBOUND: &str = "#00000000";

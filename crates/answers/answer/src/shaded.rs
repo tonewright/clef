@@ -38,7 +38,7 @@ pub struct Shaded {
     pub overlays: bool,
     /// Whether every way to the draw lies under a test of the game's shader: it is drawn by this shader or not at all.
     pub only: bool,
-    /// Whether it draws into a picture of the mod's own in place of the game's targets ([`apart`]).
+    /// Whether it draws into a picture of the mod's own in place of the game's targets (`apart`).
     pub apart: bool,
     /// Each line of its state a material cannot state, as the ini spells it.
     pub unstated: Vec<String>,

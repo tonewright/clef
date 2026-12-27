@@ -112,16 +112,16 @@ pub(super) fn of<'s>(source: &'s str, document: &xxmi_syntax::Document<'s>, cond
     let mut out = Vec::new();
     for (name, claim, priority) in sections.claims() {
         let mut binds = Vec::new();
-        let mut reached = vec![name.clone()];
+        let mut reached = vec![(name.clone(), 1)];
         let mut passes: Vec<String> = Vec::new();
         let mut next = 0;
-        while let Some(list) = reached.get(next).cloned() {
+        while let Some((list, depth)) = reached.get(next).cloned() {
             next += 1;
             for entry in sections.entries.get(&list).into_iter().flatten() {
                 if xxmi_syntax::statement::run_phase(entry.key.as_bytes()).is_some() {
                     let target = run_target(entry.value, namespace.as_deref());
-                    if sections.entries.contains_key(&target) && !reached.contains(&target) && reached.len() < xxmi_program::DEPTH {
-                        reached.push(target.clone());
+                    if sections.entries.contains_key(&target) && depth < xxmi_program::DEPTH && !reached.iter().any(|(had, _)| *had == target) {
+                        reached.push((target.clone(), depth + 1));
                     }
                     passes.push(target);
                     continue;
@@ -208,7 +208,7 @@ pub(super) fn dress(draws: &mut Draws, at: usize, paths: &[&str], dressings: &[V
                     if !part.is_never() {
                         let resource = format!("{}\\{}", paths.get(*from).copied().unwrap_or("").to_ascii_lowercase(), bind.resource);
                         let mut worn = Bound { condition: part.clone(), ..way.clone() };
-                        let file = relative(&here, &folder(paths.get(*from).copied().unwrap_or("")), &bind.file);
+                        let file = xxmi_syntax::link::moved(folder(paths.get(*from).copied().unwrap_or("")), here, &bind.file);
                         texture::bind(&mut worn, at_one, (&resource, &file, *priority), call.component, (&mut stated, &mut bound));
                         split.push(worn);
                     }
@@ -236,16 +236,8 @@ fn holds(way: &Bound, at: At) -> bool {
     }
 }
 
-fn folder(path: &str) -> Vec<String> {
-    let mut parts: Vec<String> = path.split(['\\', '/']).filter(|p| !p.is_empty()).map(str::to_string).collect();
-    parts.pop();
-    parts
-}
-
-fn relative(from: &[String], to: &[String], file: &str) -> String {
-    let shared = from.iter().zip(to).take_while(|(a, b)| a.eq_ignore_ascii_case(b)).count();
-    let up = std::iter::repeat_n("..", from.len() - shared).map(str::to_string);
-    up.chain(to[shared..].iter().cloned()).chain([file.replace('\\', "/")]).collect::<Vec<_>>().join("/")
+fn folder(path: &str) -> &str {
+    path.rfind(['\\', '/']).map_or("", |at| &path[..at])
 }
 
 #[cfg(test)]

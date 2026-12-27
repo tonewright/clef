@@ -43,6 +43,8 @@ mod sets;
 pub mod texture;
 
 pub use component::{ComponentInfo, Computes, Copied, Held, Merge, Params, Reached};
+pub use xxmi_answer::call::{Bound, DrawCall, Over, Skeleton, Slot, Slots, Stood};
+pub use xxmi_answer::draws::{BufferSet, DrawSource, Draws, GameRange, Redrawn, Trim, STREAMS};
 pub use xxmi_settle::Lane;
 pub use constants::Constant;
 pub use declared::{Array, Declared};
@@ -60,70 +62,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use xxmi_framework_table::Framework;
 pub use xxmi_blend::Fade;
 
-use serde::{Deserialize, Serialize};
-
 use xxmi_syntax::{ascii::strip_prefix_ci, kept, Register, SectionKind, Stage};
 
-/// The buffers an ini declares: the vertex buffers by the slot its draws bind them to, the index buffer, and the
-/// importer's tables by the register of the pass that reads them.
-///
-/// What a slot holds is the game's vertex format's to say, and nothing here opens any of them — a section name and a
-/// filename is all an ini has to give, and reading them is the caller's half of the job.
-#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
-pub struct BufferSet {
-    pub index: Option<Buffer>,
-    /// `vb0`, `vb1` and so on: each slot a draw binds a file to.
-    pub vertex: BTreeMap<u32, Buffer>,
-    /// The full bone ids, for a skeleton with more than 255 bones.
-    ///
-    /// The blend stream stores an id in one byte, so bone 261 is written as 5. A mod
-    /// whose merged skeleton overflows that ships this alongside — sixteen bits
-    /// per influence — and the game reconstructs the real buffer at draw time.
-    /// 278 of 924 meshes in a real library have one, and reading their blend
-    /// buffer without it puts every high-numbered bone on the wrong joint.
-    pub blend_remap: Option<Buffer>,
-    /// Which bone each slot of a remapped component's skeleton is drawn from.
-    ///
-    /// A component whose bones do not fit one byte is drawn against a
-    /// *rebuilt* skeleton rather than the merged one, and this table is how it
-    /// is rebuilt: one map per remapped component, each entry naming the merged
-    /// skeleton's bone that slot takes. Which makes it the second place a
-    /// vertex group is numbered, and the reason a renumbering has to reach it —
-    /// see [`crate::draw::BufferSet::blend_remap`].
-    pub blend_forward: Option<Buffer>,
-    /// The other way through the same table: which slot of a rebuilt palette a merged bone sits in, which is what
-    /// the pass rewriting a blend buffer looks each influence up in.
-    pub blend_reverse: Option<Buffer>,
-    /// Each blend file a remap pass rewrites through a table of full ids of its own, by its file as written,
-    /// lowercased, with that table: a run's own blend stream is read through its table, not [`Self::blend_remap`].
-    pub blend_remaps: BTreeMap<String, Buffer>,
-    /// Each blend file a remap pass rewrites, keyed as [`Self::blend_remaps`], with the table of slots it reads it through.
-    pub blend_reverses: BTreeMap<String, Option<Buffer>>,
-    /// The three the morphs live in, declared by 685 of 927 inis.
-    ///
-    /// Read together or not at all: the offsets say where a key's entries
-    /// begin, the ids say which vertex each moves, and the third says how far.
-    /// Any one alone describes nothing.
-    pub shape_offset: Option<Buffer>,
-    pub shape_vertex_id: Option<Buffer>,
-    pub shape_vertex_offset: Option<Buffer>,
-}
-
 pub use xxmi_world::Buffer;
-
-/// How many vertex buffers a draw is read with, `vb0` to `vb4`: the streams every XXMI exporter writes.
-pub const STREAMS: usize = 5;
-
-/// The buffers one draw reads, as the command lists that ran before it bound them.
-///
-/// `None` in a slot is a buffer no line bound to a file there: the game's own, or one a compute pass fills.
-#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
-pub struct DrawSource {
-    /// `ib`.
-    pub index: Option<Buffer>,
-    /// `vb0` to `vb4`, by slot.
-    pub vertex: [Option<Buffer>; STREAMS],
-}
 
 /// Read one ini's draw calls, buffer declarations and constants, as the framework the mod is written for loads it.
 ///
@@ -283,6 +224,7 @@ fn slot_binding((key, value): (&str, &str)) -> Option<(u32, String)> {
     xxmi_syntax::is_resource(&target).then_some((slot, target))
 }
 
+mod arms;
 mod blending;
 mod buffers;
 mod counted;
@@ -296,8 +238,6 @@ mod composed_tests;
 mod rested;
 mod declared;
 mod fills;
-mod draws;
-pub use draws::{Draws, GameRange, Redrawn, Trim};
 mod unread;
 mod merges;
 mod named;
@@ -316,8 +256,6 @@ mod walk;
 use walk::draws_in;
 mod walked;
 pub use xxmi_shaded::{Blend, Drawn, Input, Left, Param, Refused, Shaded, ShaderBuffer, MAX_SIDE};
-mod call;
-pub use call::{Bound, DrawCall, Over, Skeleton, Slot, Slots, Stood};
 mod handed;
 mod removal;
 pub use removal::Removal;

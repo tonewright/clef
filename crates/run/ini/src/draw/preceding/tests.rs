@@ -62,4 +62,16 @@ fn a_sheet_of_an_ini_in_another_folder_is_named_from_the_drawing_ini_s_folder() 
     let (mesh, sheets) = (mesh(), sheets());
     let read = crate::read_together_beside(&WWMI, &[(WWMI.names)()], &[(r"Mods\A\Meshes\LOD0\mesh.ini", &mesh)], &[(r"Mods\A\Textures\tex.ini", &sheets)], &Default::default(), &Default::default());
     assert_eq!(wears(&read.draws[0], 0), BTreeSet::from([("diffuse", String::from("../../Textures/Three.dds"))]));
+    let sheets = sheets.replace("= Three.dds", "= ..\\Shared\\Three.dds");
+    let read = crate::read_together_beside(&WWMI, &[(WWMI.names)()], &[(r"Mods\A\Meshes\LOD0\mesh.ini", &mesh)], &[(r"Mods\A\Textures\tex.ini", &sheets)], &Default::default(), &Default::default());
+    assert_eq!(wears(&read.draws[0], 0), BTreeSet::from([("diffuse", String::from("../../Shared/Three.dds"))]));
+}
+
+#[test]
+fn a_section_wears_what_the_last_of_many_lists_it_runs_binds() {
+    let lists: String = (0..20).map(|n| format!("[CommandListPart{n}]\n$a = {n}\n")).collect();
+    let runs: String = (0..20).map(|n| format!("run = CommandListPart{n}\n")).collect();
+    let bind = "Resource\\RabbitFX\\Diffuse = ref ResourceBody\n";
+    let sheets = format!("{}{lists}[CommandListLast]\n{bind}", sheets().replace(bind, &format!("{runs}run = CommandListLast\n")));
+    assert!(wears(&draws_of(&[&mesh(), &sheets])[0], 30).contains(&("diffuse", String::from("Body.dds"))));
 }

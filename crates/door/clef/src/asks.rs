@@ -7,8 +7,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, PoisonError};
 
 use key_chord::Key;
-use xxmi_eval::{Program, Scene};
 use crate::replay::{Kept, State};
+use xxmi_host::Scene;
+use xxmi_program::Program;
 use xxmi_settle::{Click, Named};
 use xxmi_world::Asking;
 
@@ -183,7 +184,7 @@ impl Ask for Held<'_> {
         let at = of.places(&[self.ini])?[0];
         let gathered = &of.gathered;
         let (text, programs) = (&gathered.inis()[at].text, gathered.programs(&[at]));
-        let facts = asking.facts(xxmi_program::foreseen(&programs, xxmi_eval::filters(Some(gathered.framework()))));
+        let facts = asking.facts(xxmi_program::foreseen(&programs, gathered.framework().tags()));
         let program = programs.into_iter().next().unwrap_or_default().seeing(facts);
         let scene = Scene::drawing(gathered.framework(), &program);
         let lines = xxmi_ini::draw_line_numbers(text);

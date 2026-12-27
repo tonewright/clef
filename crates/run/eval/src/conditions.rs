@@ -10,14 +10,14 @@
 //! for a line that runs, so a table of flags set under thirty arms costs its
 //! values and no conditions.
 
-pub use xxmi_menu::{rows, Button, Clicks, Icon, Menu, Press, Row, Stands};
-pub use machine::cursor_axis;
 mod composes;
 mod computes;
 pub use computes::{Away, Computed};
 mod held;
 pub(crate) use xxmi_given::{Given, ITSELF};
-pub use xxmi_given::{Holds, Inputs};
+use xxmi_given::{Holds, Inputs};
+use xxmi_menu::{Clicks, Menu};
+use xxmi_pieces::Piece;
 mod known;
 pub use known::Merged;
 mod machine;
@@ -33,7 +33,6 @@ mod reading;
 mod remapped;
 mod ways;
 pub use ways::whole;
-pub use xxmi_pieces::Piece;
 mod wrote;
 
 pub(crate) use wrote::Wrote;
@@ -50,10 +49,10 @@ use std::sync::Arc;
 
 use fx_hash::{FxMap, FxSet};
 
-use crate::{Index, Program};
-use super::symbolic::{Joins, Leaf, Sym};
-use super::{Host, Importer};
-use xxmi_logic::{Condition, Rows, Splits};
+use xxmi_program::{Index, Program};
+use xxmi_logic::{symbolic::{Joins, Leaf, Sym}, Condition, Rows, Splits};
+use xxmi_host::Host;
+use xxmi_framework_table::Importer;
 use xxmi_syntax::{Register, Stage};
 
 const HOME: u32 = u32::MAX;
@@ -71,7 +70,7 @@ pub struct Conditions {
     /// Worked out for no line: every one reads as always.
     unconditioned: bool,
     pub(crate) met_written: bool,
-    pub(crate) binds: Vec<(crate::Range, u32, bool)>,
+    pub(crate) binds: Vec<(xxmi_facts::Range, u32, bool)>,
     /// Each `[Key*]`'s positions, by lowercased section.
     pressed: FxMap<String, Vec<Position>>,
     /// By entry row and statement: each way a draw was reached, and what the slots a command list bound held.
@@ -182,7 +181,7 @@ pub struct Run<'a> {
     /// The ini parameters set when it draws, by name, each by condition, the same for every way of one path to it:
     /// one row that always holds where it takes one value, and unknown where it takes an unknown one on that path.
     pub params: Vec<(&'a str, Rows<Param<'a>>)>,
-    /// Whether it lies under a test of the game's shader: a way through an arm [`crate::derived::shader_derived`] marked.
+    /// Whether it lies under a test of the game's shader: a way through an arm [`xxmi_program::derived::shader_derived`] marked.
     pub tested: bool,
     /// By slot, sorted: the statement whose pass last wrote what the slot holds, where a pass wrote it.
     pub wrote: Vec<(u32, usize)>,
@@ -192,8 +191,8 @@ pub struct Run<'a> {
     values: Vec<Option<f64>>,
 }
 
-/// One run of the framework's remappers: its line, its pass as [`crate::Framework::remapper_pass`] says, whether the
-/// framework's own rather than a copy a mod ships, and the numbers each variable of [`crate::Remapper`] holds there
+/// One run of the framework's remappers: its line, its pass as [`xxmi_framework_table::Framework::remapper_pass`] says, whether the
+/// framework's own rather than a copy a mod ships, and the numbers each variable of [`xxmi_framework_table::Remapper`] holds there
 /// across the ways the loader reaches it, each once and ascending; none where a way holds it unread, or at a run it never
 /// reaches.
 #[derive(Debug, Clone, PartialEq)]
@@ -227,8 +226,8 @@ pub(crate) struct Passes {
     pub(crate) runs: Vec<(usize, String, bool)>,
     pub(crate) merger_at: Option<usize>,
     pub(crate) remapper_at: Option<usize>,
-    pub(crate) forward: Option<crate::Forward>,
-    pub(crate) known: FxMap<usize, (crate::Known, bool)>,
+    pub(crate) forward: Option<xxmi_framework_table::Forward>,
+    pub(crate) known: FxMap<usize, (xxmi_framework_table::Known, bool)>,
     pub(crate) copies_away: FxMap<(u32, u32), String>,
     pub(crate) merged_copies: FxSet<(u32, u32)>,
     pub(crate) slots: computes::Slots,
@@ -315,12 +314,12 @@ impl Conditions {
         Some(Condition::of(&ways.fold(first, |all, when| all.or(when))))
     }
 
-    fn known_as<'s>(&'s self, want: impl Fn(crate::Known) -> bool + 's) -> impl Iterator<Item = (usize, crate::Known, bool)> + 's {
+    fn known_as<'s>(&'s self, want: impl Fn(xxmi_framework_table::Known) -> bool + 's) -> impl Iterator<Item = (usize, xxmi_framework_table::Known, bool)> + 's {
         self.passes.runs.iter().filter_map(move |(id, ..)| self.passes.known.get(id).filter(|(known, _)| want(*known)).map(|&(known, theirs)| (*id, known, theirs)))
     }
 
     /// The registers the framework's palette pass reads its table and skeleton at and writes its palette at.
-    pub fn forward(&self) -> Option<&crate::Forward> {
+    pub fn forward(&self) -> Option<&xxmi_framework_table::Forward> {
         self.passes.forward.as_ref()
     }
 
@@ -395,7 +394,7 @@ impl Conditions {
     pub fn sheet_roles(&self) -> Vec<Option<(&str, &str, &str)>> {
         let names: Vec<&str> = self.bindings().map(String::as_str).collect();
         let mut out = vec![None; names.len()];
-        for a in crate::applied(&names) {
+        for a in xxmi_program::applied(&names) {
             out[a.slot] = Some((a.namespace, a.spelled, names[a.resource]));
         }
         out
@@ -526,14 +525,14 @@ fn number(leaf: Leaf) -> Option<f64> {
 /// A section nothing in the file runs — a command list a key or another ini
 /// calls — is run once more on its own, so its lines carry the conditions inside it.
 pub fn conditions(program: &Program, host: &dyn Host, inputs: &Inputs) -> Conditions {
-    pass::run(&[program], &[host], &[crate::Reach::default()], 0, (inputs, &Given::default()), None)
+    pass::run(&[program], &[host], &[xxmi_program::Reach::default()], 0, (inputs, &Given::default()), None)
 }
 
-pub(crate) fn conditions_given(programs: &[&Program], hosts: &[&dyn Host], reach: &[crate::Reach], at: usize, given: (&Inputs, &Given), joins: Option<&Joins>) -> Conditions {
+pub(crate) fn conditions_given(programs: &[&Program], hosts: &[&dyn Host], reach: &[xxmi_program::Reach], at: usize, given: (&Inputs, &Given), joins: Option<&Joins>) -> Conditions {
     pass::run(programs, hosts, reach, at, given, joins)
 }
 
-pub(crate) fn clicks_given((programs, hosts, reach): (&[&Program], &[&dyn Host], &[crate::Reach]), at: usize, (inputs, given): (&Inputs, &Given), tables: &[Clicks], joins: Option<&Joins>) -> Menu {
+pub(crate) fn clicks_given((programs, hosts, reach): (&[&Program], &[&dyn Host], &[xxmi_program::Reach]), at: usize, (inputs, given): (&Inputs, &Given), tables: &[Clicks], joins: Option<&Joins>) -> Menu {
     let rest = std::sync::OnceLock::new();
     let mut menu = xxmi_menu::paged(&|page| machine::clicked((programs[at], hosts[at]), (inputs, given), machine::Beside::of(programs, hosts, reach, at, None), joins, (tables, at, page), &rest));
     if !menu.over {

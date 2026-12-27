@@ -11,7 +11,7 @@ use fx_hash::{FxMap, FxSet};
 use xxmi_syntax::{Register, Stage};
 
 use super::{Binding, Conditions, Host, Run, Shot, When, HOME, WATCHED};
-use crate::Known;
+use xxmi_framework_table::Known;
 
 /// One way the framework's merger ran: when, what each slot held, and the numbers its offset and count held, where
 /// the section entered set them; a run another ini makes holds only the slots the merger reads and writes.
@@ -25,7 +25,7 @@ pub struct Merged<'a> {
 
 impl Conditions {
     pub(crate) fn classified(mut self, host: &dyn Host) -> Self {
-        let Some(framework) = host.framework() else { return self };
+        let framework = host.framework();
         let statements = self.index.statements.max(1);
         let mut known = FxMap::default();
         let mut by_binding = Vec::new();
@@ -52,7 +52,7 @@ impl Conditions {
                 None => {}
             }
         }
-        let writes = host.merger().and_then(|merger| self.slot(merger.writes));
+        let writes = host.framework().merger.as_ref().and_then(|merger| self.slot(merger.writes));
         if let (false, Some(writes)) = (by_binding.is_empty(), writes) {
             let skeletons = self.merged_into(&known, writes);
             for id in by_binding {

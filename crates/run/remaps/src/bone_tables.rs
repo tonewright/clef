@@ -7,8 +7,7 @@
 use std::collections::BTreeMap;
 
 use dxgi_family::Element;
-use xxmi_program::Resource;
-use xxmi_syntax::{Document, Fate};
+use xxmi_syntax::{Resource, Document, Fate};
 
 const BONE_MAP: &str = "resourcedrawbonemapcomponent";
 

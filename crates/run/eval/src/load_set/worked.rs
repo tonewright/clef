@@ -6,12 +6,14 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use fx_hash::{Fx, FxMap, FxSet};
 
-use super::super::symbolic::Joins;
-use super::super::conditions::{away, clicks_given, conditions_given, Clicks, Conditions, Given, Inputs, Menu};
+use xxmi_logic::symbolic::Joins;
+use super::super::conditions::{away, clicks_given, conditions_given, Conditions, Given};
+use xxmi_menu::{Clicks, Menu};
+use xxmi_given::Inputs;
 use super::Set;
-use crate::Reach;
-use super::super::{Framework, Host, Program};
-use xxmi_host::Asked;
+use xxmi_program::{Reach, Program};
+use xxmi_framework_table::Framework;
+use xxmi_host::{Host, Asked};
 
 /// What a mod's load sets have worked out, for its other load sets: a program's conditions are a function of the
 /// programs it reaches, the inputs they name, what it is given and what the game answers their tests, so a set holding

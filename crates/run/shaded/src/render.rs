@@ -6,7 +6,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use xxmi_eval::{Conditions, Host, Rendered, Run};
+use xxmi_eval::{Conditions, Run};
+use xxmi_host::Host;
+use xxmi_program::Rendered;
 use xxmi_logic::{Condition, Rows};
 use xxmi_syntax::{Document, Kind, Register};
 
@@ -114,7 +116,7 @@ pub fn render(runs: &[Run], rendered: &Rendered, (conditions, host): (&Condition
         return Err(Refused::Instances(drawn.instances));
     }
     let declared_at = document.section_named(rendered.target.as_bytes()).ok_or_else(|| Refused::Undeclared(rendered.target.clone()))?;
-    let (size, format) = super::whole::declared(&xxmi_program::Resource::declared(document, declared_at))?;
+    let (size, format) = super::whole::declared(&xxmi_syntax::Resource::declared(document, declared_at))?;
     let Whole { section, vertex, pixel, when, inputs, params, left } = whole(runs, (conditions, host), beside, (&[0], input_left))?;
     let replaces = match wearing.worn.as_slice() {
         [(_, Some(file)), rest @ ..] if rest.iter().all(|(_, other)| other.as_ref() == Some(file)) => file.clone(),

@@ -3,7 +3,11 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_eval::{entry_sets_in, Forward, Host, Importer, Known, Program, Role, Scene, Seen, Value};
+use xxmi_host::{filters::entry_sets_in, Host, Scene};
+use xxmi_framework_table::{Forward, Importer, Known};
+use xxmi_program::{Program, Role};
+use xxmi_facts::Seen;
+use xxmi_logic::expr::Value;
 use xxmi_kinds::{kinds, Drive};
 use xxmi_settle::settle;
 use xxmi_frameworks::WWMI;
@@ -16,29 +20,29 @@ fn scene() -> Scene<'static> {
 fn the_cores_namespaces_the_libraries_and_the_exporters_flags_are_the_loaders() {
     let host = scene();
     for name in [r"\wwmiv1\vg_count", r"\rabbitfx\h", r"\modmanageragl\group_9\active_slot", r"\shaderfixes\help.ini\x", r"\time\deltatime", r"\chixia\master\active", "mod_enabled"] {
-        assert!(host.registry(name), "{name}");
+        assert!(host.framework().owns(name), "{name}");
     }
     for name in [r"\chixia\master\swapvar", "swapvar", r"\shaderfixes\x", r"\wwmiv1x\vg_count", r"\time\elsewhere"] {
-        assert!(!host.registry(name), "{name}");
+        assert!(!host.framework().owns(name), "{name}");
     }
 }
 
 #[test]
 fn a_compute_pass_is_read_by_the_registers_wwmis_shaders_declare() {
     let host = scene();
-    assert_eq!(host.importer(r"customshader\wwmiv1\blendremapper", 34), Some(Importer::BlendReverse));
-    assert_eq!(host.importer(r"customshader\blendremapper", 35), Some(Importer::BlendRemap));
-    assert_eq!(host.importer("skeletonremapper", 37), Some(Importer::BlendForward));
-    assert_eq!(host.importer("shapekeybatchoverrider", 33), Some(Importer::ShapeOffsets));
-    assert_eq!(host.importer("loadshapekeysbatch", 1), Some(Importer::ShapeVertexOffsets));
-    assert_eq!(host.importer("blendremapper", 36), None);
-    assert_eq!(host.importer("somethingelse", 34), None);
-    assert_eq!(host.importer("customshaderwwmiextendedblendremapper", 35), Some(Importer::BlendRemap));
-    assert_eq!(host.importer("customshaderwwmiextendedskeletonremapper", 37), Some(Importer::BlendForward));
+    assert_eq!(host.framework().importer(r"customshader\wwmiv1\blendremapper", 34), Some(Importer::BlendReverse));
+    assert_eq!(host.framework().importer(r"customshader\blendremapper", 35), Some(Importer::BlendRemap));
+    assert_eq!(host.framework().importer("skeletonremapper", 37), Some(Importer::BlendForward));
+    assert_eq!(host.framework().importer("shapekeybatchoverrider", 33), Some(Importer::ShapeOffsets));
+    assert_eq!(host.framework().importer("loadshapekeysbatch", 1), Some(Importer::ShapeVertexOffsets));
+    assert_eq!(host.framework().importer("blendremapper", 36), None);
+    assert_eq!(host.framework().importer("somethingelse", 34), None);
+    assert_eq!(host.framework().importer("customshaderwwmiextendedblendremapper", 35), Some(Importer::BlendRemap));
+    assert_eq!(host.framework().importer("customshaderwwmiextendedskeletonremapper", 37), Some(Importer::BlendForward));
     assert_eq!(WWMI.importer_pass(r"CustomShader\WWMIv1\BlendRemapper"), Some(("blendremapper", true)));
     assert_eq!(WWMI.importer_pass(r"CustomShader\Mine\BlendRemapper"), Some(("blendremapper", false)));
     assert_eq!(WWMI.importer_pass("CustomShaderMyShapeKeyBatchOverrider"), Some(("shapekeybatchoverrider", false)));
-    assert_eq!(host.importer("commandlistreloadshapekeys", 0), None);
+    assert_eq!(host.framework().importer("commandlistreloadshapekeys", 0), None);
 }
 
 #[test]
@@ -70,22 +74,22 @@ fn wwmis_shaders_read_rabbitfxs_tag_where_a_mod_tags_none_of_its_own() {
 #[test]
 fn rabbitfxs_run_reads_a_glow_sheet_at_t17_and_a_cutout_mask_at_t18_and_no_other_list_does() {
     let host = scene();
-    assert_eq!(host.sheet(r"commandlist\rabbitfx\run", 17), Some(Role::new("glow")));
-    assert_eq!(host.sheet(r"commandlist\rabbitfx\run", 18), Some(Role::new("cutoutmap")));
-    assert_eq!(host.sheet(r"commandlist\rabbitfx\settextures", 18), None);
-    assert_eq!(host.sheet(r"commandlist\rabbitfx\run", 4), None);
-    assert_eq!(host.sheet(r"commandlist\other\run", 17), None);
+    assert_eq!(host.framework().sheet(r"commandlist\rabbitfx\run", 17), Some(Role::new("glow")));
+    assert_eq!(host.framework().sheet(r"commandlist\rabbitfx\run", 18), Some(Role::new("cutoutmap")));
+    assert_eq!(host.framework().sheet(r"commandlist\rabbitfx\settextures", 18), None);
+    assert_eq!(host.framework().sheet(r"commandlist\rabbitfx\run", 4), None);
+    assert_eq!(host.framework().sheet(r"commandlist\other\run", 17), None);
 }
 
 #[test]
 fn rabbitfxs_lists_bind_six_sheets_and_two_effects_only_run_cuts_by_the_fx_map_and_each_clear_ends_its_own() {
     let host = scene();
-    let (namespace, roles) = host.sets(r"commandlist\rabbitfx\settextures").expect("a list that sets sheets");
+    let (namespace, roles) = host.framework().sets(r"commandlist\rabbitfx\settextures").expect("a list that sets sheets");
     assert_eq!((namespace, roles.len()), ("rabbitfx", 6));
-    assert_eq!(host.sets(r"commandlist\rabbitfx\run"), Some(("rabbitfx", &[Role::new("glow"), Role::new("fx")][..])));
-    assert_eq!(host.sets(r"commandlist\rabbitfx\clear"), host.sets(r"commandlist\rabbitfx\run"));
-    assert_eq!(host.sets(r"commandlist\rabbitfx\cleartsr"), host.sets(r"commandlist\rabbitfx\settextures"));
-    assert_eq!(host.sets_at(r"commandlist\rabbitfx\cleartsr"), [60, 61, 62, 63, 64, 65]);
+    assert_eq!(host.framework().sets(r"commandlist\rabbitfx\run"), Some(("rabbitfx", &[Role::new("glow"), Role::new("fx")][..])));
+    assert_eq!(host.framework().sets(r"commandlist\rabbitfx\clear"), host.framework().sets(r"commandlist\rabbitfx\run"));
+    assert_eq!(host.framework().sets(r"commandlist\rabbitfx\cleartsr"), host.framework().sets(r"commandlist\rabbitfx\settextures"));
+    assert_eq!(host.framework().sets_at(r"commandlist\rabbitfx\cleartsr"), [60, 61, 62, 63, 64, 65]);
     assert!(WWMI.ends(r"commandlist\rabbitfx\cleartsr") && WWMI.ends(r"commandlist\rabbitfx\clear"));
     assert!(!WWMI.ends(r"commandlist\rabbitfx\settextures") && !WWMI.ends(r"commandlist\rabbitfx\run"));
     assert_eq!(["fx", "glow", "diffuse"].map(|role| WWMI.cuts_by(Role::new(role))), [true, false, false]);
@@ -94,11 +98,11 @@ fn rabbitfxs_lists_bind_six_sheets_and_two_effects_only_run_cuts_by_the_fx_map_a
 #[test]
 fn a_library_gives_each_spelling_a_mod_wrote_its_role_whatever_namespace_it_was_written_in() {
     let host = scene();
-    assert_eq!(host.role("rabbitfx", "glowmap"), Some(Role::new("glow")));
-    assert_eq!(host.role("somebodys", "fxmap"), Some(Role::new("fx")));
-    assert_eq!(host.role("rabbitfx", "diffuse"), Some(Role::new("diffuse")));
-    assert_eq!(host.role("rabbitfx", "glow"), None);
-    assert_eq!(host.role("rabbitfx", "glowgradient"), None);
+    assert_eq!(host.framework().role_of("rabbitfx", "glowmap"), Some(Role::new("glow")));
+    assert_eq!(host.framework().role_of("somebodys", "fxmap"), Some(Role::new("fx")));
+    assert_eq!(host.framework().role_of("rabbitfx", "diffuse"), Some(Role::new("diffuse")));
+    assert_eq!(host.framework().role_of("rabbitfx", "glow"), None);
+    assert_eq!(host.framework().role_of("rabbitfx", "glowgradient"), None);
 }
 
 #[test]

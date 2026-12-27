@@ -17,6 +17,7 @@ xxmi-framework-table = { workspace = true }
 xxmi-syntax = { workspace = true }
 # The values a run reads its names at.
 xxmi-logic = { workspace = true }
+xxmi-facts.workspace = true
 
 [lints]
 workspace = true

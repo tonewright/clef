@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{Program, Stmt};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_program::{Program, Stmt};
 use xxmi_kinds::{kinds, Kind, Variable};
 use xxmi_logic::{Compare, Condition};
 

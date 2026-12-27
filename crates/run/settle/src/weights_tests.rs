@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::Program;
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_program::Program;
 use xxmi_kinds::{kinds, Drive, Kind, Variable, Weight};
 
 use super::weights;

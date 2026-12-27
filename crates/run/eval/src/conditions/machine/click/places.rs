@@ -6,12 +6,10 @@
 
 use fx_hash::FxMap;
 
-use super::super::super::super::expr::{Expr, Node, Op, Value};
-use super::super::super::super::symbolic::{input, num, Leaf, Sym};
+use xxmi_logic::{expr::{Expr, Node, Op, Value}, symbolic::{input, num, Leaf, Sym}, Compare, Diagram};
 use super::super::Machine;
 use super::super::weigh::BUDGET;
 use super::{unknown, NAMES};
-use xxmi_logic::{Compare, Diagram};
 use xxmi_menu::Form;
 
 // What a place is worked out from may be one number or another by the inputs: past this many each way, no place is.
@@ -37,7 +35,7 @@ impl Machine<'_> {
             for &k in keys {
                 for at in 0..program.keys()[k].positions() {
                     self.values.clone_from(&hovered);
-                    if let Some(condition) = crate::entry_at(&program.keys()[k].conditions, at).flatten() {
+                    if let Some(condition) = xxmi_cycle::entry_at(&program.keys()[k].conditions, at).flatten() {
                         self.scan(condition);
                     }
                     self.press(within, k, at);

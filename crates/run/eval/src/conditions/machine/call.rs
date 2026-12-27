@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::super::super::symbolic::Sym;
-use super::super::super::{CYCLE, DEPTH};
+use xxmi_logic::symbolic::Sym;
+use xxmi_program::CYCLE;
+use xxmi_program::DEPTH;
 use super::{live, Machine, Path, Phase};
 
 impl Machine<'_> {

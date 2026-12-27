@@ -4,27 +4,14 @@
 //! What a register test, `ps` and any other name a condition reads hold in a run: the tags `xxmi-program` reads, laid
 //! over the framework's own, then what the host states.
 
-use xxmi_framework_table::Framework;
-use xxmi_logic::expr::Value;
-use xxmi_logic::symbolic::{self, Sym};
-use xxmi_program::{Filters, Program, Range};
+use xxmi_logic::{expr::Value, symbolic::{self, Sym}};
+use xxmi_program::Program;
+use xxmi_facts::Range;
 
 use crate::Host;
 
-/// The tags the framework's own inis give shaders and textures, which every mod's own lie over; none where there is
-/// no framework or its inis tag nothing.
-pub fn filters(framework: Option<&Framework>) -> &'static Filters {
-    static NONE: Filters = Filters::NONE;
-    framework.and_then(|framework| framework.filters).map_or(&NONE, |filters| filters())
-}
-
-/// As [`filters`], for the framework `host` is run under.
-pub fn of(host: &dyn Host) -> &'static Filters {
-    filters(host.framework())
-}
-
 fn atom(program: &Program, host: &dyn Host, name: &str) -> Value {
-    let own = || program.read_atom(of(host), name).or_else(|| program.picture_atom(name));
+    let own = || program.read_atom(host.framework().tags(), name).or_else(|| program.picture_atom(name));
     own().or_else(|| program.target_atom(name).map(Value::Num)).or_else(|| bones(program, host, name)).or_else(|| host.atom(name).map(Value::Num)).unwrap_or(Value::Unknown)
 }
 
@@ -34,12 +21,12 @@ pub fn sighted(program: &Program, atoms: &[Value], slot: usize) -> Option<Sym> {
 }
 
 fn bones(program: &Program, host: &dyn Host, name: &str) -> Option<Value> {
-    let merger = host.merger().filter(|merger| merger.marked_at.iter().any(|at| at.eq_ignore_ascii_case(name)))?;
+    let merger = host.framework().merger.as_ref().filter(|merger| merger.marked_at.iter().any(|at| at.eq_ignore_ascii_case(name)))?;
     program.marked(merger.bone_buffer?)
 }
 
 fn atoms_in(program: &Program, host: &dyn Host, entry: Option<Range>) -> Vec<Value> {
-    program.atoms_in(of(host), entry, &|name| atom(program, host, name))
+    program.atoms_in(host.framework().tags(), entry, &|name| atom(program, host, name))
 }
 
 /// What each entry's atoms are held at, by name, in the order of [`entry_sets`].
@@ -66,7 +53,7 @@ pub fn entry_sets_pinned(program: &Program, host: &dyn Host, home: &Program, pin
     let mut sets: Vec<Vec<Value>> = entries.iter().map(|&entry| atoms_in(program, host, entry)).collect();
     for ((set, &entry), pinned) in sets.iter_mut().zip(&entries).zip(pins.into_iter().flatten()) {
         for (at, atom) in program.index.atoms.iter().enumerate() {
-            let read = xxmi_program::resolved(atom, entry);
+            let read = xxmi_facts::resolved(atom, entry);
             if let Some((_, value)) = pinned.iter().find(|(name, _)| *name == read) {
                 set[at] = *value;
             }

@@ -18,7 +18,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde::Serialize;
-use xxmi_eval::{Host, Index, Program, Value};
+use xxmi_host::Host;
+use xxmi_program::{Index, Program};
+use xxmi_logic::expr::Value;
 
 pub use lanes::{Lane, Replayed, Replays};
 pub use rest::at_rest;
@@ -234,7 +236,7 @@ fn cursor(column: &concrete::Column, (program, host): (&Program, &dyn Host), at:
     let window = ["window_width", "window_height"].map(|name| host.atom(name));
     let mut out = column.clone();
     for (slot, name) in program.index.atoms.iter().enumerate() {
-        let Some((axis, across)) = xxmi_eval::cursor_axis(name, window) else { continue };
+        let Some((axis, across)) = xxmi_host::cursor_axis(name, window) else { continue };
         let value = Value::Num([at.0, at.1][axis] * across);
         out.iter_mut().flatten().filter_map(|set| set.get_mut(slot)).for_each(|held| *held = value);
     }

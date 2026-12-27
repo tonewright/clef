@@ -11,8 +11,6 @@ publish.workspace = true
 serde = { workspace = true }
 # The loader's own reading of a file: a section's kind.
 xxmi-syntax = { workspace = true }
-# The framework a role is spelled in and a hash is read against.
-xxmi-eval = { workspace = true }
 # The conditions a texture is swapped under.
 xxmi-logic = { workspace = true }
 # What a resource section declares.
@@ -21,6 +19,8 @@ xxmi-program = { workspace = true }
 dxgi-family.workspace = true
 # The parts an exported texture's file name ties it to, as the exporter spells them.
 texture-name.workspace = true
+xxmi-framework-table.workspace = true
+xxmi-host.workspace = true
 
 [lints]
 workspace = true

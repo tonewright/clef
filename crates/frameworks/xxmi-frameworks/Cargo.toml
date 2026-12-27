@@ -26,12 +26,13 @@ serde_json.workspace = true
 [dev-dependencies]
 # The inis of a real library, for a test run by hand.
 xxmi-syntax = { workspace = true, features = ["fixture"] }
-# A mod run under each table, as the evaluator runs it.
-xxmi-eval = { workspace = true }
 # What each variable of a mod drives, under WWMI's own table.
 xxmi-kinds = { workspace = true }
 # The agreement of a symbolic run and a concrete one, over a real library, under WWMI's own table.
 xxmi-settle = { workspace = true, features = ["agreement"] }
+xxmi-facts.workspace = true
+xxmi-host.workspace = true
+xxmi-logic.workspace = true
 
 [lints]
 workspace = true

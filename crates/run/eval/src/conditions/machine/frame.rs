@@ -3,7 +3,7 @@
 
 //! A section as the loader enters it, one the game may not draw leaving what it writes unknown.
 
-use super::super::super::symbolic::unknown;
+use xxmi_logic::symbolic::unknown;
 use super::{Machine, Path};
 
 impl<'a> Machine<'a> {
@@ -21,7 +21,7 @@ impl<'a> Machine<'a> {
         let root = Path::root();
         self.row = self.program.index.entries[at].unwrap_or(0);
         self.parted = self.program.sections[at].range().is_some();
-        self.atom_set = crate::set_of(self.program, at, self.atom_sets.len());
+        self.atom_set = xxmi_program::set_of(self.program, at, self.atom_sets.len());
         self.top = 0;
         self.enter();
         self.forget_watched();

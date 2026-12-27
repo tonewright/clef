@@ -4,7 +4,7 @@
 use std::cell::OnceCell;
 
 use fx_hash::FxSet;
-use xxmi_eval::{Program, Stmt};
+use xxmi_program::{Program, Stmt};
 use xxmi_logic::expr::{self, Expr, Value};
 
 pub(super) struct Arm<'a> {

@@ -11,7 +11,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use xxmi_eval::{Framework, Host, Program, Scene, Stmt, Value};
+use xxmi_framework_table::Framework;
+use xxmi_host::{Host, Scene};
+use xxmi_program::{Program, Stmt};
+use xxmi_logic::expr::Value;
 
 use super::concrete::{column, replayed, replaying, warmed, Column, Frame, Ran, Slot, Warm, Wired};
 use super::flow::{Flow, Inis};
@@ -56,7 +59,7 @@ pub struct Replays<'p> {
 }
 
 struct Flows {
-    reach: Vec<xxmi_eval::Reach>,
+    reach: Vec<xxmi_program::Reach>,
     flow: Flow,
     moved: BTreeSet<u32>,
     params: Vec<BTreeMap<String, usize>>,
@@ -73,12 +76,12 @@ impl<'p> Replays<'p> {
     fn flows(&self) -> &Flows {
         self.flows.get_or_init(|| {
             let programs = self.programs;
-            let reach = xxmi_eval::reaching(programs);
+            let reach = xxmi_program::reaching(programs);
             let inis = Inis { programs, reach: &reach };
             let flow = Flow::of(inis);
             let each = programs.iter().enumerate().flat_map(|(p, program)| program.overrides().map(|(at, _)| at).chain(program.section("present")).map(move |at| (p, at)));
             let moved: BTreeSet<u32> = each.flat_map(|at| flow.written(at)).collect();
-            let params = programs.iter().map(|program| program.index.names.iter().enumerate().rev().filter_map(|(slot, name)| Some((xxmi_eval::parameter_of(name)?.to_ascii_lowercase(), slot))).collect()).collect();
+            let params = programs.iter().map(|program| program.index.names.iter().enumerate().rev().filter_map(|(slot, name)| Some((xxmi_program::parameter_of(name)?.to_ascii_lowercase(), slot))).collect()).collect();
             Flows { reach, flow, moved, params }
         })
     }
@@ -185,7 +188,7 @@ fn warm(framework: &Framework, programs: &[&Program], wired: &Wired) -> Warm {
     let scenes: Vec<Scene> = programs.iter().map(|program| Scene::sighted(framework, program, &every)).collect();
     let hosts: Vec<&dyn Host> = scenes.iter().map(|scene| scene as &dyn Host).collect();
     let columns: Vec<Column> = programs.iter().zip(&hosts).map(|(program, host)| column(programs, program, *host)).collect();
-    warmed(wired, programs, &hosts, &Frame { columns: columns.iter().collect(), sections: xxmi_eval::order(programs, &hosts, false) })
+    warmed(wired, programs, &hosts, &Frame { columns: columns.iter().collect(), sections: xxmi_host::order(programs, &hosts, false) })
 }
 
 fn replay(framework: &Framework, (programs, wired, from): (&[&Program], &Wired, &Warm), ((home, dispatches), slots, under): Asked<'_>, ((parts, on), classes): (&(BTreeSet<String>, BTreeSet<String>), &[Class])) -> Vec<Replayed> {
@@ -203,7 +206,7 @@ fn replay(framework: &Framework, (programs, wired, from): (&[&Program], &Wired, 
         })
         .collect();
     let columns: Vec<Vec<Column>> = hosts.iter().map(|hosts| programs.iter().zip(hosts).map(|(program, host)| column(programs, program, *host)).collect()).collect();
-    let frames: Vec<Frame> = hosts.iter().zip(&columns).map(|(hosts, columns)| Frame { columns: columns.iter().collect(), sections: xxmi_eval::order(programs, hosts, false) }).collect();
+    let frames: Vec<Frame> = hosts.iter().zip(&columns).map(|(hosts, columns)| Frame { columns: columns.iter().collect(), sections: xxmi_host::order(programs, hosts, false) }).collect();
     let (warm, n) = ((1usize << classes.len()) - 1, frames.len());
     let sequences: Vec<Vec<usize>> = (0..n.pow(FRAMES)).map(|at| (0..FRAMES).map(|f| at / n.pow(FRAMES - 1 - f) % n).collect()).collect();
     let runs = replayed(wired, programs, &hosts[warm], ((&frames[warm], from), &frames), FRAMES, (*home, dispatches, slots), under);

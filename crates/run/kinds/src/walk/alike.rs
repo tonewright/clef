@@ -6,7 +6,7 @@
 //! what they write alike through a `run` or in other words, which a symbolic run's join would find, but never takes a
 //! write that differs for one that does not.
 
-use xxmi_eval::Stmt;
+use xxmi_program::Stmt;
 use xxmi_logic::expr::{self, Expr, Node};
 
 pub(super) fn written_alike(nodes: &[Node], arms: &[(Option<Expr>, Vec<Stmt>)], slots: &mut Vec<usize>) -> Vec<usize> {
@@ -14,7 +14,7 @@ pub(super) fn written_alike(nodes: &[Node], arms: &[(Option<Expr>, Vec<Stmt>)], 
         return Vec::new();
     }
     slots.clear();
-    xxmi_eval::written(&arms[0].1, &mut |slot| slots.push(slot));
+    xxmi_program::written(&arms[0].1, &mut |slot| slots.push(slot));
     slots.sort_unstable();
     slots.dedup();
     slots.retain(|&slot| arms[1..].iter().all(|(_, body)| alike(nodes, slot, (&arms[0].1, body), false)));

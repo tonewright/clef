@@ -3,9 +3,10 @@
 
 use fx_hash::FxSet;
 
-use crate::fixture::LOADER;
+use xxmi_framework_table::fixture::LOADER;
 use crate::load_set::read;
-use crate::{Inputs, Program};
+use xxmi_given::Inputs;
+use xxmi_program::Program;
 
 const SOURCE: &str = "[Constants]\nglobal $map = 0\n[TextureOverrideMap]\nhash = cc\n$map = 1\n[TextureOverrideA]\nhash = aa\n$map = 0\nchecktextureoverride = ps-t0\nTEST\n    ps-t0 = ResourceA\nendif\ndrawindexed = 3, 0, 0\ndrawindexed = 3, 3, 0\nps-t1 = ResourceB\ndrawindexed = 3, 6, 0\n[ResourceA]\n[ResourceB]\n";
 

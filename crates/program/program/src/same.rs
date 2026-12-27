@@ -5,7 +5,7 @@
 //! as an atom naming both bindings, which a run answers from what each holds where the test is made,
 //! a side of which may be a variable holding one.
 
-use super::expr::{self, Expr, Names as _, Node};
+use xxmi_logic::{expr::{self, Expr, Names as _, Node}};
 use super::names::{plain, Namer};
 use xxmi_syntax::{Node as Syntax, Nodes};
 

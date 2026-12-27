@@ -6,7 +6,7 @@
 
 use fx_hash::FxMap;
 
-use crate::{Program, Stmt};
+use xxmi_program::{Program, Stmt};
 use xxmi_fate::{Fate, Fates, Linked};
 
 use super::{Beside, Machine};

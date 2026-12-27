@@ -3,8 +3,8 @@
 
 //! When the frames of a run have come to rest.
 
-use super::super::super::symbolic::{lost, Sym};
-use super::super::super::{CYCLE, FRAMES};
+use xxmi_logic::symbolic::{lost, Sym};
+use xxmi_program::{CYCLE, FRAMES};
 use super::Machine;
 
 #[derive(Clone)]

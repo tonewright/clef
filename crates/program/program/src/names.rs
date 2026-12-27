@@ -9,7 +9,7 @@ use std::hash::BuildHasher;
 use fx_hash::{FxBuild, FxMap, FxSet};
 use xxmi_syntax::{Register, Stage};
 
-use super::expr::{Names, Node};
+use xxmi_logic::{expr::{Names, Node}};
 
 #[derive(Default)]
 pub(super) struct Namer {

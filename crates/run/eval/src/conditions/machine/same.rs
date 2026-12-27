@@ -4,10 +4,10 @@
 use xxmi_logic::{Compare, Diagram};
 use xxmi_program::{held_of, identity, same_of, Side};
 
-use super::super::super::symbolic::{lost, unknown, Leaf, Sym};
+use xxmi_logic::symbolic::{lost, unknown, Leaf, Sym};
 use super::super::{cell_of, game_slot, is_game, slot_of, standing};
 use super::Machine;
-use crate::NULL;
+use xxmi_bound::NULL;
 
 impl Machine<'_> {
     pub(super) fn same(&self, atom: usize) -> Option<Sym> {

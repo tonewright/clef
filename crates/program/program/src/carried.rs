@@ -9,7 +9,7 @@
 
 use xxmi_syntax::{Document, Fate, SectionKind};
 
-use super::expr::{Expr, Names, Node, Op};
+use xxmi_logic::expr::{Expr, Names, Node, Op};
 use super::names::{is_local, is_parameter, Namer};
 use super::program::{Program, Stmt};
 

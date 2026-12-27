@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use fx_hash::FxSet;
-use xxmi_eval::Clicks;
+use xxmi_menu::Clicks;
 
 use super::super::super::Facts;
 use super::{Graph, Measured, HIT};

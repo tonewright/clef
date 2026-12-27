@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_eval::fixture::RING;
+use xxmi_framework_table::fixture::RING;
 
 use super::tests::{named, of};
 use super::Kind;
@@ -479,13 +479,13 @@ drawindexed = 100, 0, 0
 $listed = 1
 $both = 1
 ";
-    let bound = |format| Some(xxmi_eval::Bound::Is { format: Some(format), width: 64, height: 64 });
-    let told = xxmi_eval::Seen::default().bound(0, 100, [(7, 77)]).looked("@look", [0.0, 7.0]).looks_bind(0, 100, 7, [bound(77), bound(99)]);
-    let detected = |program: &xxmi_eval::Program| {
-        let found = super::kinds(&xxmi_eval::fixture::LOADER, &[program]);
+    let bound = |format| Some(xxmi_facts::Bound::Is { format: Some(format), width: 64, height: 64 });
+    let told = xxmi_facts::Seen::default().bound(0, 100, [(7, 77)]).looked("@look", [0.0, 7.0]).looks_bind(0, 100, 7, [bound(77), bound(99)]);
+    let detected = |program: &xxmi_program::Program| {
+        let found = super::kinds(&xxmi_framework_table::fixture::LOADER, &[program]);
         ["told", "listed", "both", "alike"].map(|name| named(&found, name).kind == Kind::Detected)
     };
-    let read = xxmi_eval::Program::read(source);
+    let read = xxmi_program::Program::read(source);
     assert_eq!(detected(&read), [true; 4]);
     assert_eq!(detected(&read.seeing(told)), [false, false, true, true]);
 }

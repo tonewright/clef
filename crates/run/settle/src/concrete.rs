@@ -6,8 +6,10 @@ use std::sync::Arc;
 
 use fx_hash::FxMap;
 
-use xxmi_eval::{Host, Program, Source, Stmt, Value, DEPTH, NULL};
-use xxmi_logic::{expr, Spent};
+use xxmi_host::Host;
+use xxmi_program::{Program, Source, Stmt, DEPTH};
+use xxmi_logic::{expr::{self, Value}, Spent};
+use xxmi_bound::NULL;
 
 use super::{Bound, Rests, Settled};
 
@@ -29,7 +31,7 @@ pub(crate) use wired::{clicking, column, replaying, wired, Column, Wired};
 
 pub(super) fn run_wired(wiring: (&Wired, &[&Column]), programs: &[&Program], hosts: &[&dyn Host], pinned: &[&BTreeMap<String, f64>], reversed: bool) -> Vec<Settled> {
     let mut machine = start(wiring, programs, hosts, pinned);
-    let sections = xxmi_eval::order(programs, hosts, reversed);
+    let sections = xxmi_host::order(programs, hosts, reversed);
     let present = present(programs, &sections);
     let (steady, rests) = match machine.rest(&sections, present) {
         Ok(()) => (true, None),
@@ -100,7 +102,7 @@ fn start<'a>((wired, columns): (&'a Wired, &[&'a Column]), programs: &'a [&'a Pr
         row: 0,
         doubt: 0,
         heard: Heard::default(),
-        identities: pinned.iter().map(|pinned| pinned.iter().filter(|(name, _)| xxmi_eval::is_identity(name)).map(|(name, value)| (name.clone(), *value as u32)).collect()).collect(),
+        identities: pinned.iter().map(|pinned| pinned.iter().filter(|(name, _)| xxmi_program::is_identity(name)).map(|(name, value)| (name.clone(), *value as u32)).collect()).collect(),
         entry: None,
         checking: 0,
         this: None,
@@ -161,7 +163,7 @@ fn meet(had: &mut Crossed, more: Crossed) {
 struct Machine<'a> {
     programs: &'a [&'a Program],
     parameters: &'a [Vec<Option<usize>>],
-    elsewhere: &'a [xxmi_eval::Reach],
+    elsewhere: &'a [xxmi_program::Reach],
     lines: &'a [Vec<usize>],
     together: bool,
     map: &'a [Vec<usize>],
@@ -178,7 +180,7 @@ struct Machine<'a> {
     cells: &'a [Vec<usize>],
     own: &'a [FxMap<usize, u32>],
     engine: &'a [Vec<(u32, usize)>],
-    pictured: &'a xxmi_eval::PictureCells,
+    pictured: &'a xxmi_program::PictureCells,
     record: bool,
     drawn: Vec<Ways>,
     crossed: Vec<Crossed>,
@@ -195,7 +197,7 @@ struct Machine<'a> {
     doubt: usize,
     heard: Heard,
     identities: Vec<FxMap<String, u32>>,
-    entry: Option<xxmi_eval::Range>,
+    entry: Option<xxmi_facts::Range>,
     checking: u32,
     this: Option<usize>,
     spent: Spent,
@@ -240,7 +242,7 @@ impl Machine<'_> {
 
     fn enter(&mut self, p: usize, at: usize, fresh: bool) {
         (self.home, self.at, self.row) = (p, p, self.programs[p].index.entries[at].unwrap_or(0));
-        self.set = xxmi_eval::set_of(self.programs[p], at, self.atoms[p][p].len());
+        self.set = xxmi_program::set_of(self.programs[p], at, self.atoms[p][p].len());
         self.entry = self.programs[p].sections[at].range();
         if fresh {
             for &(_, cell) in &self.engine[p] {
@@ -415,8 +417,8 @@ impl Machine<'_> {
             .filter_map(|&(slot, cell)| {
                 let bound = match self.bound[cell]? {
                     Value::Num(n) if n == NULL => Bound::Null,
-                    Value::Num(n) if xxmi_eval::is_game(n) => Bound::Game,
-                    Value::Num(n) => xxmi_eval::standing(n).and_then(|at| self.own[p].get(&at)).map_or(Bound::Unknown, |&at| Bound::Resource(at)),
+                    Value::Num(n) if xxmi_bound::is_game(n) => Bound::Game,
+                    Value::Num(n) => xxmi_bound::standing(n).and_then(|at| self.own[p].get(&at)).map_or(Bound::Unknown, |&at| Bound::Resource(at)),
                     _ => Bound::Unknown,
                 };
                 Some((slot, bound))
@@ -489,7 +491,7 @@ impl Machine<'_> {
         let index = &self.programs[self.at].index;
         let (at, _) = index.resources[atom].filter(|_| self.record)?;
         let Value::Num(held) = self.bound[self.cells[self.at][at as usize]]? else { return Some(Value::Unknown) };
-        let own = !xxmi_eval::is_resource(&index.bindings[at as usize]) && !xxmi_eval::is_game(held);
+        let own = !xxmi_syntax::is_resource(&index.bindings[at as usize]) && !xxmi_bound::is_game(held);
         (held == NULL || own).then(|| Value::Num(f64::from(u8::from(held != NULL))))
     }
 }

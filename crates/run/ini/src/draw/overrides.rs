@@ -7,7 +7,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use xxmi_eval::{across, Conditions};
+use xxmi_eval::Conditions;
+use xxmi_program::across;
 
 use xxmi_texture::roles::{components_of, Roles};
 use super::{copy_source, texture, ComponentInfo, Condition, TextureBinding};

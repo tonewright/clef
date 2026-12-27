@@ -7,9 +7,10 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::{buffer_of, filling, Bound, Buffer, Condition, DrawCall, DrawSource, Shaded, Skeleton, Slot, Slots, STREAMS};
-use xxmi_eval::{Binding, Conditions, Host, Role, Run};
-use xxmi_logic::Union;
-use xxmi_logic::Diagram;
+use xxmi_eval::{Binding, Conditions, Run};
+use xxmi_host::Host;
+use xxmi_program::Role;
+use xxmi_logic::{Union, Diagram};
 use xxmi_remaps::{ids_at, Forwards, Reading, Rewriting};
 use xxmi_syntax::Register;
 
@@ -51,15 +52,15 @@ pub(super) fn sourced(
     // Asked once for the whole file rather than by name for every run of every call.
     let index = conditions.slot(Register::Index.prefix());
     let vertex: [Option<u32>; STREAMS] = std::array::from_fn(|at| conditions.slot(&Register::Vertex.name(at as u32)));
-    let skeleton_at = host.merger().and_then(|merger| conditions.slot(merger.palettes().0));
+    let skeleton_at = host.framework().merger.as_ref().and_then(|merger| conditions.slot(merger.palettes().0));
     let file = |name: &str| super::declared::file_of(name, declared, filled).map(|b| b.file.as_str());
     let wearing = Reading { file: &file, ran, ids: ids_at(conditions, host) };
     let mut remapped = Rewriting::new();
-    let palettes_at: Vec<(&str, Option<u32>)> = host.merger().into_iter().flat_map(|merger| merger.palettes().1).map(|at| (at, conditions.slot(at))).collect();
+    let palettes_at: Vec<(&str, Option<u32>)> = host.framework().merger.as_ref().into_iter().flat_map(|merger| merger.palettes().1).map(|at| (at, conditions.slot(at))).collect();
     let known = slots::Known::new((declared, filled, described), (elsewhere, here, namespace), (conditions, parts, vertex[0]));
     let named = conditions.sheet_registers();
     let roled: Vec<Option<(Role, &str)>> =
-        conditions.sheet_roles().into_iter().map(|said| said.and_then(|(namespace, spelled, own)| Some((host.role(namespace, spelled)?, own)))).collect();
+        conditions.sheet_roles().into_iter().map(|said| said.and_then(|(namespace, spelled, own)| Some((host.framework().role_of(namespace, spelled)?, own)))).collect();
     let pictures = conditions.sheet_pictures();
     let binds_sheets = named.iter().any(Option::is_some) || roled.iter().any(Option::is_some) || pictures.iter().any(Option::is_some);
     let skins: BTreeSet<String> = conditions.remaps().into_iter().flat_map(|r| r.palettes).flat_map(|p| [p.palette, p.skeleton]).flatten().collect();
@@ -252,7 +253,7 @@ fn add(besides: &mut Besides, beside: DrawSource, way: &Diagram<bool>) {
 }
 
 fn cut(by: &By, whole: &Condition, conditions: &Conditions, host: &dyn Host) -> Option<Condition> {
-    let framework = host.framework()?;
+    let framework = host.framework();
     let (cut, bare): (Vec<_>, Vec<_>) = by.iter().partition(|((_, set, ..), _)| set.iter().any(|(role, _)| framework.cuts_by(*role)));
     if cut.is_empty() || bare.is_empty() {
         return (!cut.is_empty()).then(|| whole.clone());

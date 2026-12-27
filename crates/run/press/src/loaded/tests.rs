@@ -4,7 +4,8 @@
 use std::collections::BTreeMap;
 
 use key_chord::Key;
-use xxmi_eval::{Program, Taken};
+use xxmi_eval::Taken;
+use xxmi_program::Program;
 use xxmi_logic::{Compare, Condition, Diagram};
 
 use super::{clicked, pressed, Loaded};

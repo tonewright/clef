@@ -6,7 +6,8 @@
 
 use std::collections::BTreeSet;
 
-use xxmi_eval::{Conditions, Host, Run};
+use xxmi_eval::{Conditions, Run};
+use xxmi_host::Host;
 use xxmi_logic::{Condition, Diagram};
 use xxmi_syntax::{Document, Kind, Register, SectionKind};
 

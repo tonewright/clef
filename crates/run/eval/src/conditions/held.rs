@@ -3,9 +3,9 @@
 
 //! What a register holds where a run reads it, from the value the machine left there.
 
-use super::super::symbolic::Leaf;
+use xxmi_logic::symbolic::Leaf;
 use super::{cell_of, is_game, positions, slot_of, standing, Binding, Conditions, Saver};
-use crate::NULL;
+use xxmi_bound::NULL;
 
 impl Conditions {
     pub(super) fn binding(&self, leaf: Leaf) -> Binding<'_> {

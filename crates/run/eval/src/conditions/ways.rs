@@ -8,7 +8,7 @@ use std::hash::BuildHasher;
 use fx_hash::{FxBuild, FxMap};
 use xxmi_logic::{Condition, Rows};
 
-use super::super::symbolic::{Leaf, Sym};
+use xxmi_logic::{symbolic::{Leaf, Sym}};
 use super::{Binding, Conditions, Param, Run, Shot, When, HOME, PARAMS, SHADED};
 
 impl Run<'_> {

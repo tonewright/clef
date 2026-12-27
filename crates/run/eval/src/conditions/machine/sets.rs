@@ -3,9 +3,10 @@
 
 use fx_hash::FxMap;
 
-use crate::Program;
-use super::super::super::symbolic::num;
-use super::super::super::{Host, NULL};
+use xxmi_program::Program;
+use xxmi_logic::symbolic::num;
+use xxmi_host::Host;
+use xxmi_bound::NULL;
 use super::Machine;
 
 pub(super) type Sets = FxMap<usize, Vec<(usize, Fill)>>;
@@ -28,14 +29,14 @@ impl Fill {
 pub(super) type HeldAt = FxMap<usize, Vec<usize>>;
 pub(super) type Held = Vec<(String, usize)>;
 
-pub(super) fn sets(program: &Program, host: &dyn Host, (names, applied): (&[&str], &[crate::Applied<'_>]), slots: usize) -> (Sets, Held) {
+pub(super) fn sets(program: &Program, host: &dyn Host, (names, applied): (&[&str], &[xxmi_program::Applied<'_>]), slots: usize) -> (Sets, Held) {
     let (mut sets, mut held): (Sets, Held) = Default::default();
     for (&id, target) in &program.elsewhere {
-        let Some((namespace, roles)) = host.sets(target) else { continue };
-        let (at, ends) = (host.sets_at(target), host.framework().is_some_and(|framework| framework.ends(target)));
+        let Some((namespace, roles)) = host.framework().sets(target) else { continue };
+        let (at, ends) = (host.framework().sets_at(target), host.framework().ends(target));
         let mut copies: Vec<(usize, Fill)> = Vec::new();
         for applied in applied.iter().filter(|a| a.namespace == namespace) {
-            let Some(n) = host.role(applied.namespace, applied.spelled).and_then(|role| roles.iter().position(|r| *r == role)) else { continue };
+            let Some(n) = host.framework().role_of(applied.namespace, applied.spelled).and_then(|role| roles.iter().position(|r| *r == role)) else { continue };
             let slot = slots + applied.slot;
             copies.push((slot, if ends { Fill::Null } else { Fill::From(slots + applied.resource) }));
             let Some(register) = at.get(n).map(|register| format!("ps-t{register}")).filter(|_| !ends) else { continue };

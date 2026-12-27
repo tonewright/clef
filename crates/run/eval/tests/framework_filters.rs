@@ -3,9 +3,11 @@
 
 use std::sync::OnceLock;
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{entry_sets_in, Filters, Framework, Program, Scene, Seen, Value};
-use xxmi_logic::{Compare, Condition};
+use xxmi_framework_table::{fixture::LOADER, Framework};
+use xxmi_host::{filters::entry_sets_in, Scene};
+use xxmi_program::{Filters, Program};
+use xxmi_facts::Seen;
+use xxmi_logic::{expr::Value, Compare, Condition};
 
 use crate::conditions::run_under;
 use crate::pass::{bound, seen_runs_under};

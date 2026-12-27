@@ -11,15 +11,15 @@ impl Conditions {
         let statements = self.index.statements.max(1);
         let mut lines: FxMap<usize, usize> = FxMap::default();
         for (line, &id) in self.index.lines.iter().enumerate() {
-            if self.passes.known.get(&(id as usize)).is_some_and(|(known, _)| matches!(known, crate::Known::Remapper(_))) {
+            if self.passes.known.get(&(id as usize)).is_some_and(|(known, _)| matches!(known, xxmi_framework_table::Known::Remapper(_))) {
                 lines.entry(id as usize).or_insert(line);
             }
         }
         let forward = self.passes.forward.as_ref().map(|at| [at.table.as_str(), at.skeleton, at.palette].map(|name| self.slot(name)));
         let mut out: Vec<Remapped> = self
-            .known_as(|known| matches!(known, crate::Known::Remapper(_)))
+            .known_as(|known| matches!(known, xxmi_framework_table::Known::Remapper(_)))
             .filter_map(|(id, known, framework)| {
-                let crate::Known::Remapper(pass) = known else { return None };
+                let xxmi_framework_table::Known::Remapper(pass) = known else { return None };
                 let taken = |kind: u32| -> Vec<&Shot> { (0..=self.index.rows).filter_map(|row| self.shots.get(&(row * statements + id, HOME, kind))).flatten().filter(|(path, _)| !path.is_never()).collect() };
                 let shots = taken(HOME);
                 let at = self.passes.remapper_at;

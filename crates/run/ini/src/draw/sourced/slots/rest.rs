@@ -27,7 +27,7 @@ impl Known<'_> {
         for (at, slot) in vertex.iter().enumerate() {
             let Slot::Computed(link) = self.held(run, *slot) else { continue };
             let by = run.wrote.iter().find(|(had, _)| Some(*had) == *slot).map(|&(_, by)| by);
-            let shape = self.elsewhere.shape(&xxmi_eval::across(self.namespace, &link));
+            let shape = self.elsewhere.shape(&xxmi_program::across(self.namespace, &link));
             let dressed = |stream: &Stream<Buffer>| match &stream.whole {
                 Some(buffer) if stream.laid.is_empty() => Some(shape.map_or_else(|| buffer.clone(), |shape| Buffer { file: buffer.file.clone(), format: shape.format.clone(), stride: shape.stride, kind: buffer.kind.clone() })),
                 _ => self.laid(run, call, index, (stream, shape?)),
@@ -71,7 +71,7 @@ impl Known<'_> {
             return had.clone();
         }
         let (own, present) = (self.writers_of(entry), self.writers_of_present());
-        let same = |a: &str, b: &str| xxmi_eval::across(self.namespace, a) == xxmi_eval::across(self.namespace, b);
+        let same = |a: &str, b: &str| xxmi_program::across(self.namespace, a) == xxmi_program::across(self.namespace, b);
         let holds = |writer: &Writer, output: &str| {
             let holds = self.elsewhere.held_at_rest(self.here, &writer.shader, output);
             if holds.is_none() {

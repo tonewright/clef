@@ -3,7 +3,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use xxmi_eval::{conditions, identity, Binding, Conditions, Framework, Host, Index, Inputs, Program, Run, Scene, Stmt};
+use xxmi_eval::{conditions, Binding, Conditions, Run};
+use xxmi_program::{identity, Index, Program, Stmt};
+use xxmi_framework_table::{Framework, Writes};
+use xxmi_host::{Host, Scene};
+use xxmi_given::Inputs;
 use xxmi_kinds::{inputs, kinds};
 use xxmi_syntax::{Register, Stage};
 
@@ -26,7 +30,7 @@ fn checked_slots(program: &Program) -> BTreeSet<u32> {
             match stmt {
                 Stmt::If(arms) => arms.iter().for_each(|(_, body)| walk(body, targets, copies)),
                 Stmt::Check { target, .. } => _ = targets.insert(*target),
-                Stmt::Bind { to, from: xxmi_eval::Source::Binding(from), .. } => copies.push((*to, *from)),
+                Stmt::Bind { to, from: xxmi_program::Source::Binding(from), .. } => copies.push((*to, *from)),
                 _ => {}
             }
         }
@@ -36,7 +40,7 @@ fn checked_slots(program: &Program) -> BTreeSet<u32> {
     while let Some(from) = copies.iter().find(|(to, from)| targets.contains(to) && !targets.contains(from)).map(|&(_, from)| from) {
         targets.insert(from);
     }
-    targets.into_iter().filter(|&at| program.index.bindings.get(at as usize).is_some_and(|name| xxmi_eval::reset_on_entry(name))).collect()
+    targets.into_iter().filter(|&at| program.index.bindings.get(at as usize).is_some_and(|name| xxmi_program::reset_on_entry(name))).collect()
 }
 
 struct Random(u64);
@@ -63,7 +67,7 @@ fn states(program: &Program, inputs: &Inputs, host: &dyn Host, at_most: usize) -
     let named: Vec<f64> = (0..=program.checks.named().len()).map(|identity| identity as f64).collect();
     let checked: Vec<String> = match program.checks.is_empty() {
         true => Vec::new(),
-        false => checked_slots(program).into_iter().map(|at| xxmi_eval::identity(&program.index.bindings[at as usize])).collect(),
+        false => checked_slots(program).into_iter().map(|at| xxmi_program::identity(&program.index.bindings[at as usize])).collect(),
     };
     let mut steps: Vec<(&str, &[f64])> = inputs.values.iter().filter(|(name, values)| !values.is_empty() && !inputs.hosted.contains(name.as_str())).map(|(name, values)| (name.as_str(), values.as_slice())).collect();
     steps.sort_unstable_by_key(|(name, _)| *name);
@@ -145,7 +149,7 @@ pub fn disagreements(framework: &Framework, source: &str, at_most: usize) -> Vec
                 // A slot no table of its own holds reads every identity as unnamed.
                 let unnamed = || {
                     let tabled: BTreeSet<String> = runs.iter().flat_map(|run| run.swaps.iter().map(|&(slot, _)| identity(&index.bindings[slot as usize]))).collect();
-                    let read: BTreeMap<String, f64> = state.iter().map(|(name, &value)| (name.clone(), if xxmi_eval::is_identity(name) && !tabled.contains(name) { 0.0 } else { value })).collect();
+                    let read: BTreeMap<String, f64> = state.iter().map(|(name, &value)| (name.clone(), if xxmi_program::is_identity(name) && !tabled.contains(name) { 0.0 } else { value })).collect();
                     (!program.checks.is_empty() && read != state).then_some(read)
                 };
                 // Which of two sheets the game's own state leaves a slot, the symbolic run answers by the way that wrote it.
@@ -201,6 +205,10 @@ impl World<'_> {
 }
 
 impl Host for World<'_> {
+    fn framework(&self) -> &Framework {
+        self.host.framework()
+    }
+
     fn variable(&self, name: &str) -> Option<f64> {
         self.host.variable(name)
     }
@@ -215,6 +223,14 @@ impl Host for World<'_> {
 
     fn raises_first(&self) -> bool {
         self.host.raises_first()
+    }
+
+    fn writes(&self, name: &str) -> Option<Writes> {
+        self.host.writes(name)
+    }
+
+    fn weighs(&self, section: &str, name: &str) -> Option<u32> {
+        self.host.weighs(section, name)
     }
 }
 

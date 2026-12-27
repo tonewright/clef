@@ -154,10 +154,10 @@ fn apart(run: &Run<'_>, call: &DrawCall, index: Option<u32>) -> Option<String> {
 
 impl Known<'_> {
     fn writer_of(&self, entry: Option<usize>, link: &str) -> Option<(String, u32)> {
-        let wanted = xxmi_eval::across(self.namespace, link);
+        let wanted = xxmi_program::across(self.namespace, link);
         self.conditions.written_by(entry).find_map(|(pass, bound)| {
             let number = |register| xxmi_syntax::slot(register).and_then(|(_, number)| number);
-            let register = bound.into_iter().filter(|(_, resource)| xxmi_eval::across(self.namespace, resource) == wanted).find_map(|(register, _)| number(register))?;
+            let register = bound.into_iter().filter(|(_, resource)| xxmi_program::across(self.namespace, resource) == wanted).find_map(|(register, _)| number(register))?;
             Some((pass.to_string(), register))
         })
     }

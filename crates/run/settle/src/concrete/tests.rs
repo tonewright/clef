@@ -3,8 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{Host, Program, Scene, Value, DEPTH};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_host::{Host, Scene};
+use xxmi_program::{Program, DEPTH};
+use xxmi_logic::expr::Value;
 
 use super::super::{settle, settle_drawn, settle_together};
 
@@ -127,7 +129,7 @@ fn a_run_past_the_most_statements_is_given_up() {
     let run = |before: usize| xxmi_logic::limited(xxmi_logic::STEPS, || {
         let mut machine = super::start((&wired, &[&column]), &programs, &[&host], &[&BTreeMap::new()]);
         machine.spent.took(before);
-        machine.frame(&xxmi_eval::order(&programs, &[&host], false), 0);
+        machine.frame(&xxmi_host::order(&programs, &[&host], false), 0);
     });
     assert_eq!((run(0), run(most)), (Some(()), None));
 }

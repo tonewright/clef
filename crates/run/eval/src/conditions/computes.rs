@@ -10,7 +10,7 @@ use fx_hash::{FxMap, FxSet};
 use xxmi_logic::Rows;
 use xxmi_syntax::{Register, Stage};
 
-use super::super::symbolic::{Leaf, Sym};
+use xxmi_logic::{symbolic::{Leaf, Sym}};
 use super::{Binding, Conditions, Param, Run, EARLIER, HOME, STATE, When};
 
 /// A pass of the mod's own a list of another ini ran for a section's entry: that ini, the pass's section in it, and what
@@ -55,14 +55,14 @@ pub(crate) struct Slots {
 }
 
 impl Slots {
-    pub(crate) fn of(programs: &[&crate::Program], reach: &[crate::Reach], at: usize, away: &FxMap<(usize, u32, u32), Vec<super::Shot>>) -> Self {
+    pub(crate) fn of(programs: &[&xxmi_program::Program], reach: &[xxmi_program::Reach], at: usize, away: &FxMap<(usize, u32, u32), Vec<super::Shot>>) -> Self {
         let index = &programs[at].index;
         if index.passes.is_empty() && index.handed.is_empty() && away.is_empty() {
             return Self::default();
         }
         let near: Vec<usize> = super::away(reach, at).into_iter().enumerate().filter(|&(q, far)| q == at || far).map(|(q, _)| q).collect();
         let local = |q: usize| near.binary_search(&q).unwrap_or(usize::MAX);
-        let reach: Vec<crate::Reach> = near.iter().map(|&q| reach[q].within(local)).collect();
+        let reach: Vec<xxmi_program::Reach> = near.iter().map(|&q| reach[q].within(local)).collect();
         let writes = xxmi_program::Writes::of(&near.iter().map(|&q| programs[q]).collect::<Vec<_>>(), &|q, id| reach.get(q)?.runs.get(&id).copied());
         let away = away.keys().map(|&(_, q, _)| (q, writes.entered(local(q as usize)))).collect();
         Self { runs: writes.runs(local(at)), away }

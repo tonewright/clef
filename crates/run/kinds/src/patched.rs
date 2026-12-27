@@ -5,13 +5,13 @@
 //! regex patched, so such a variable says the patch is drawing.
 
 use fx_hash::FxSet;
-use xxmi_eval::{Program, Stmt};
+use xxmi_program::{Program, Stmt};
 use xxmi_syntax::SectionKind;
 
 use super::Variable;
 
 fn sets<'p>(program: &'p Program, body: &[Stmt], out: &mut FxSet<&'p str>) {
-    xxmi_eval::written(body, &mut |slot| _ = out.insert(&program.index.names[slot]));
+    xxmi_program::written(body, &mut |slot| _ = out.insert(&program.index.names[slot]));
 }
 
 pub(super) fn mark(programs: &[&Program], variables: &mut [Variable]) {

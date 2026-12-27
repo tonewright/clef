@@ -187,7 +187,7 @@ fn a_texture_a_list_of_another_ini_binds_under_a_flag_raised_for_the_call_is_sta
     let called = "if ps-t0->format == 98\n    $main = 1\nendif\nps-t0 = ref ResourceFullN\nrun = CommandListFinish\n$main = 0\n";
     let mine = PAGED.replace("global $last = -1\n", "global $last = -1\nglobal $main = 0\n").replace("ps-t3 = ref ResourceFullD\n", "").replace("ps-t0 = ref ResourceFullN\n", called);
     let theirs = "namespace = Mod\n[CommandListFinish]\nif $main\n    ps-t3 = ref ResourceFullD\nendif\n";
-    let seen = xxmi_eval::Seen::default().with(0, 900, [(0, 98)]);
+    let seen = xxmi_facts::Seen::default().with(0, 900, [(0, 98)]);
     let read = crate::read_together_beside(&WWMI, &[(WWMI.names)()], &[(r"Mods\A\mine.ini", &format!("namespace = Mod\n{mine}")), (r"Mods\A\theirs.ini", theirs)], &[], &seen, &Default::default());
     let worn = |ink: i32| -> Vec<&str> {
         let state = [(String::from(r"\mod\ink"), ink)].into();

@@ -3,8 +3,11 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{conditions, Program, Scene, Seen};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_eval::conditions;
+use xxmi_program::Program;
+use xxmi_facts::Seen;
+use xxmi_host::Scene;
 use xxmi_kinds::{inputs, kinds};
 use xxmi_logic::Condition;
 
@@ -64,15 +67,15 @@ fn a_register_no_look_pictures_leaves_the_test_unknown() {
     assert!(!unknown.variables().contains(&LOOK), "{unknown:?}");
 }
 
-fn bound(format: u32, width: u32, height: u32) -> Option<xxmi_eval::Bound> {
-    Some(xxmi_eval::Bound::Is { format: Some(format), width, height })
+fn bound(format: u32, width: u32, height: u32) -> Option<xxmi_facts::Bound> {
+    Some(xxmi_facts::Bound::Is { format: Some(format), width, height })
 }
 
-fn shaped(usual: Option<xxmi_eval::Bound>, other: Option<xxmi_eval::Bound>) -> Seen {
+fn shaped(usual: Option<xxmi_facts::Bound>, other: Option<xxmi_facts::Bound>) -> Seen {
     framed(&[(7, 77)], usual, other)
 }
 
-fn framed(slots: &[(u32, u32)], usual: Option<xxmi_eval::Bound>, other: Option<xxmi_eval::Bound>) -> Seen {
+fn framed(slots: &[(u32, u32)], usual: Option<xxmi_facts::Bound>, other: Option<xxmi_facts::Bound>) -> Seen {
     Seen::default().bound(0, 100, slots.iter().copied()).looked(LOOK, [0.0, OTHER]).looks_bind(0, 100, 7, [usual, other])
 }
 
@@ -84,7 +87,7 @@ fn a_format_a_form_binds_apart_reads_each_look() {
 
 #[test]
 fn a_look_that_may_bind_any_texture_leaves_a_format_test_to_the_usual_look() {
-    let any = drawn(&banked("ps-t7->format == 99"), shaped(None, Some(xxmi_eval::Bound::Any)));
+    let any = drawn(&banked("ps-t7->format == 99"), shaped(None, Some(xxmi_facts::Bound::Any)));
     let known = drawn(&banked("ps-t7->format == 99"), shaped(None, None));
     assert_eq!((obeyed(&any)[0], any.variables().contains(&LOOK), known.variables().contains(&LOOK)), ("first", true, false));
 }
@@ -97,7 +100,7 @@ fn a_format_every_look_binds_reads_with_no_look() {
 
 #[test]
 fn the_usual_look_reads_the_format_the_game_binds_where_its_files_name_none() {
-    let unnamed = Some(xxmi_eval::Bound::Is { format: None, width: 512, height: 32 });
+    let unnamed = Some(xxmi_facts::Bound::Is { format: None, width: 512, height: 32 });
     assert_eq!(obeyed(&drawn(&banked("ps-t7->format == 77"), shaped(unnamed, bound(99, 128, 128)))), ["second", "first"]);
 }
 

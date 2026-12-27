@@ -4,9 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use xxmi_syntax::link::{load, File, Linked, LoadSet};
-use xxmi_syntax::statement::Statement;
-use xxmi_syntax::{Fate, Kind, Origin, SectionKind};
+use xxmi_syntax::{link::{load, File, Linked, LoadSet}, statement::Statement, Fate, Kind, Origin, SectionKind};
 
 #[derive(Default)]
 struct Tally {
@@ -79,7 +77,7 @@ fn xxmi_ini_and_the_loader_read_the_installed_mods_alike() {
         mods += 1;
         let document = &file.document;
         let source = String::from_utf8_lossy(document.source()).into_owned();
-        let program = xxmi_ini::eval::Program::read(&source);
+        let program = xxmi_program::Program::read(&source);
         let at = |line: u32| format!("{} :{}", file.path, line + 1);
 
         for (section_index, section) in document.sections().iter().enumerate() {

@@ -7,7 +7,7 @@
 //! pass is reached, and each draw binds what it binds at rest. Any other read or
 //! write of the variable leaves it as it is.
 
-use super::expr::{self, Expr, Node, Op};
+use xxmi_logic::expr::{self, Expr, Node, Op};
 use super::names::Namer;
 use super::program::{Program, Stmt};
 

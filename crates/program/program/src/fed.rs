@@ -5,7 +5,7 @@
 //! beside a pass writing one or under a test of a pixel constant buffer.
 
 use xxmi_facts::atoms::{held, Held};
-use crate::expr::{reads, Expr, Node};
+use xxmi_logic::{expr::{reads, Expr, Node}};
 use crate::{Program, Source, Stmt};
 use xxmi_syntax::{slot, Register, Stage};
 

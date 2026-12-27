@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The first arm of a test whose condition holds, and what a slot two arms of one wrote holds after it. An arm
-//! [`crate::derived::shader_derived`] marked lies under a test of the game's shader, which a draw under it keeps.
+//! [`xxmi_program::derived::shader_derived`] marked lies under a test of the game's shader, which a draw under it keeps.
 
-use crate::Stmt;
+use xxmi_program::Stmt;
 use xxmi_syntax::Register;
-use super::super::super::symbolic::{decided, unknown, Leaf, Sym, Want};
-use xxmi_logic::forks::Fork;
+use xxmi_logic::{symbolic::{decided, unknown, Leaf, Sym, Want}, forks::Fork};
 use super::{Arms, Machine, Path, Phase};
 
 impl<'a> Machine<'a> {
@@ -102,7 +101,7 @@ impl<'a> Machine<'a> {
     fn answers(&self, slot: u32, condition: &Sym, values: [&Option<Sym>; 3]) -> bool {
         let open = |leaf: &Leaf| leaf.is_unknown() || matches!(leaf, Leaf::Sighted(colour) if colour.is_nan());
         let numbers = |value: &Option<Sym>| value.as_ref().is_some_and(|value| value.leaves().all(|leaf| matches!(leaf, Leaf::Num(_))));
-        !condition.leaves().any(open) && values.into_iter().all(numbers) && !crate::is_parameter(&self.memo.names()[slot as usize]) && self.flags.reset(slot)
+        !condition.leaves().any(open) && values.into_iter().all(numbers) && !xxmi_program::is_parameter(&self.memo.names()[slot as usize]) && self.flags.reset(slot)
     }
 
     fn dresses(&self, wrote: &[(u32, Option<Sym>)]) -> bool {
@@ -194,5 +193,5 @@ fn pass_wrote(value: &Option<Sym>) -> bool {
 }
 
 fn own(value: &Option<Sym>) -> bool {
-    value.as_ref().is_some_and(|value| value.leaves().all(|leaf| matches!(*leaf, Leaf::Num(n) if crate::standing(n).is_some())))
+    value.as_ref().is_some_and(|value| value.leaves().all(|leaf| matches!(*leaf, Leaf::Num(n) if xxmi_bound::standing(n).is_some())))
 }

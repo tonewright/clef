@@ -174,7 +174,7 @@ fn a_check_whose_sections_set_only_this_splits_nothing() {
 #[test]
 fn a_section_matching_a_hash_the_ini_draws_names_no_texture() {
     let parted = PROBED.replace("[TextureOverrideDiffuse]", "[TextureOverrideHairSheets]\nhash = 11111111\nmatch_first_index = 0\nmatch_index_count = 30\n$map = 1\n\n[TextureOverrideDiffuse]");
-    assert_eq!(xxmi_eval::Program::read(&parted).checks.named(), xxmi_eval::Program::read(PROBED).checks.named());
+    assert_eq!(xxmi_program::Program::read(&parted).checks.named(), xxmi_program::Program::read(PROBED).checks.named());
 }
 
 const DIFFUSE: &str = "hash = aaaaaaaa\n$map = 1\n$seen = 1\n";
@@ -297,7 +297,7 @@ fn a_swap_waiting_for_a_flag_kept_raised_reset_by_present_or_set_by_a_key_enters
     let reset = RAISED.to_string() + "[Present]\npost $drawing = 0\npost $tail = 0\n";
     let keyed = RAISED.to_string() + "[KeyTail]\nkey = k\ntype = cycle\n$drawing = 0, 1\n$tail = 0, 1\n";
     for source in [kept, reset, keyed] {
-        assert_eq!(xxmi_eval::Program::read(&source).checks.named(), Vec::<u32>::new());
+        assert_eq!(xxmi_program::Program::read(&source).checks.named(), Vec::<u32>::new());
     }
 }
 

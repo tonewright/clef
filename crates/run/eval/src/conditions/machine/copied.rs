@@ -3,8 +3,8 @@
 
 use fx_hash::FxMap;
 
-use super::super::super::symbolic::{input, Sym};
-use super::super::Inputs;
+use xxmi_logic::{symbolic::{input, Sym}};
+use xxmi_given::Inputs;
 
 pub(super) type Cells<'a> = (&'a mut [Sym], &'a mut [bool], &'a mut [Option<Box<[f64]>>]);
 

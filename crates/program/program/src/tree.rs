@@ -6,10 +6,9 @@
 //! meaning — slots, the lines that show, the calls — never where a line starts or what it says.
 
 use fx_hash::FxMap;
-use xxmi_syntax::statement::{self, Draw, Part, Phase, Statement};
-use xxmi_syntax::{Document, Fate, Flow, Kind, Names, Node as Syntax, Nodes, Origin, Register, SectionKind, Span, Stage, Unary};
+use xxmi_syntax::{statement::{self, Draw, Part, Phase, Statement}, Document, Fate, Flow, Kind, Names, Node as Syntax, Nodes, Origin, Register, SectionKind, Span, Stage, Unary};
 
-use super::expr::{self, Expr, Names as _, Node};
+use xxmi_logic::expr::{self, Expr, Names as _, Node};
 use super::names::{plain, Namer};
 use super::program::{finish, Index, Key, Program, Section, Source, Stmt};
 use crate::{ToggleKind, NESTED};
@@ -210,7 +209,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
             } else if !stated {
                 stated = true;
                 let spans = match key.kind {
-                    ToggleKind::Cycle => crate::entries(text(value)).into_iter().map(|one| within(value, text(value), one)).collect(),
+                    ToggleKind::Cycle => xxmi_cycle::entries(text(value)).into_iter().map(|one| within(value, text(value), one)).collect(),
                     _ => vec![value],
                 };
                 key.conditions = spans.into_iter().map(|span| (span.from < span.to).then(|| key_condition(document.source(), span, names, &mut namer, &mut scratch)).flatten()).collect();

@@ -3,7 +3,7 @@
 
 //! The numbers the variables of a mod hold for good, settled over every ini of it before any is walked.
 
-use xxmi_eval::{Program, Stmt};
+use xxmi_program::{Program, Stmt};
 use xxmi_logic::expr::{self, Value};
 
 /// By variable, the number `[Constants]` gives it where nothing else writes it, no key moves it and it is not `persist`,
@@ -27,7 +27,7 @@ pub(in super::super) fn held(programs: &[&Program], maps: &[Vec<u32>], variables
                     held[id] = number(program, *value, map, &held, &unknown).filter(|_| !moved[id]);
                     moved[id] |= held[id].is_none();
                 }
-                _ => xxmi_eval::written(std::slice::from_ref(stmt), &mut |slot| {
+                _ => xxmi_program::written(std::slice::from_ref(stmt), &mut |slot| {
                     if let Some(id) = Some(map[slot]).filter(|&id| id != u32::MAX) {
                         (held[id as usize], moved[id as usize]) = (None, true);
                     }

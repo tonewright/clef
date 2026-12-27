@@ -3,7 +3,7 @@
 
 //! A variable's kind and where its value is written, decided from every fact the walks stated.
 
-use xxmi_eval::Program;
+use xxmi_program::Program;
 use xxmi_logic::expr::Value;
 
 use super::walk::within::Take;

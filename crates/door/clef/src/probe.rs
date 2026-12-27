@@ -3,7 +3,8 @@
 
 //! Testing a declared component with a constant changed in one member of a load set.
 
-use xxmi_eval::{Program, Scene};
+use xxmi_host::Scene;
+use xxmi_program::Program;
 use crate::{Framework, Mod, Refused};
 
 /// A declaration probe retains the original load-set names without offering instruction access.

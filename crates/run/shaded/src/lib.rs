@@ -10,7 +10,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_blend::{Factors, Target, TARGETS};
-use xxmi_eval::{Binding, Conditions, Host, Run};
+use xxmi_eval::{Binding, Conditions, Run};
+use xxmi_host::Host;
 use xxmi_logic::Rows;
 use xxmi_syntax::{Register, Stage};
 
@@ -487,7 +488,7 @@ enum Held {
 
 fn input(register: &str, held: &Binding, (shaded, tracked): (&Shaded, bool), host: &dyn Host, (beside, skins): (&Beside, &BTreeSet<String>)) -> Option<Held> {
     let (kind, Some(_)) = xxmi_syntax::slot(register)? else { return None };
-    if host.merger().is_some_and(|merger| merger.read_at == register) {
+    if host.framework().merger.as_ref().is_some_and(|merger| merger.read_at == register) {
         return None;
     }
     let named = |stage: Stage| match stage {
@@ -499,7 +500,7 @@ fn input(register: &str, held: &Binding, (shaded, tracked): (&Shaded, bool), hos
     if !matches!(kind, Register::Texture(stage) | Register::Constants(stage) if named(stage)) {
         return None;
     }
-    let library = |name: &str| host.framework().is_some_and(|f| f.libraries.iter().any(|l| name.starts_with(&format!("resource\\{}\\", l.namespace))));
+    let library = |name: &str| host.framework().libraries.iter().any(|l| name.starts_with(&format!("resource\\{}\\", l.namespace)));
     let held = match held {
         Binding::Game if xxmi_syntax::params_slot(register) => return None,
         Binding::Saved(from, _) | Binding::Kept(from, _) if xxmi_syntax::params_slot(register) && xxmi_syntax::params_slot(from) => return None,

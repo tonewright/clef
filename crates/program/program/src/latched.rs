@@ -11,7 +11,7 @@
 use fx_hash::FxSet;
 use xxmi_syntax::SectionKind;
 
-use super::expr::{self, eval, Expr, Node, Op, Value};
+use xxmi_logic::expr::{self, eval, Expr, Node, Op, Value};
 use super::names::Namer;
 use super::program::{Program, Section, Stmt};
 

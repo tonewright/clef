@@ -3,12 +3,12 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::Program;
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_program::Program;
 
 use super::{Lane, Replayed, Replays};
 
-fn lanes(framework: &xxmi_eval::Framework, programs: &[&Program], home: usize, pass: &str, parts: (&BTreeMap<String, u32>, &[u32]), params: &[(&str, Option<&str>)]) -> Vec<Replayed> {
+fn lanes(framework: &xxmi_framework_table::Framework, programs: &[&Program], home: usize, pass: &str, parts: (&BTreeMap<String, u32>, &[u32]), params: &[(&str, Option<&str>)]) -> Vec<Replayed> {
     Replays::of(framework, programs).lanes(home, pass, parts, params)
 }
 

@@ -6,13 +6,13 @@ use std::sync::Arc;
 use fx_hash::FxMap;
 use xxmi_bound::Holdings;
 
-use super::super::expr::{Expr, Value};
-use crate::{Program, Stmt};
-use super::super::symbolic::{self, input, num, unknown, Joins, Memo, Sym};
-use super::super::Host;
+use xxmi_logic::{expr::{Expr, Value}, symbolic::{self, input, num, unknown, Joins, Memo, Sym}};
+use xxmi_program::{Program, Stmt};
+use xxmi_host::Host;
 use xxmi_menu::Found;
 use xxmi_untold::Untold;
-use super::{Conditions, Given, Inputs, Shot, When, EARLIER, HOME};
+use super::{Conditions, Given, Shot, When, EARLIER, HOME};
+use xxmi_given::Inputs;
 
 mod beside;
 mod bound;
@@ -21,7 +21,6 @@ mod checked;
 mod click;
 mod clock;
 mod composing;
-pub use click::cursor_axis;
 mod copied;
 mod counted;
 mod engine;
@@ -105,7 +104,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
         })
         .collect();
     // A resource holds itself until a line binds it; a slot holds what the game put there.
-    fallback.extend(index.bindings.iter().enumerate().map(|(at, name)| num(crate::unbound(name, at))));
+    fallback.extend(index.bindings.iter().enumerate().map(|(at, name)| num(xxmi_bound::unbound(name, at))));
     let extra = beside.as_ref().map_or(&[][..], |b| &b.extra[..]);
     for (at, cell) in extra.iter().enumerate() {
         let here = slots + index.bindings.len() + at;
@@ -117,7 +116,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
             }
             Cell::Variable { zero: true, name } => num(name.as_ref().and_then(|name| given.starts.get(name)).copied().unwrap_or(0.0)),
             Cell::Variable { name, .. } => name.as_ref().and_then(|name| given.variables.get(name)).cloned().unwrap_or_else(unknown),
-            Cell::Binding(name) => num(crate::unbound(name, index.bindings.len() + at)),
+            Cell::Binding(name) => num(xxmi_bound::unbound(name, index.bindings.len() + at)),
         });
     }
     let look = looked::cell(told, (&mut held, &mut domains), (&mut fallback, &mut named));
@@ -132,14 +131,14 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
     let engine: Vec<usize> = index.bindings.iter().enumerate().filter(|(_, name)| xxmi_program::reset_on_entry(name)).map(|(at, _)| slots + at).chain(away).collect();
     let pictured = pictured::cells(program, slots, beside.as_ref());
     let across = beside::across(program, extra);
-    let (sets, mut registers) = sets::sets(program, host, (&across, &crate::applied(&across).collect::<Vec<_>>()), slots);
+    let (sets, mut registers) = sets::sets(program, host, (&across, &xxmi_program::applied(&across).collect::<Vec<_>>()), slots);
     registers.extend(beside.iter().flat_map(|b| b.held.iter().cloned()));
     let held_at = sets::held_at(registers, &across, slots);
     let beyond: Vec<String> = theirs.into_iter().chain(outside.iter().cloned()).collect();
     let (watching, passes) = shots::watching(program, host, beside.as_ref());
     let (composing, made) = composing::composing(program, beside.as_ref());
     let engine = engine::Engine::new(engine, (total, slots, index.bindings.len()), &watching.compute);
-    let atom_sets = crate::filters::entry_sets(program, host, pins);
+    let atom_sets = xxmi_host::filters::entry_sets(program, host, pins);
     let pools = xxmi_host::pools::Pools::of(program, host);
     let scratch = named.iter().enumerate().map(|(cell, name)| inputs.scratch.contains(name) && !held[cell] && !resting[cell] && !copies[cell]).collect();
     let memo = Memo::new(named).reaching(inputs.reach());
@@ -211,7 +210,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
     let root = Path::root();
     machine.flagged();
 
-    let sections: Vec<(usize, bool)> = super::super::order(&[program], &[host], false).into_iter().map(|(_, at, certain)| (at, certain)).collect();
+    let sections: Vec<(usize, bool)> = xxmi_host::order(&[program], &[host], false).into_iter().map(|(_, at, certain)| (at, certain)).collect();
     if let Some((asked, rest)) = clicks.and_then(|(asked, rest)| Some((asked, rest.get()?))) {
         machine.rests_at(rest);
         return (Conditions::none(), Tried::default(), machine.clicked(host, asked, &sections));
@@ -241,7 +240,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
     machine.between();
     for (at, section) in program.sections.iter().enumerate() {
         if section.shows && !reached.contains(&at) {
-            machine.atom_set = crate::set_of(program, at, machine.atom_sets.len());
+            machine.atom_set = xxmi_program::set_of(program, at, machine.atom_sets.len());
             machine.parted = section.range().is_some();
             machine.enter();
             machine.entered(at, &root);
@@ -501,7 +500,7 @@ impl<'a> Machine<'a> {
         let domain = |slot: u32| self.domains[slot as usize].as_deref();
         let atoms = self.unmarked(&look, self.home()).unwrap_or_else(|| self.atoms());
         let kept = |slot: usize| symbolic::keyword(self.here().index.atoms.get(slot)?, if let Some(Value::Num(n)) = atoms.get(slot) { Some(*n) } else { None });
-        let named = |slot| self.read_back(slot).or_else(|| self.pointed(slot)).or_else(|| kept(slot)).or_else(|| self.same(slot)).or_else(|| self.held_read(slot)).or_else(|| self.emptied(slot)).or_else(|| self.made(slot)).or_else(|| crate::filters::sighted(self.here(), atoms, slot)).or_else(|| self.looked(atoms, slot));
+        let named = |slot| self.read_back(slot).or_else(|| self.pointed(slot)).or_else(|| kept(slot)).or_else(|| self.same(slot)).or_else(|| self.held_read(slot)).or_else(|| self.emptied(slot)).or_else(|| self.made(slot)).or_else(|| xxmi_host::filters::sighted(self.here(), atoms, slot)).or_else(|| self.looked(atoms, slot));
         symbolic::eval_named(&self.here().nodes, expr, &look, (atoms, &named), &domain, &self.memo)
     }
 

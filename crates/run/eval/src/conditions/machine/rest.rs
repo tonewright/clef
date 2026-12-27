@@ -5,7 +5,7 @@ use fx_hash::FxMap;
 use xxmi_logic::symbolic::{lost, unknown, Sym};
 
 use super::{Cell, Machine};
-use crate::CYCLE;
+use xxmi_program::CYCLE;
 
 impl Machine<'_> {
     pub(super) fn lay_rest(&mut self, given: &FxMap<String, Sym>) {

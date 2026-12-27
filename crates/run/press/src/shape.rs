@@ -3,9 +3,9 @@
 
 use std::fmt::Write as _;
 
-use xxmi_eval::{entry_at, Program, Stmt};
-use xxmi_logic::expr::{Expr, Node};
-use xxmi_logic::Spent;
+use xxmi_program::{Program, Stmt};
+use xxmi_cycle::entry_at;
+use xxmi_logic::{expr::{Expr, Node}, Spent};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct Shape {

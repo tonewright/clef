@@ -7,7 +7,7 @@
 
 use std::collections::BTreeSet;
 
-use xxmi_eval::{Program, Reach, Stmt};
+use xxmi_program::{Program, Reach, Stmt};
 use xxmi_logic::expr::{self, Expr};
 
 pub(super) struct Flow {

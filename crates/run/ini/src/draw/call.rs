@@ -5,7 +5,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use xxmi_eval::{Framework, PictureFilter};
+use xxmi_framework_table::Framework;
+use xxmi_program::PictureFilter;
 
 use super::{Condition, DrawSource, Role, Shaded, Fade};
 
@@ -139,8 +140,8 @@ pub struct DrawCall {
 }
 
 impl DrawCall {
-    pub(super) fn held(calls: &[DrawCall], framework: Option<&Framework>, resource: &str, component: u32, register: u32) -> Option<Role> {
-        let leaves = |role: &Role| framework.is_some_and(|framework| framework.leaves_at(*role, register));
+    pub(super) fn held(calls: &[DrawCall], framework: &Framework, resource: &str, component: u32, register: u32) -> Option<Role> {
+        let leaves = |role: &Role| framework.leaves_at(*role, register);
         let ways = calls.iter().filter(|call| call.component == component).flat_map(|call| call.bound.iter().flatten());
         let ways = ways.filter(|way| way.registers.iter().any(|(at, bound)| *at == register && bound.as_deref() == Some(resource)));
         let mut held = ways.map(|way| way.roles.iter().find(|(role, at)| at.as_deref() == Some(resource) && leaves(role)).map(|(role, _)| *role));

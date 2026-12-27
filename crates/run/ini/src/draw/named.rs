@@ -6,7 +6,8 @@
 use std::collections::BTreeSet;
 
 use xxmi_eval::load_set::Worked;
-use xxmi_eval::{Framework, Program};
+use xxmi_framework_table::Framework;
+use xxmi_program::Program;
 use xxmi_world::Asking;
 
 use super::{finish_together, kept, linked, together, Draws, Inis, Loaded, Together};
@@ -54,10 +55,10 @@ pub fn loaded<T>(registries: &[&xxmi_syntax::link::Registry], (inis, beside): (I
     let read = |at: usize| {
         let names = xxmi_syntax::link::Beside { own: set.resolver(place[at]), registries };
         let path = inis[at].0;
-        xxmi_eval::read_document(sources[at], &set.files()[place[at] as usize].document, &names).renamed(&|v| named(path, v))
+        xxmi_program::read_document(sources[at], &set.files()[place[at] as usize].document, &names).renamed(&|v| named(path, v))
     };
-    let programs = xxmi_eval::derived::shader_derived((0..sources.len()).map(read).collect());
-    let facts = asking.facts(xxmi_program::foreseen(&programs, xxmi_eval::filters(Some(framework))));
+    let programs = xxmi_program::derived::shader_derived((0..sources.len()).map(read).collect());
+    let facts = asking.facts(xxmi_program::foreseen(&programs, framework.tags()));
     let programs = programs.into_iter().map(|program| program.seeing(facts.clone())).collect();
     let documents: Vec<&xxmi_syntax::Document> = place.iter().map(|&file| &set.files()[file as usize].document).collect();
     let registered: Vec<kept::Registered> = place.iter().map(|&file| kept::registered(&set, file)).collect();

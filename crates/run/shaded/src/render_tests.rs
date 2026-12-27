@@ -3,8 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{conditions, Program, Scene};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_eval::conditions;
+use xxmi_program::Program;
+use xxmi_host::Scene;
 use xxmi_logic::{first_holding, Condition, Rows};
 
 use super::{beside, render, Drawn, Input, Left, Own, Param, Place, Refused, Render, Wearing};

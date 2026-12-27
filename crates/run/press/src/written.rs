@@ -3,7 +3,8 @@
 
 use std::collections::BTreeSet;
 
-use xxmi_eval::{Conditions, Program, Stmt};
+use xxmi_eval::Conditions;
+use xxmi_program::{Program, Stmt};
 use xxmi_logic::expr::{eval, reads, Expr, Value};
 
 /// What each `[Key*]` of a program writes, in its order: by position, and by piece past the press's own values, each

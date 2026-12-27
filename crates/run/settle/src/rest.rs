@@ -6,7 +6,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use xxmi_eval::{Framework, Host, Program, Scene, Value};
+use xxmi_framework_table::Framework;
+use xxmi_host::{Host, Scene};
+use xxmi_program::Program;
+use xxmi_logic::expr::Value;
 use xxmi_kinds::{Kind, Variable};
 
 use super::{settle, settle_together};
@@ -92,7 +95,7 @@ fn detected_at_rest(framework: &Framework, programs: &[&Program], variables: &mu
 #[cfg(test)]
 mod tests {
     use super::*;
-    use xxmi_eval::fixture::{LOADER, RING};
+    use xxmi_framework_table::fixture::{LOADER, RING};
     use xxmi_kinds::kinds;
 
     const MASTER: &str = r"

@@ -8,14 +8,16 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use xxmi_eval::{Framework, Program, Weighs};
+use xxmi_framework_table::Framework;
+use xxmi_program::Program;
+use xxmi_host::Weighs;
 use xxmi_settle::Replayed;
 use xxmi_shaded::Param;
 use xxmi_world::Asking;
 
 use super::Draws;
 
-pub(super) fn clicked(framework: &Framework, programs: &[&Program], (documents, paths): (&[&xxmi_syntax::Document], &[&str]), (asking, theirs): (&Asking<'_>, &BTreeSet<String>)) -> (Vec<xxmi_kinds::Variable>, Vec<xxmi_eval::Clicks>) {
+pub(super) fn clicked(framework: &Framework, programs: &[&Program], (documents, paths): (&[&xxmi_syntax::Document], &[&str]), (asking, theirs): (&Asking<'_>, &BTreeSet<String>)) -> (Vec<xxmi_kinds::Variable>, Vec<xxmi_menu::Clicks>) {
     let mut lanes: Vec<(String, Weighs)> = Vec::new();
     let mut stated: BTreeMap<u32, (usize, &str)> = BTreeMap::new();
     let mut apart = true;

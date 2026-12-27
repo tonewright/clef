@@ -3,8 +3,9 @@
 
 //! A part tried under each shader its ini tells apart: what one shader's run leaves is that run's alone.
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{Conditions, Program};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_eval::Conditions;
+use xxmi_program::Program;
 use xxmi_kinds::{inputs, kinds};
 
 use crate::conditions::{line_of, run};
@@ -29,7 +30,7 @@ fn worn(ini: &str, entry: &str) -> Vec<Vec<(String, String)>> {
 
 pub fn beside(mine: &str, theirs: &str) -> Vec<Conditions> {
     let programs = Program::read_beside(&[], &[("mine.ini", mine), ("theirs.ini", theirs)]);
-    let inputs = inputs(&kinds(&LOADER, &programs.iter().collect::<Vec<_>>()), &xxmi_eval::Scene::at_rest(&LOADER));
+    let inputs = inputs(&kinds(&LOADER, &programs.iter().collect::<Vec<_>>()), &xxmi_host::Scene::at_rest(&LOADER));
     xxmi_eval::load_set::read(&LOADER, &programs, &inputs, &Default::default()).found
 }
 

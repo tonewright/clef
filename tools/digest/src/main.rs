@@ -11,8 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
-use clef::{Answer, Ini, Mod, Read, Store, Whole};
-use xxmi_ini::eval::{Framework, Seen};
+use clef::{Answer, Ini, Mod, Read, Store, Whole, Framework, Seen};
 use xxmi_syntax::link::{excluded, ini, walked};
 
 #[global_allocator]

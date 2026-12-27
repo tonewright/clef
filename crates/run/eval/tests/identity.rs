@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{Conditions, Program, Scene};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_eval::Conditions;
+use xxmi_program::Program;
+use xxmi_host::Scene;
 use xxmi_kinds::{inputs, kinds};
 
 const CACHED: &str = r"namespace = Mine

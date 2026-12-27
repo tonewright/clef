@@ -58,7 +58,7 @@ impl<'a> Known<'a> {
     }
 
     pub(super) fn copied_by_pass(&self, name: &str) -> Option<Buffer> {
-        let copied = filling(name, self.filled).filter(|link| self.elsewhere.written.contains(&xxmi_eval::across(self.namespace, link))).find_map(|link| self.elsewhere.buffer(link, self.here))?;
+        let copied = filling(name, self.filled).filter(|link| self.elsewhere.written.contains(&xxmi_program::across(self.namespace, link))).find_map(|link| self.elsewhere.buffer(link, self.here))?;
         Some(self.declared.values().find(|own| own.file.eq_ignore_ascii_case(&copied.file)).cloned().unwrap_or(copied))
     }
 
@@ -68,7 +68,7 @@ impl<'a> Known<'a> {
         }
         let links: Vec<&str> = filling(name, self.filled).collect();
         let beside = links.iter().find(|link| self.elsewhere.is_beside(link, self.here)).map(|link| Slot::Beside((*link).to_string()));
-        let written = || links.iter().find(|link| self.elsewhere.written.contains(&xxmi_eval::across(self.namespace, link))).map(|link| Slot::Computed((*link).to_string()));
+        let written = || links.iter().find(|link| self.elsewhere.written.contains(&xxmi_program::across(self.namespace, link))).map(|link| Slot::Computed((*link).to_string()));
         beside.or_else(written).unwrap_or(Slot::Nothing)
     }
 }

@@ -4,8 +4,9 @@
 use std::collections::BTreeMap;
 
 use super::agreement::disagreements;
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{Program, Scene};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_program::Program;
+use xxmi_host::Scene;
 
 use super::{settle, settle_drawn, Bound};
 
@@ -101,5 +102,5 @@ fn the_symbolic_run_wears_the_picture_binds_a_concrete_run_wears_at_every_state(
 fn a_run_keeping_no_binds_settles_an_ini_of_picture_binds() {
     let program = Program::read(INI);
     let settled = settle(&program, &Scene::drawing(&LOADER, &program), &BTreeMap::from([(String::from("hat"), 1.0)]));
-    assert_eq!(settled.value("hat"), xxmi_eval::Value::Num(1.0));
+    assert_eq!(settled.value("hat"), xxmi_logic::expr::Value::Num(1.0));
 }

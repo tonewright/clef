@@ -5,9 +5,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use xxmi_frameworks::WWMI;
-use xxmi_ini::eval::load_set::Worked;
-use xxmi_ini::draw::Buffer;
-use xxmi_ini::{read_together_named, Draws};
+use xxmi_eval::load_set::Worked;
+use xxmi_ini::{draw::Buffer, read_together_named, Draws};
 use xxmi_rest::{Holds, Layer, Places};
 use xxmi_syntax::link::Registry;
 use xxmi_world::{Asking, Laying, Question, Reply, Replying, Silent, World};

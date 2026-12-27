@@ -21,7 +21,7 @@ pub fn order(inis: &[Ini]) -> Vec<(usize, usize)> {
 mod tests {
     use super::order;
     use crate::Ini;
-    use xxmi_eval::Program;
+    use xxmi_program::Program;
 
     #[test]
     fn keys_run_by_their_full_names_a_declared_namespace_standing_for_the_path() {

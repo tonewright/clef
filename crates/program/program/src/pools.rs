@@ -7,7 +7,7 @@
 
 use xxmi_syntax::Document;
 
-use super::expr::{self, Names as _, Node};
+use xxmi_logic::expr::{self, Names as _, Node};
 use super::names::{Namer, PoolAt as At, PoolBy as By, PoolUses as Uses};
 use super::program::{Index, Program, Stmt};
 

@@ -5,9 +5,9 @@ use std::sync::Arc;
 
 use fx_hash::{FxMap, FxSet};
 
-use crate::{Program, Stmt};
-use super::super::super::symbolic::{num, unknown, Sym};
-use super::super::super::Host;
+use xxmi_program::{Program, Stmt};
+use xxmi_logic::symbolic::{num, unknown, Sym};
+use xxmi_host::Host;
 use super::super::{Holding, Passes, Shader, Shot, HOME, PARAMS, SHADED, STATE, TESTED, WATCHED};
 use super::beside::Parameter;
 use super::{Beside, Machine, Path, Phase};
@@ -57,9 +57,9 @@ pub(super) fn watching(program: &Program, host: &dyn Host, beside: Option<&Besid
     watching.compute = across.iter().map(computing).collect();
     watching.params = super::beside::parameters(program, beside);
     watching.read_back = beside.map_or_else(|| vec![program.index.parameters()], |b| b.programs.iter().map(|p| p.index.parameters()).collect());
-    let Some(framework) = host.framework() else { return (watching, passes) };
+    let framework = host.framework();
     let mut runs = compute_runs(program);
-    let merger = |target: &str| framework.merger.as_ref().is_some_and(|merger| crate::pass_named(target, merger.names.iter().copied()).is_some());
+    let merger = |target: &str| framework.merger.as_ref().is_some_and(|merger| xxmi_framework_table::pass_named(target, merger.names.iter().copied()).is_some());
     runs.retain(|(_, target, _)| merger(target) || framework.remapper_pass(target).is_some() || framework.importer_pass(target).is_none());
     for (q, theirs) in beside.into_iter().flat_map(|b| b.away().map(move |q| (q, b))) {
         for (id, target, _) in compute_runs(theirs.programs[q]).into_iter().filter(|(_, target, _)| framework.importer_pass(target).is_none()) {

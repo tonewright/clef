@@ -3,15 +3,14 @@
 
 use std::cell::RefCell;
 
-use super::super::filters::{Pinned, Pins};
-use crate::Reach;
-use crate::{Program, Stmt};
+use xxmi_host::{filters::{Pinned, Pins}, Host};
+use xxmi_program::{Reach, Program, Stmt};
 use fx_hash::FxSet;
-use super::super::symbolic::{Joins, Leaf, Sym};
+use xxmi_logic::symbolic::{Joins, Leaf, Sym};
 use xxmi_tried::{chosen, At, Read};
-use super::super::Host;
 use super::machine::{self, away, Beside, Under};
-use super::{Binding, Conditions, Given, Inputs};
+use super::{Binding, Conditions, Given};
+use xxmi_given::Inputs;
 
 pub(super) fn run(programs: &[&Program], hosts: &[&dyn Host], reach: &[Reach], at: usize, (inputs, given): (&Inputs, &Given), joins: Option<&Joins>) -> Conditions {
     let mut found = settled(programs, hosts, reach, at, (inputs, given), joins);
@@ -21,7 +20,7 @@ pub(super) fn run(programs: &[&Program], hosts: &[&dyn Host], reach: &[Reach], a
 
 fn settled(programs: &[&Program], hosts: &[&dyn Host], reach: &[Reach], at: usize, (inputs, given): (&Inputs, &Given), joins: Option<&Joins>) -> Conditions {
     let (home, beside) = ((programs[at], hosts[at]), |pins: Option<&Pins>| Beside::of(programs, hosts, reach, at, pins));
-    let under = super::super::filters::of(hosts[at]);
+    let under = hosts[at].framework().tags();
     let near = if reach[at].is_empty() { vec![false; programs.len()] } else { away(reach, at) };
     let near: Vec<&Program> = programs.iter().enumerate().filter(|(q, _)| *q == at || near[*q]).map(|(_, program)| *program).collect();
     let choices = xxmi_tried::choices(programs[at], &near, under);

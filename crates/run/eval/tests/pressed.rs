@@ -3,8 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{Piece, Program, Scene, ToggleKind};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_pieces::Piece;
+use xxmi_program::{Program, ToggleKind};
+use xxmi_host::Scene;
 use xxmi_kinds::{inputs, kinds};
 use xxmi_logic::symbolic::Leaf;
 

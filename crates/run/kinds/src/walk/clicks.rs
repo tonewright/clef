@@ -5,7 +5,8 @@
 //! switches a click sets, and each program's clicks for a run that reads a menu's buttons.
 
 use fx_hash::{FxMap, FxSet};
-use xxmi_eval::{is_local, Clicks, Program, Stmt};
+use xxmi_program::{is_local, Program, Stmt};
+use xxmi_menu::Clicks;
 use xxmi_logic::expr::{self, Expr};
 
 use super::super::Facts;

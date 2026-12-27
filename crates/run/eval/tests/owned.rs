@@ -3,10 +3,8 @@
 
 use std::sync::OnceLock;
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::Framework;
-use xxmi_syntax::link::{File, LoadSet, Registry};
-use xxmi_syntax::{Document, Origin};
+use xxmi_framework_table::{fixture::LOADER, Framework};
+use xxmi_syntax::{link::{File, LoadSet, Registry}, Document, Origin};
 
 fn names() -> &'static Registry {
     static NAMES: OnceLock<Registry> = OnceLock::new();

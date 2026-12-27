@@ -22,6 +22,7 @@ xxmi-logic = { workspace = true }
 side-by-side.workspace = true
 # The questions a run asks of whoever knows the game.
 xxmi-world = { workspace = true }
+xxmi-program.workspace = true
 
 [dev-dependencies]
 # The framework a test's inis are written for: upwards, and only here.

@@ -58,14 +58,12 @@ pub(crate) use xxmi_syntax::value::copy_source;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use xxmi_eval::Framework;
+use xxmi_framework_table::Framework;
 pub use xxmi_blend::Fade;
 
 use serde::{Deserialize, Serialize};
 
-use xxmi_syntax::ascii::strip_prefix_ci;
-use xxmi_syntax::kept;
-use xxmi_syntax::{Register, SectionKind, Stage};
+use xxmi_syntax::{ascii::strip_prefix_ci, kept, Register, SectionKind, Stage};
 
 /// The buffers an ini declares: the vertex buffers by the slot its draws bind them to, the index buffer, and the
 /// importer's tables by the register of the pass that reads them.
@@ -143,7 +141,7 @@ pub fn draws_of(framework: &Framework, sources: &[&str]) -> Vec<Draws> {
     let sources: Vec<&str> = sources.iter().map(|s| s.strip_prefix('\u{feff}').unwrap_or(s)).collect();
     let set = linked(sources.iter().enumerate().map(|(at, source)| (format!("{at}.ini"), *source)));
     let documents: Vec<&xxmi_syntax::Document> = set.files().iter().map(|file| &file.document).collect();
-    let programs = xxmi_eval::derived::shader_derived(sources.iter().zip(&documents).map(|(source, document)| xxmi_eval::read_document(source, document, &xxmi_syntax::Optimistic)).collect());
+    let programs = xxmi_program::derived::shader_derived(sources.iter().zip(&documents).map(|(source, document)| xxmi_program::read_document(source, document, &xxmi_syntax::Optimistic)).collect());
     let registered: Vec<kept::Registered> = (0..sources.len() as u32).map(|file| kept::registered(&set, file)).collect();
     let own = sources.len();
     let drawn = sources.iter().flat_map(|source| dressed::drawn(framework, source)).collect();
@@ -162,11 +160,11 @@ pub struct Together {
     /// Per ini, each position of each `[Key*]`, by lowercased section, where one is not always taken or runs a list.
     pub keys: Vec<BTreeMap<String, Vec<xxmi_eval::Taken>>>,
     /// Each ini as the program the loader runs, its variables named as the mod reads them.
-    pub programs: Vec<xxmi_eval::Program>,
+    pub programs: Vec<xxmi_program::Program>,
     /// Every variable of the mod, a detected one's default at rest.
     pub variables: Vec<xxmi_kinds::Variable>,
     /// Per ini, the menu the mod draws itself, a button at a time.
-    pub menus: Vec<xxmi_eval::Menu>,
+    pub menus: Vec<xxmi_menu::Menu>,
     /// Each texture an ini, or one read beside it, tags by hash, at each register it tests the tag at.
     pub tagged: BTreeSet<(u32, u32)>,
 }
@@ -182,7 +180,7 @@ pub fn read_together_beside(
     registries: &[&xxmi_syntax::link::Registry],
     inis: &[(&str, &str)],
     beside: &[(&str, &str)],
-    seen: &xxmi_eval::Seen,
+    seen: &xxmi_facts::Seen,
     drawn: &BTreeSet<String>,
 ) -> Together {
     read_together_named(framework, registries, (inis, beside), (&Asking::new(seen), drawn), &|_, _| None, &xxmi_eval::load_set::Worked::default(), &BTreeSet::new())
@@ -191,12 +189,12 @@ pub fn read_together_beside(
 /// Inis as their paths and texts.
 pub type Inis<'a> = &'a [(&'a str, &'a str)];
 
-pub use xxmi_eval::Weighs;
+pub use xxmi_host::Weighs;
 pub use named::{loaded as with_linked, draws_together_named, read_together_named};
 
 type Loaded<'a, 's> = (&'a [&'a xxmi_syntax::Document<'s>], &'a [kept::Registered]);
 
-fn finish_together(framework: &Framework, sources: &[&str], documents: Loaded, paths: &[&str], programs: Vec<xxmi_eval::Program>, (own, drawn): (usize, &BTreeSet<String>), worked: (&xxmi_eval::load_set::Worked, &Asking<'_>, &BTreeSet<String>)) -> Together {
+fn finish_together(framework: &Framework, sources: &[&str], documents: Loaded, paths: &[&str], programs: Vec<xxmi_program::Program>, (own, drawn): (usize, &BTreeSet<String>), worked: (&xxmi_eval::load_set::Worked, &Asking<'_>, &BTreeSet<String>)) -> Together {
     let ((mut draws, programs, mut variables), mut menus) = together(framework, sources, documents, paths, programs, true, (own, drawn), worked);
     menus.truncate(own);
     for (read, menu) in draws.iter_mut().zip(&menus) {
@@ -204,7 +202,7 @@ fn finish_together(framework: &Framework, sources: &[&str], documents: Loaded, p
         read.given_up.sort_unstable();
         read.given_up.dedup();
     }
-    let every: Vec<&xxmi_eval::Program> = programs.iter().map(|(p, _)| p).collect();
+    let every: Vec<&xxmi_program::Program> = programs.iter().map(|(p, _)| p).collect();
     xxmi_settle::at_rest(framework, &every, &mut variables);
     xxmi_settle::weights(framework, &every, &mut variables);
     let tagged = every.iter().flat_map(|program| program.tags_tested()).collect();
@@ -212,7 +210,7 @@ fn finish_together(framework: &Framework, sources: &[&str], documents: Loaded, p
     Together { draws, keys, programs, variables, menus, tagged }
 }
 
-type Keyed = (xxmi_eval::Program, BTreeMap<String, Vec<xxmi_eval::Taken>>);
+type Keyed = (xxmi_program::Program, BTreeMap<String, Vec<xxmi_eval::Taken>>);
 
 type Told = (Vec<Draws>, Vec<Keyed>, Vec<xxmi_kinds::Variable>);
 
@@ -222,15 +220,15 @@ fn together(
     sources: &[&str],
     (documents, registered): Loaded,
     paths: &[&str],
-    programs: Vec<xxmi_eval::Program>,
+    programs: Vec<xxmi_program::Program>,
     keyed: bool,
     (own, drawn): (usize, &BTreeSet<String>),
     (worked, asking, theirs): (&xxmi_eval::load_set::Worked, &Asking<'_>, &BTreeSet<String>),
-) -> (Told, Vec<xxmi_eval::Menu>) {
-    use xxmi_eval::Scene;
+) -> (Told, Vec<xxmi_menu::Menu>) {
+    use xxmi_host::Scene;
     use xxmi_kinds::inputs;
     let (variables, clicks) = lanes::clicked(framework, &programs.iter().collect::<Vec<_>>(), (documents, paths), (asking, theirs));
-    let inputs = xxmi_eval::Inputs { theirs: variables.iter().map(|v| &v.name).filter(|name| xxmi_syntax::namespace::of_variable(name).is_some_and(|(ns, _)| theirs.contains(ns))).cloned().collect(), ..inputs(&variables, &Scene::at_rest(framework)) };
+    let inputs = xxmi_given::Inputs { theirs: variables.iter().map(|v| &v.name).filter(|name| xxmi_syntax::namespace::of_variable(name).is_some_and(|(ns, _)| theirs.contains(ns))).cloned().collect(), ..inputs(&variables, &Scene::at_rest(framework)) };
     let mut read = Vec::with_capacity(sources.len());
     let ((found, draws), buttons) = rested::chosen(framework, sources, (documents, registered), (&programs, paths), (own, drawn, keyed), (&variables, &clicks), (inputs, worked, asking));
     for (at, (program, conditions)) in programs.into_iter().zip(found).enumerate() {
@@ -259,7 +257,7 @@ pub fn shape(framework: &Framework, source: &str) -> Draws {
 pub fn draws_with(framework: &Framework, source: &str, conditions: &xxmi_eval::Conditions) -> Draws {
     let source = source.strip_prefix('\u{feff}').unwrap_or(source);
     let document = xxmi_syntax::Document::parse(source.as_bytes(), xxmi_syntax::Origin::Included);
-    draws_in(source, &document, conditions, &xxmi_eval::Scene::at_rest(framework), (&lists::Elsewhere::default(), 0), &BTreeSet::new())
+    draws_in(source, &document, conditions, &xxmi_host::Scene::at_rest(framework), (&lists::Elsewhere::default(), 0), &BTreeSet::new())
 }
 
 /// [`draws_with`] over a document already parsed from `source`, which starts after any byte-order mark, beside the
@@ -268,7 +266,7 @@ fn draws_in(
     source: &str,
     document: &xxmi_syntax::Document,
     conditions: &xxmi_eval::Conditions,
-    host: &dyn xxmi_eval::Host,
+    host: &dyn xxmi_host::Host,
     (elsewhere, here): (&lists::Elsewhere, usize),
     repeated: &BTreeSet<u32>,
 ) -> Draws {
@@ -278,13 +276,13 @@ fn draws_in(
     // Ahead of the walk: a component's `run` routinely names a section
     // declared further down, and an ini is under no obligation to be in
     // dependency order.
-    let (mut blending, mut claimed) = blending_sections(source, document, &lines, host.dresses());
+    let (mut blending, mut claimed) = blending_sections(source, document, &lines, host.framework().dresses);
     let own = elsewhere.resolve(lists::declared(source, document, repeated), namespace.as_deref(), &mut blending, &mut claimed);
     // Which override sections are this mesh's parts, and which part each is, before the walk reaches any of them.
     let merges = |name: &str| merges::merges(conditions, host, name);
     let followed = conditions.followed();
     let parts = blending::parts(&claimed, &blending, (elsewhere, &followed), &merges);
-    let (dressed, swapping) = if host.dresses() { dressed::dressed(&claimed, &parts, &elsewhere.drawn) } else { Default::default() };
+    let (dressed, swapping) = if host.framework().dresses { dressed::dressed(&claimed, &parts, &elsewhere.drawn) } else { Default::default() };
     let mut out = Draws { constants: constants::read(source, document), spaces: xxmi_texture::spaces::read(document), given_up: conditions.given_up().to_vec(), ..Draws::default() };
     let mut section = Section::Other;
     // Where the loader enters the section a line is in, for the conditions the line ran under there.
@@ -303,7 +301,7 @@ fn draws_in(
     // states it twice, and keeping only the first left the second component
     // holding whatever was there.
     let mut slots: BTreeMap<String, Vec<(u32, u32, Condition)>> = BTreeMap::new();
-    // The libraries each part runs, for the registers one of them declares. See [`xxmi_eval::Host::sheet`].
+    // The libraries each part runs, for the registers one of them declares. See [`xxmi_host::Host::sheet`].
     let mut part_runs: BTreeMap<u32, Vec<String>> = BTreeMap::new();
     let mut pending: Option<Override> = None;
     let mut components: BTreeMap<u32, ComponentInfo> = BTreeMap::new();
@@ -446,7 +444,7 @@ fn draws_in(
         // Before the section match, because a role means the same thing
         // wherever it is written. *Which component* it is written in does not,
         // so the section is taken here too — see [`Declared::components`].
-        let stated = assign.and_then(xxmi_eval::declared_role_of).and_then(|said| Some((host.role(&said.namespace, &said.spelled)?, said.target)));
+        let stated = assign.and_then(xxmi_program::declared_role_of).and_then(|said| Some((host.framework().role_of(&said.namespace, &said.spelled)?, said.target)));
         if let Some((role, target)) = stated {
             let home = match (&section, &lists.current) {
                 (Section::Component(id), _) => Some(Home::Component(*id)),
@@ -477,7 +475,7 @@ fn draws_in(
                         let target = elsewhere.run_target(namespace.as_deref(), &own, value);
                         lists.run(&target, no, Some((component, current)), || conditions.within(current, no));
                         part_runs.entry(component).or_default().push(target.clone());
-                        let composited = host.composites(&target).map(|opacity| handed.opacities(opacity, &conditions.within(current, no), |line| conditions.within(current, line)));
+                        let composited = host.framework().opacity_of(&target).map(|opacity| handed.opacities(opacity, &conditions.within(current, no), |line| conditions.within(current, line)));
                         let (mut told, mut drew): (Option<(u32, u32, Option<String>)>, bool) = (None, false);
                         for (found, here) in elsewhere.reached(&blending, &target, conditions.within(current, no), hop(current)) {
                             if found.blends || composited.iter().flatten().any(|(fade, _)| fade.is_some()) {
@@ -650,7 +648,7 @@ fn draws_in(
                 .get(component)
                 .into_iter()
                 .flatten()
-                .find_map(|pass| host.sheet(pass, *slot)).or_else(|| roles.get(target).map_or_else(|| DrawCall::held(&out.calls, host.framework(), target, *component, *slot), |_| None))
+                .find_map(|pass| host.framework().sheet(pass, *slot)).or_else(|| roles.get(target).map_or_else(|| DrawCall::held(&out.calls, host.framework(), target, *component, *slot), |_| None))
                 .map(|role| roles.get(target).map_or(role, |declared| declared.role));
             out.statements.push(texture::Statement {
                 resource: target.clone(),
@@ -872,7 +870,7 @@ fn into_namespace(out: &mut Draws, document: &xxmi_syntax::Document) {
 fn slot_binding((key, value): (&str, &str)) -> Option<(u32, String)> {
     let Some((Register::Texture(Stage::Pixel), Some(slot))) = xxmi_syntax::slot(key) else { return None };
     let target = copy_source(value).unwrap_or_default().to_ascii_lowercase();
-    xxmi_eval::is_resource(&target).then_some((slot, target))
+    xxmi_syntax::is_resource(&target).then_some((slot, target))
 }
 
 mod blending;

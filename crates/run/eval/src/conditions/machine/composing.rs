@@ -6,11 +6,11 @@
 use fx_hash::FxMap;
 use xxmi_composing::{Composing, Taken};
 
-use super::super::super::symbolic::{num, unknown, Leaf, Sym};
+use xxmi_logic::symbolic::{num, unknown, Leaf, Sym};
 use super::super::composes::Composes;
 use super::super::{Shot, When, PARAMS, SHADED};
 use super::{Beside, Machine};
-use crate::Program;
+use xxmi_program::Program;
 
 fn every<'p>(program: &'p Program, beside: Option<&Beside<'p>>) -> Vec<(Option<usize>, &'p Program)> {
     std::iter::once((None, program)).chain(beside.into_iter().flat_map(|b| b.away().map(|q| (Some(q), b.programs[q])))).collect()
@@ -57,9 +57,9 @@ impl Machine<'_> {
         let binding = self.composing.read(self.drawing_at(), atom as u32)?;
         let cell = self.cell(self.here().index.names.len() + binding);
         let held = self.resolved(cell as u32, &self.values[cell]);
-        let made = |leaf: &Leaf| if let Leaf::Num(n) = leaf { self.aside.made.get(&crate::standing(*n)?) } else { None };
+        let made = |leaf: &Leaf| if let Leaf::Num(n) = leaf { self.aside.made.get(&xxmi_bound::standing(*n)?) } else { None };
         let any = held.leaves().any(|leaf| made(leaf).is_some());
-        any.then(|| held.bind(|leaf| made(leaf).map_or_else(unknown, |made| made.select(&num(1.0), &num(crate::NULL)))))
+        any.then(|| held.bind(|leaf| made(leaf).map_or_else(unknown, |made| made.select(&num(1.0), &num(xxmi_bound::NULL)))))
     }
 
     fn drawing_at(&self) -> Option<usize> {

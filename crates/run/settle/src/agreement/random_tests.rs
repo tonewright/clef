@@ -3,8 +3,9 @@
 
 use std::fmt::Write;
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{Program, Scene};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_program::Program;
+use xxmi_host::Scene;
 use xxmi_kinds::{inputs, kinds};
 
 use super::{disagreements, Random};

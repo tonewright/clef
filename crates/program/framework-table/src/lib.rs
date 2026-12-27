@@ -302,6 +302,53 @@ impl Framework {
         read.is_some_and(|(namespace, _)| self.owns_namespace(namespace) || declared()) || self.flags.contains(&read.map_or(xxmi_syntax::namespace::bare(name), |(_, flag)| flag))
     }
 
+    /// The tags its own inis give shaders and textures, which every mod's own lie over; none where they tag nothing.
+    pub fn tags(&self) -> &'static Filters {
+        static NONE: Filters = Filters::NONE;
+        self.filters.map_or(&NONE, |filters| filters())
+    }
+
+    /// Whether a name, in any namespace, is the flag its registration sets while a mod is on.
+    pub fn enables(&self, name: &str) -> bool {
+        self.enabled.is_some_and(|flag| xxmi_syntax::namespace::bare(name).trim_start_matches('$') == flag)
+    }
+
+    /// What a mod writing one of its variables drives, by the variable's lowercase name.
+    pub fn drives(&self, name: &str) -> Option<Writes> {
+        self.drives.iter().find(|(written, _)| *written == name).map(|(_, writes)| *writes)
+    }
+
+    /// What a compute pass of it reads at one of its registers. A mod binds its tables to the registers an importer's
+    /// shader declares and runs that shader, and no line of the ini says which register is which.
+    pub fn importer(&self, pass: &str, register: u32) -> Option<Importer> {
+        let (pass, _) = self.importer_pass(pass)?;
+        self.importers.iter().find(|p| p.register == register && p.names.contains(&pass)).map(|p| p.reads)
+    }
+
+    /// What a library's list reads at a texture register of a draw that runs it; `None` is the register as it is.
+    pub fn sheet(&self, pass: &str, register: u32) -> Option<Role> {
+        let (_, list) = self.list_of(pass)?;
+        list.reads.iter().find(|(at, _)| *at == register).map(|(_, role)| *role)
+    }
+
+    /// The roles a library's list sets for the draws after it, from the namespace a mod binds them in as
+    /// `Resource\\<namespace>\\<Role>`; `None` for a list that sets nothing.
+    pub fn sets(&self, pass: &str) -> Option<(&'static str, &'static [Role])> {
+        let (library, list) = self.list_of(pass)?;
+        (!list.sets.is_empty()).then_some((library.namespace, list.sets))
+    }
+
+    /// The texture register the game's draws read each role of [`Self::sets`] at once the list ran, in that order: a line
+    /// binding one of them afterwards binds the role to what it binds. Empty where not known.
+    pub fn sets_at(&self, pass: &str) -> &'static [u32] {
+        self.list_of(pass).map_or(&[], |(_, list)| list.at)
+    }
+
+    /// The variable holding the opacity a list a mod ships draws what it is handed at, see-through.
+    pub fn opacity_of(&self, pass: &str) -> Option<&'static str> {
+        self.composites.iter().find(|c| c.list == pass).map(|c| c.opacity)
+    }
+
     /// Whether `namespace`, lowercase, is one the framework or a library of it declares, or lies under one: the
     /// manager declares a namespace a group, `modmanageragl\group_<n>`.
     pub fn owns_namespace(&self, namespace: &str) -> bool {

@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{entry_sets_in, hash_tags, Program, Scene, Seen, Value};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_host::{filters::entry_sets_in, Scene};
+use xxmi_program::{hash_tags, Program};
+use xxmi_facts::Seen;
+use xxmi_logic::expr::Value;
 
 use crate::pass::{bound, seen_sheets};
 

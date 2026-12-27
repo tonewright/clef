@@ -3,8 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{Program, Scene, Seen};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_program::Program;
+use xxmi_facts::Seen;
+use xxmi_host::Scene;
 
 use super::settle_drawn;
 

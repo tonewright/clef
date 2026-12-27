@@ -9,7 +9,7 @@
 
 use fx_hash::FxSet;
 
-use crate::expr;
+use xxmi_logic::expr;
 use crate::{Program, Stmt, DEPTH};
 
 #[derive(Default)]

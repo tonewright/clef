@@ -48,7 +48,7 @@ pub fn bind(way: &mut Bound, at: At, (resource, file, priority): (&str, &str, i3
 /// Each sheet a way to a draw holds at a role that no statement gives the draw's part, stated there: a library's list
 /// set it through a resource that only points at it. A `swapped` resource is its hash's to place.
 pub(in crate::draw) fn held(calls: &[DrawCall], files: &BTreeMap<Arc<str>, String>, swapped: &BTreeSet<String>, namespace: Option<&str>, (stated, bound): (&mut Vec<Statement>, &mut Vec<TextureBinding>)) {
-    let across = |resource: &str| xxmi_eval::across(namespace, resource);
+    let across = |resource: &str| xxmi_program::across(namespace, resource);
     let written: BTreeSet<(String, Role, u32)> = stated.iter().filter_map(|s| Some((across(&s.resource), s.role?, s))).flat_map(|(resource, role, s)| s.components.iter().map(move |c| (resource.clone(), role, *c))).collect();
     for call in calls {
         for way in call.bound.iter().flatten() {

@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use fx_hash::{FxMap, FxSet};
-use xxmi_logic::symbolic::input;
-use xxmi_logic::Diagram;
+use xxmi_logic::{symbolic::input, Diagram};
 
-use super::conditions::{away, Clicks, Conditions, Given, Inputs, Menu, ITSELF};
-use crate::{shared_binding, shared_variable, Reach};
-use super::{Framework, Host, Program, Scene};
+use super::conditions::{away, Conditions, Given, ITSELF};
+use xxmi_menu::{Clicks, Menu};
+use xxmi_given::Inputs;
+use xxmi_program::{shared_binding, shared_variable, Reach, Program};
+use xxmi_framework_table::Framework;
+use xxmi_host::{Host, Scene};
 
 mod worked;
 pub use worked::Worked;
@@ -79,7 +81,7 @@ impl Read<'_> {
         let all: Vec<&Program> = programs.iter().collect();
         let scenes: Vec<Scene> = programs.iter().map(|program| Scene::drawing(framework, program)).collect();
         let hosts: Vec<&dyn Host> = scenes.iter().map(|scene| scene as &dyn Host).collect();
-        let reach = crate::reaching(&all);
+        let reach = xxmi_program::reaching(&all);
         (0..programs.len())
             .map(|at| {
                 let away = away(&reach, at);
@@ -120,7 +122,7 @@ fn settled(framework: &Framework, programs: &[Program], inputs: &Inputs, work: &
     let all: Vec<&Program> = programs.iter().collect();
     let scenes: Vec<Scene> = programs.iter().map(|program| Scene::drawing(framework, program)).collect();
     let hosts: Vec<&dyn Host> = scenes.iter().map(|scene| scene as &dyn Host).collect();
-    let reach = crate::reaching(&all);
+    let reach = xxmi_program::reaching(&all);
     let (bound, beside): (Vec<FxSet<String>>, Vec<FxSet<String>>) = (0..programs.len()).map(|at| bound(&all, &reach, at)).unzip();
     let set = (&all[..], &hosts[..], &reach[..]);
     let starts = xxmi_given::starts(&all, &beside);

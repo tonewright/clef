@@ -8,7 +8,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use xxmi_eval::{Binding, Conditions, Host};
+use xxmi_eval::{Binding, Conditions};
+use xxmi_host::Host;
 use xxmi_syntax::{Document, Register, Stage};
 
 use super::Draws;
@@ -119,14 +120,14 @@ fn computes_of(c: &xxmi_eval::Computed<'_>, conditions: &Conditions, (document, 
         sizes: c.bound.iter().filter_map(|&(_, held)| Some((held.to_string(), super::Array::declared_by(document, held)?))).collect::<BTreeMap<_, _>>().into_iter().collect(),
         lanes: Vec::new(),
         copies: copies(document, passes, c.pass, &c.others),
-        textures: c.bound.iter().filter(|(at, _)| c.writes.contains(at)).filter_map(|&(at, held)| written(document, at, held, xxmi_program::Resource::texture)).collect(),
-        rows: c.bound.iter().filter(|(at, _)| c.writes.contains(at)).filter_map(|&(at, held)| written(document, at, held, xxmi_program::Resource::rows)).collect(),
+        textures: c.bound.iter().filter(|(at, _)| c.writes.contains(at)).filter_map(|&(at, held)| written(document, at, held, xxmi_syntax::Resource::texture)).collect(),
+        rows: c.bound.iter().filter(|(at, _)| c.writes.contains(at)).filter_map(|&(at, held)| written(document, at, held, xxmi_syntax::Resource::rows)).collect(),
         writes: c.writes.iter().map(|slot| slot.to_string()).collect(),
         present,
     }
 }
 
-fn written<T>(document: &Document, at: &str, held: &str, declares: fn(&xxmi_program::Resource) -> Option<T>) -> Option<(String, String, T)> {
+fn written<T>(document: &Document, at: &str, held: &str, declares: fn(&xxmi_syntax::Resource) -> Option<T>) -> Option<(String, String, T)> {
     let (name, declared) = super::declared::named(document, document.section_named(held.as_bytes())?, declares)?;
     Some((at.to_string(), name, declared))
 }
@@ -150,8 +151,8 @@ fn copies(document: &Document, passes: &[super::Pass], pass: &str, others: &[Vec
     reads.iter().filter_map(copy).collect()
 }
 
-fn wearing(out: &Draws, (read_at, layered): (&[usize], &[usize]), entries: &BTreeMap<u32, Option<usize>>, rendered: &xxmi_eval::Rendered, (conditions, shading): (&Conditions, &xxmi_shaded::Beside)) -> xxmi_shaded::Wearing {
-    let marks: Vec<(Option<u32>, Option<u32>)> = rendered.at.iter().map(|at| (conditions.slot(&xxmi_eval::wearing(at)), conditions.slot(at))).collect();
+fn wearing(out: &Draws, (read_at, layered): (&[usize], &[usize]), entries: &BTreeMap<u32, Option<usize>>, rendered: &xxmi_program::Rendered, (conditions, shading): (&Conditions, &xxmi_shaded::Beside)) -> xxmi_shaded::Wearing {
+    let marks: Vec<(Option<u32>, Option<u32>)> = rendered.at.iter().map(|at| (conditions.slot(&xxmi_program::wearing(at)), conditions.slot(at))).collect();
     let texture = |slot: u32| matches!(conditions.named(slot).and_then(xxmi_syntax::slot), Some((Register::Texture(_), Some(_))));
     let mut wearing = xxmi_shaded::Wearing::default();
     for (call, &line) in out.calls.iter().zip(read_at).chain(out.layers.iter().zip(layered)) {
@@ -191,7 +192,7 @@ fn built(out: &Draws, written: &BTreeSet<String>, namespace: Option<&str>) -> Ve
             || out.remaps.unread_gathers.iter().any(|g| g == palette)
     };
     let drawn = out.calls.iter().filter(|call| call.count != 0 && call.draws());
-    let found: BTreeSet<&str> = drawn.filter_map(|call| call.skeleton.as_deref()).filter(|palette| !framework(palette) && written.contains(&xxmi_eval::across(namespace, palette))).collect();
+    let found: BTreeSet<&str> = drawn.filter_map(|call| call.skeleton.as_deref()).filter(|palette| !framework(palette) && written.contains(&xxmi_program::across(namespace, palette))).collect();
     found.into_iter().map(str::to_string).collect()
 }
 

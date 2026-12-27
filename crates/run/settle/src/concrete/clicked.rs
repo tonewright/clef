@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use fx_hash::FxMap;
-use xxmi_eval::{entry_at, step, Key, Stepping, ToggleKind};
+use xxmi_program::{Key, ToggleKind};
+use xxmi_cycle::{entry_at, step, Stepping};
 
 use super::*;
 
@@ -17,7 +18,7 @@ struct Keys {
 
 pub(crate) fn clicked<'a>(wiring: (&'a Wired, &[&'a Column]), places: &[Vec<&'a Column>], programs: &'a [&'a Program], hosts: &[&dyn Host], pinned: &BTreeMap<String, f64>, pressed: &[Vec<usize>]) -> Option<[Vec<Values>; 2]> {
     let mut machine = start(wiring, programs, hosts, &vec![pinned; programs.len()]);
-    let sections = xxmi_eval::order(programs, hosts, false);
+    let sections = xxmi_host::order(programs, hosts, false);
     let present = present(programs, &sections);
     if machine.rest(&sections, present).is_err() {
         return None;

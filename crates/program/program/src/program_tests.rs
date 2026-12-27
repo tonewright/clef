@@ -98,7 +98,7 @@ fn a_colour_target_s_format_is_a_sighting_and_no_other_register_read_is() {
 
 #[test]
 fn a_target_past_the_first_is_bound_or_null_by_its_own_part_s_facts() {
-    let program = Program::read("").seeing(crate::Seen::default().targeted(0, 3, [(0, 10), (1, 24), (7, 0)]));
+    let program = Program::read("").seeing(xxmi_facts::Seen::default().targeted(0, 3, [(0, 10), (1, 24), (7, 0)]));
     let read = ["o1@0,3", "o7@0,3", "o4@0,3", "o7@3,6", "o7", "ps-t7@0,3"].map(|name| program.target_atom(name));
     assert_eq!(read, [Some(Program::BOUND_TARGET), Some(0.0), None, None, None, None]);
 }

@@ -5,10 +5,11 @@ use xxmi_logic::Diagram;
 
 use super::Worked;
 use crate::conditions::Given;
-use crate::fixture::LOADER;
-use crate::reaching;
-use crate::symbolic::Leaf;
-use crate::{Host, Inputs, Program, Scene};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_program::{reaching, Program};
+use xxmi_logic::symbolic::Leaf;
+use xxmi_host::{Host, Scene};
+use xxmi_given::Inputs;
 
 fn lists(on: u32) -> String {
     format!("namespace = lib\n[Constants]\nglobal $on = {on}\n[CommandListDraw]\ndrawindexed = 3, 0, 0\n")
@@ -88,7 +89,7 @@ fn a_mod_read_again_where_the_game_binds_otherwise_is_worked_out_again_only_wher
     let worked_out = |body: &str| {
         let worked = Worked::keeping();
         let read = |slots: &[(u32, u32)]| {
-            let programs = [Program::read(&part(body)).seeing(crate::Seen::default().with(0, 100, slots.iter().copied()))];
+            let programs = [Program::read(&part(body)).seeing(xxmi_facts::Seen::default().with(0, 100, slots.iter().copied()))];
             let found = |worked: &Worked| {
                 let found = crate::load_set::read(&LOADER, &programs, &Inputs::default(), worked).found.remove(0);
                 let entry = programs[0].index.entries[programs[0].section("textureoverridea").unwrap()];

@@ -57,7 +57,7 @@ endif
 
 fn shown() -> Vec<xxmi_ini::DrawCall> {
     let beside = [(r"Mods\M\setter.ini", SETTER), (r"Mods\M\depth.ini", DEPTH)];
-    xxmi_ini::read_together_beside(&WWMI, &[&xxmi_syntax::link::Registry::default()], &[(r"Mods\M\mod.ini", SHOWN)], &beside, &xxmi_ini::eval::Seen::default(), &Default::default()).draws.remove(0).calls
+    xxmi_ini::read_together_beside(&WWMI, &[&xxmi_syntax::link::Registry::default()], &[(r"Mods\M\mod.ini", SHOWN)], &beside, &xxmi_facts::Seen::default(), &Default::default()).draws.remove(0).calls
 }
 
 #[test]
@@ -145,7 +145,7 @@ run = CommandListFabric
 
 #[test]
 fn a_range_handed_to_a_shader_of_its_own_is_a_layer_of_the_part_s_draw_of_it_whichever_ini_holds_the_shader() {
-    let read = |mine: &str, beside: &[(&str, &str)]| xxmi_ini::read_together_beside(&WWMI, &[&xxmi_syntax::link::Registry::default()], &[(r"Mods\M\mod.ini", mine)], beside, &xxmi_ini::eval::Seen::default(), &Default::default()).draws.remove(0);
+    let read = |mine: &str, beside: &[(&str, &str)]| xxmi_ini::read_together_beside(&WWMI, &[&xxmi_syntax::link::Registry::default()], &[(r"Mods\M\mod.ini", mine)], beside, &xxmi_facts::Seen::default(), &Default::default()).draws.remove(0);
     let opaque = FABRIC.replace("ps = Fabric", "vs = Fabric").replace("blend[0] = ADD ONE ONE\n", "").replace("depth_write_mask = zero\n", "");
     let in_one = |fabric: &str| read(&format!("{WORN}{fabric}"), &[]);
     let in_two = |fabric: &str| read(WORN, &[(r"Mods\M\fabric.ini", &format!("namespace = Mine\n{fabric}"))]);
@@ -164,7 +164,7 @@ fn a_range_handed_to_a_shader_of_its_own_is_a_layer_of_the_part_s_draw_of_it_whi
 fn a_parameter_another_ini_alone_sets_is_listed_only_where_its_value_is_told() {
     let mine = WORN.replace("match_index_count = 900\n", "match_index_count = 900\nrun = CommandListMood\n");
     let mood = "namespace = Mine\n[CommandListMood]\nx8 = 3\nx9 = time + 1\n";
-    let draws = xxmi_ini::read_together_beside(&WWMI, &[&xxmi_syntax::link::Registry::default()], &[(r"Mods\M\mod.ini", &format!("{mine}{FABRIC}"))], &[(r"Mods\M\mood.ini", mood)], &xxmi_ini::eval::Seen::default(), &Default::default()).draws.remove(0);
+    let draws = xxmi_ini::read_together_beside(&WWMI, &[&xxmi_syntax::link::Registry::default()], &[(r"Mods\M\mod.ini", &format!("{mine}{FABRIC}"))], &[(r"Mods\M\mood.ini", mood)], &xxmi_facts::Seen::default(), &Default::default()).draws.remove(0);
     let named: Vec<Vec<&str>> = draws.layers.iter().flat_map(|call| &call.shaded).map(|shaded| shaded.params.iter().map(|(name, _)| name.as_str()).collect()).collect();
     assert_eq!(named, [["x114", "x8", "y114"], ["x114", "x8", "y114"]]);
 }

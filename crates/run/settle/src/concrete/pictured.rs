@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_eval::{Value, NULL};
+use xxmi_logic::expr::Value;
+use xxmi_bound::NULL;
 
 use super::Machine;
 
@@ -47,7 +48,7 @@ impl Machine<'_> {
     pub(super) fn picture(&mut self, filter: usize, from: Option<usize>) {
         self.snapshot();
         let Value::Num(n) = self.held(filter) else { return };
-        let Some(picture) = xxmi_eval::standing(n).and_then(|at| self.pictured.picture(at)) else { return };
+        let Some(picture) = xxmi_bound::standing(n).and_then(|at| self.pictured.picture(at)) else { return };
         let bound = from.map_or(Value::Num(NULL), |from| self.held(from));
         self.put(self.values.len() + picture, Some(bound));
     }

@@ -4,7 +4,7 @@
 //! A variable written only with a binding's identity (`$v = @ps-t0`), a number or a copy of another such: each write
 //! of it reads what the binding holds then, and a test of it is a test of identity.
 
-use super::expr::{self, Expr, Names as _, Node};
+use xxmi_logic::expr::{self, Expr, Names as _, Node};
 use super::names::{plain, Namer};
 use super::program::{Program, Section, Stmt};
 use super::same::{bindable, tested};

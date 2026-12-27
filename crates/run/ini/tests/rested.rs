@@ -4,8 +4,8 @@
 use std::collections::BTreeSet;
 
 use xxmi_frameworks::WWMI;
-use xxmi_ini::eval::load_set::Worked;
-use xxmi_ini::eval::Seen;
+use xxmi_eval::load_set::Worked;
+use xxmi_facts::Seen;
 use xxmi_world::{Asking, Silent};
 use xxmi_ini::{read_together_beside, read_together_named};
 use xxmi_syntax::link::Registry;

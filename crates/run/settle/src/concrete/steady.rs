@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_eval::{Value, CYCLE, FRAMES};
+use xxmi_program::{CYCLE, FRAMES};
+use xxmi_logic::expr::Value;
 
 use super::{join, meet, taken, Machine, Rests, Values};
 

@@ -13,7 +13,7 @@ use super::{Binding, Conditions, Host};
 
 impl Conditions {
     pub(crate) fn merged(mut self, host: &dyn Host, pools: &Pools) -> Self {
-        let Some(merger) = host.merger().filter(|_| !pools.is_empty()) else { return self };
+        let Some(merger) = host.framework().merger.as_ref().filter(|_| !pools.is_empty()) else { return self };
         if self.slot(merger.reads).is_none() || self.slot(merger.writes).is_none() {
             return self;
         }

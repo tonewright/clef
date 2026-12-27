@@ -3,8 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{Host, Program, Scene, Value};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_host::{Host, Scene};
+use xxmi_program::Program;
+use xxmi_logic::expr::Value;
 
 use crate::{clicked, Click};
 

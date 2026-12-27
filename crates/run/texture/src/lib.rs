@@ -49,8 +49,8 @@ use xxmi_logic::Condition;
 pub mod named;
 pub mod roles;
 pub mod spaces;
-pub use xxmi_eval::Role;
-use xxmi_eval::Framework;
+pub use xxmi_program::Role;
+use xxmi_framework_table::Framework;
 
 /// One file the mod supplies, and what it stands in for.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

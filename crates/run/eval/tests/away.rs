@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{Binding, Conditions, Param, Program, Scene, DEPTH};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_eval::{Binding, Conditions, Param};
+use xxmi_program::{Program, DEPTH};
+use xxmi_host::Scene;
 use xxmi_kinds::{inputs, kinds};
-use xxmi_syntax::link::{File, LoadSet, Registry};
-use xxmi_syntax::{Document, Origin};
+use xxmi_syntax::{link::{File, LoadSet, Registry}, Document, Origin};
 
 use crate::conditions::line_of;
 

@@ -3,7 +3,7 @@
 
 use xxmi_syntax::Document;
 
-use super::expr::Node;
+use xxmi_logic::expr::Node;
 use super::program::{Program, Section, Source, Stmt};
 
 pub(crate) fn instances(sections: &[Section], nodes: &[Node], (atoms, bindings): (&[String], &[String]), slots: usize) -> Vec<bool> {

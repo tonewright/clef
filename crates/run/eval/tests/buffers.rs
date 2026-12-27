@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{conditions, Program, Scene, Seen, Unmatched};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_eval::conditions;
+use xxmi_program::{Program, Unmatched};
+use xxmi_facts::Seen;
+use xxmi_host::Scene;
 use xxmi_kinds::{inputs, kinds};
 
 use crate::conditions::line_of;
@@ -140,7 +143,7 @@ if $route == 1\n    ps-t2 = ResourceA\nelse if $route == 2\n    ps-t3 = Resource
 
 #[test]
 fn a_size_no_tag_asks_is_named_with_the_sizes_they_ask() {
-    let read = |bytes: u32| Program::read(PORT).seeing(Seen::default().sized(0, 100, [(1, bytes)])).unmatched(xxmi_eval::filters(Some(&LOADER)));
+    let read = |bytes: u32| Program::read(PORT).seeing(Seen::default().sized(0, 100, [(1, bytes)])).unmatched(LOADER.tags());
     assert_eq!(read(512), [Unmatched { first: Some(0), count: Some(100), register: 1, bytes: 512, asked: vec![64, 1024, 8192] }]);
     assert_eq!(read(64), []);
 }

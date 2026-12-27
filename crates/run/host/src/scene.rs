@@ -5,10 +5,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use xxmi_framework_table::{Framework, Importer, Merger, Writes};
+use xxmi_framework_table::{Framework, Writes};
 use xxmi_syntax::namespace::within;
 
-use xxmi_program::{Program, Role};
+use xxmi_program::Program;
 
 use super::Host;
 
@@ -90,6 +90,10 @@ impl<'f> Scene<'f> {
 }
 
 impl Host for Scene<'_> {
+    fn framework(&self) -> &Framework {
+        self.framework
+    }
+
     fn variable(&self, name: &str) -> Option<f64> {
         if let Some((namespace, rest)) = xxmi_syntax::namespace::of_variable(name) {
             let manager = self.framework.libraries.iter().find(|l| within(namespace, l.namespace)).and_then(|l| l.slot.as_ref());
@@ -127,63 +131,16 @@ impl Host for Scene<'_> {
         }
     }
 
-    fn registry(&self, name: &str) -> bool {
-        self.framework.owns(name)
-    }
-
-    fn enabled(&self, name: &str) -> bool {
-        self.framework.enabled.is_some_and(|flag| xxmi_syntax::namespace::bare(name).trim_start_matches('$') == flag)
-    }
-
     fn writes(&self, name: &str) -> Option<Writes> {
         if let Some(param) = xxmi_program::parameter_of(name) {
             let by = self.lanes.iter().filter(|(_, weighs)| !weighs.within).filter_map(|(_, weighs)| Some((weighs.first, weighs.key(param)?)));
             return by.max_by_key(|&(first, _)| first).map(|(_, key)| Writes::Lane(key));
         }
-        self.framework.drives.iter().find(|(written, _)| *written == name).map(|(_, writes)| *writes)
+        self.framework.drives(name)
     }
 
     fn weighs(&self, section: &str, name: &str) -> Option<u32> {
         let (_, weighs) = self.lanes.iter().find(|(within, weighs)| weighs.within && within == section)?;
         weighs.key(xxmi_program::parameter_of(name)?)
-    }
-
-    fn importer(&self, pass: &str, register: u32) -> Option<Importer> {
-        let (pass, _) = self.framework.importer_pass(pass)?;
-        self.framework.importers.iter().find(|p| p.register == register && p.names.contains(&pass)).map(|p| p.reads)
-    }
-
-    fn sheet(&self, pass: &str, register: u32) -> Option<Role> {
-        let (_, list) = self.framework.list_of(pass)?;
-        list.reads.iter().find(|(at, _)| *at == register).map(|(_, role)| *role)
-    }
-
-    fn sets(&self, pass: &str) -> Option<(&'static str, &'static [Role])> {
-        let (library, list) = self.framework.list_of(pass)?;
-        (!list.sets.is_empty()).then_some((library.namespace, list.sets))
-    }
-
-    fn sets_at(&self, pass: &str) -> &'static [u32] {
-        self.framework.list_of(pass).map_or(&[], |(_, list)| list.at)
-    }
-
-    fn role(&self, namespace: &str, spelled: &str) -> Option<Role> {
-        self.framework.role_of(namespace, spelled)
-    }
-
-    fn dresses(&self) -> bool {
-        self.framework.dresses
-    }
-
-    fn composites(&self, pass: &str) -> Option<&'static str> {
-        self.framework.composites.iter().find(|c| c.list == pass).map(|c| c.opacity)
-    }
-
-    fn merger(&self) -> Option<&Merger> {
-        self.framework.merger.as_ref()
-    }
-
-    fn framework(&self) -> Option<&Framework> {
-        Some(self.framework)
     }
 }

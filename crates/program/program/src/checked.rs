@@ -8,7 +8,8 @@ use xxmi_syntax::SectionKind;
 use crate::decided::{decided, swaps_under, Decided};
 use fx_hash::FxSet;
 
-use crate::{Program, Range, Section, Source, Stmt};
+use crate::{Program, Section, Source, Stmt};
+use xxmi_facts::Range;
 
 /// The texture-hash sections a check runs, and the hashes they name.
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -163,7 +164,7 @@ fn held(program: &Program) -> Vec<u32> {
     for section in &program.sections {
         Stmt::each(&section.body, &mut |stmt| {
             if let Stmt::Set { slot, value: Some(value), .. } = stmt {
-                if matches!(program.nodes[value.0 as usize], crate::expr::Node::Atom(atom) if crate::held_of(&program.index.atoms[atom as usize]).is_some()) {
+                if matches!(program.nodes[value.0 as usize], xxmi_logic::expr::Node::Atom(atom) if crate::held_of(&program.index.atoms[atom as usize]).is_some()) {
                     out.push(*slot as u32);
                 }
             }

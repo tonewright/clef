@@ -14,7 +14,11 @@ use std::collections::BTreeSet;
 
 use fx_hash::FxMap;
 use xxmi_fate::Read;
-use xxmi_eval::{is_local, is_parameter, Clicks, Framework, Host, Inputs, Program, Scene, Weighs};
+use xxmi_program::{is_local, is_parameter, Program};
+use xxmi_menu::Clicks;
+use xxmi_framework_table::Framework;
+use xxmi_host::{Host, Scene, Weighs};
+use xxmi_given::Inputs;
 
 /// Who moves a variable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -235,7 +239,7 @@ fn kinds_beside(programs: &[&Program], host: &dyn Host, theirs: &BTreeSet<String
     let mut facts: Vec<Facts> = Vec::new();
     let mut names: Vec<String> = Vec::new();
     let mut pressed = vec![Vec::new(); programs.len()];
-    let reach = xxmi_eval::reaching(programs);
+    let reach = xxmi_program::reaching(programs);
     for &(q, at) in reach.iter().flat_map(|reach| reach.keys.values()) {
         pressed[q].push(at);
     }
@@ -271,7 +275,7 @@ fn kinds_beside(programs: &[&Program], host: &dyn Host, theirs: &BTreeSet<String
         epochs = walk::Walk::new((at, program), (map, pressed, &held), locals, &mut facts, epochs, host).run();
     }
     let namespaces: Vec<String> = programs.iter().filter_map(|p| p.namespace()).filter(|ns| !theirs.contains(*ns)).map(str::to_string).collect();
-    let mut variables = decide::decide(names, facts, (&namespaces, programs), &|name| host.registry(name));
+    let mut variables = decide::decide(names, facts, (&namespaces, programs), &|name| host.framework().owns(name));
     patched::mark(programs, &mut variables);
     (variables, clicks)
 }
@@ -279,7 +283,7 @@ fn kinds_beside(programs: &[&Program], host: &dyn Host, theirs: &BTreeSet<String
 struct LoadSet<'a> {
     programs: &'a [&'a Program],
     maps: &'a [Vec<u32>],
-    reach: &'a [xxmi_eval::Reach],
+    reach: &'a [xxmi_program::Reach],
 }
 
 impl xxmi_fate::Linked for LoadSet<'_> {
@@ -323,7 +327,7 @@ pub fn inputs(variables: &[Variable], host: &dyn Host) -> Inputs {
     let watching = variables.iter().filter(|v| v.kind == Kind::Detected && !v.persist).map(|v| v.name.clone()).collect();
     let hosted = variables
         .iter()
-        .filter(|v| host.registry(&v.name))
+        .filter(|v| host.framework().owns(&v.name))
         .map(|v| v.name.clone())
         .collect();
     let resting = variables.iter().filter(|v| v.kind == Kind::Counter).map(|v| v.name.clone()).collect();
@@ -331,11 +335,11 @@ pub fn inputs(variables: &[Variable], host: &dyn Host) -> Inputs {
     let copies = variables.iter().filter_map(|v| Some((v.name.clone(), v.copy.clone()?))).collect();
     let scratch = variables
         .iter()
-        .filter(|v| v.reading == Read::AfterWrite && !v.persist && !moved(v) && !matches!(v.kind, Kind::Detected | Kind::Host) && !host.registry(&v.name))
+        .filter(|v| v.reading == Read::AfterWrite && !v.persist && !moved(v) && !matches!(v.kind, Kind::Detected | Kind::Host) && !host.framework().owns(&v.name))
         .map(|v| v.name.clone())
         .collect();
-    let unread = variables.iter().filter(|v| v.reading == Read::Never && v.kind != Kind::Host && !host.registry(&v.name)).map(|v| v.name.clone()).collect();
-    let closed = variables.iter().filter(moved).filter(|v| v.closed && !host.registry(&v.name)).map(|v| v.name.clone()).collect();
+    let unread = variables.iter().filter(|v| v.reading == Read::Never && v.kind != Kind::Host && !host.framework().owns(&v.name)).map(|v| v.name.clone()).collect();
+    let closed = variables.iter().filter(moved).filter(|v| v.closed && !host.framework().owns(&v.name)).map(|v| v.name.clone()).collect();
     Inputs { values, closed, watching, hosted, resting, framed, copies, scratch, unread, theirs: Default::default(), takes_written: false }
 }
 

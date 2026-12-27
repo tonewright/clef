@@ -4,9 +4,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_world::{Asking, Silent};
-use xxmi_ini::eval::Seen;
-use xxmi_ini::eval::load_set::Worked;
-use xxmi_ini::kinds::Kind;
+use xxmi_facts::Seen;
+use xxmi_eval::load_set::Worked;
+use xxmi_kinds::Kind;
 use xxmi_ini::{draws_of, read_together_beside, read_together_named, Compare, Condition, Fade};
 use xxmi_frameworks::WWMI;
 use xxmi_syntax::link::Registry;

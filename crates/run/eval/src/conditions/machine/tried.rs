@@ -17,7 +17,7 @@ impl Machine<'_> {
         let mut of = lanes.did(parts.len(), parts.iter().copied().max().unwrap_or(0));
         let mut part_of = vec![None; self.program.index.rows + 1];
         for (at, row) in self.program.index.entries.iter().enumerate() {
-            row.iter().for_each(|&row| part_of[row] = Some(crate::set_of(self.program, at, parts.len())));
+            row.iter().for_each(|&row| part_of[row] = Some(xxmi_program::set_of(self.program, at, parts.len())));
         }
         for (runs, went) in lanes.alike() {
             let taken: Vec<_> = went.flat_map(|(frame, trial)| took[trial].taken.iter().map(move |one| (frame, one.clone()))).collect();

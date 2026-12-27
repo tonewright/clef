@@ -6,11 +6,12 @@
 
 use fx_hash::FxMap;
 use xxmi_logic::{Compare, Diagram};
-use xxmi_program::{identity, Range};
+use xxmi_program::identity;
+use xxmi_facts::Range;
 use xxmi_swapped::identified;
 
-use super::super::super::symbolic::{unknown, Leaf, Sym, Want};
-use super::super::super::DEPTH;
+use xxmi_logic::symbolic::{unknown, Leaf, Sym, Want};
+use xxmi_program::DEPTH;
 use super::super::{cell_of, game_slot, is_game, When};
 use super::{Machine, Path, Phase};
 

@@ -3,7 +3,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use xxmi_eval::{Program, Scene};
+use xxmi_program::Program;
+use xxmi_host::Scene;
 use xxmi_settle::{settle, Settled};
 use xxmi_frameworks::WWMI;
 
@@ -78,7 +79,7 @@ fn domain(variable: &str, draws: &Draws, source: &str) -> Vec<i32> {
             out.extend([term.value - 1, term.value, term.value + 1]);
         }
     }
-    let program = xxmi_eval::Program::read(source);
+    let program = xxmi_program::Program::read(source);
     for key in program.keys() {
         for (name, values) in program.key_lists(key) {
             if name == variable {

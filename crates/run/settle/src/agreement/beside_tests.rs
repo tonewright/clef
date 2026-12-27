@@ -3,8 +3,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{load_set, Conditions, Host, Program, Scene};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_eval::{load_set, Conditions};
+use xxmi_host::{Host, Scene};
+use xxmi_program::Program;
 use xxmi_logic::Condition;
 use xxmi_kinds::{inputs, kinds};
 

@@ -5,9 +5,10 @@
 //! only in what the game binds come out alike where these do.
 
 use xxmi_logic::expr::Value;
-use xxmi_program::{Facts, Program};
+use xxmi_program::Program;
+use xxmi_facts::Facts;
 
-use crate::filters::{entry_sets_pinned, of};
+use crate::filters::entry_sets_pinned;
 use crate::Host;
 
 #[derive(Clone, PartialEq)]
@@ -23,7 +24,7 @@ impl Asked {
     /// The answers for `programs[home]`, run beside the rest of `programs`, those it reaches.
     pub fn of(programs: &[&Program], hosts: &[&dyn Host], home: usize) -> Self {
         let own = programs[home];
-        let under = of(hosts[home]);
+        let under = hosts[home].framework().tags();
         let ranges = own.ranges();
         let targets = |program: &Program| program.index.atoms.iter().zip(&program.index.sighted).filter(|(_, sighted)| **sighted).map(|(name, _)| program.colour_target(name)).collect::<Vec<_>>();
         Self {

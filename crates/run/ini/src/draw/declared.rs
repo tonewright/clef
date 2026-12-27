@@ -37,22 +37,22 @@ pub struct Array {
     pub format: String,
 }
 
-pub(super) fn named<T>(document: &xxmi_syntax::Document, section: u32, declares: fn(&xxmi_program::Resource) -> Option<T>) -> Option<(String, T)> {
-    let declared = declares(&xxmi_program::Resource::declared(document, section))?;
+pub(super) fn named<T>(document: &xxmi_syntax::Document, section: u32, declares: fn(&xxmi_syntax::Resource) -> Option<T>) -> Option<(String, T)> {
+    let declared = declares(&xxmi_syntax::Resource::declared(document, section))?;
     let spelled = String::from_utf8_lossy(document.text(document.sections()[section as usize].name)).into_owned();
     Some((xxmi_syntax::SectionKind::split(&spelled).1.to_string(), declared))
 }
 
 impl Array {
     pub(super) fn declared_by(document: &xxmi_syntax::Document, name: &str) -> Option<Self> {
-        Self::of(&xxmi_program::Resource::named(document, name)?)
+        Self::of(&xxmi_syntax::Resource::named(document, name)?)
     }
 
     pub(super) fn declared(document: &xxmi_syntax::Document, section: u32) -> Option<Self> {
-        Self::of(&xxmi_program::Resource::declared(document, section))
+        Self::of(&xxmi_syntax::Resource::declared(document, section))
     }
 
-    fn of(resource: &xxmi_program::Resource) -> Option<Self> {
+    fn of(resource: &xxmi_syntax::Resource) -> Option<Self> {
         Some(Array { elements: resource.array()?, format: resource.format.clone().unwrap_or_default() })
     }
 }

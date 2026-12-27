@@ -11,7 +11,7 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_eval::Importer;
+use xxmi_framework_table::Importer;
 
 use super::{buffer_of, Buffer, BufferSet, Draws};
 
@@ -42,14 +42,14 @@ pub(super) type Pass = (String, Vec<(u32, String)>, Vec<String>);
 pub(super) fn importer_buffers(
     out: &mut Draws,
     passes: &[Pass],
-    host: &dyn xxmi_eval::Host,
+    host: &dyn xxmi_host::Host,
     declared: &BTreeMap<String, Buffer>,
     filled: &BTreeMap<String, String>,
     described: &BTreeMap<String, Buffer>,
 ) {
     for (pass, bound, written) in passes {
         for (register, target) in bound {
-            let Some(role) = host.importer(pass, *register) else { continue };
+            let Some(role) = host.framework().importer(pass, *register) else { continue };
             let Some(buffer) = buffer_of(target, declared, filled, described) else { continue };
             for blend in written.iter().filter_map(|written| buffer_of(written, declared, filled, described)) {
                 match role {

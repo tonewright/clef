@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{conditions, Framework, Program, Scene, Seen};
+use xxmi_framework_table::{fixture::LOADER, Framework};
+use xxmi_eval::conditions;
+use xxmi_program::Program;
+use xxmi_facts::Seen;
+use xxmi_host::Scene;
 use xxmi_kinds::{inputs, kinds};
 
 use crate::conditions::{line_of, run};
@@ -338,14 +341,14 @@ x102 = 1
 x97 = 1
 y89 = 1
 ");
-    let param = |at: &str| program.index.slots.keys().find(|name| xxmi_eval::parameter_of(name) == Some(at)).expect("a param").clone();
-    let lanes = [98, 100].map(|param| (String::new(), xxmi_eval::Weighs { first: param * 4, step: 4, within: false }));
+    let param = |at: &str| program.index.slots.keys().find(|name| xxmi_program::parameter_of(name) == Some(at)).expect("a param").clone();
+    let lanes = [98, 100].map(|param| (String::new(), xxmi_host::Weighs { first: param * 4, step: 4, within: false }));
     let laned = Scene::laned(&LOADER, &lanes);
-    let writes = |scene: &Scene, at: &str| xxmi_eval::Host::writes(scene, &param(at));
-    assert_eq!([writes(&laned, "x102"), writes(&laned, "x97"), writes(&Scene::at_rest(&LOADER), "x102")], [Some(xxmi_eval::Writes::Lane(2)), None, None]);
-    let packed = [(String::from("present"), xxmi_eval::Weighs { first: 88 * 4, step: 1, within: true })];
+    let writes = |scene: &Scene, at: &str| xxmi_host::Host::writes(scene, &param(at));
+    assert_eq!([writes(&laned, "x102"), writes(&laned, "x97"), writes(&Scene::at_rest(&LOADER), "x102")], [Some(xxmi_framework_table::Writes::Lane(2)), None, None]);
+    let packed = [(String::from("present"), xxmi_host::Weighs { first: 88 * 4, step: 1, within: true })];
     let packed = Scene::laned(&LOADER, &packed);
-    let weighs = |section: &str| xxmi_eval::Host::weighs(&packed, section, &param("y89"));
+    let weighs = |section: &str| xxmi_host::Host::weighs(&packed, section, &param("y89"));
     assert_eq!((weighs("present"), weighs("customshaderother"), writes(&packed, "y89")), (Some(5), None, None));
 }
 

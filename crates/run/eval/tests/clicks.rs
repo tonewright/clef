@@ -3,8 +3,11 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{load_set, Button, Menu, Program, Scene};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_eval::load_set;
+use xxmi_menu::{Button, Menu};
+use xxmi_program::Program;
+use xxmi_host::Scene;
 use xxmi_kinds::{clicked, inputs};
 
 mod held;

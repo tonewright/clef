@@ -5,7 +5,9 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_eval::{Framework, Program, Scene};
+use xxmi_framework_table::Framework;
+use xxmi_program::Program;
+use xxmi_host::Scene;
 use xxmi_kinds::{Drive, Kind, Variable, Weight};
 
 use super::settle;

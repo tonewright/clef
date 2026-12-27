@@ -6,10 +6,11 @@
 
 use serde::{Deserialize, Serialize};
 
-use xxmi_eval::{Conditions, Host, Program, Run};
+use xxmi_eval::{Conditions, Run};
+use xxmi_host::Host;
+use xxmi_program::Program;
 use xxmi_logic::{Condition, Rows};
-use xxmi_program::Resource;
-use xxmi_syntax::{Document, Kind, SectionKind};
+use xxmi_syntax::{Resource, Document, Kind, SectionKind};
 
 use super::render::{drawn, unfilled};
 use super::rowed::Left;

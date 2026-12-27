@@ -7,7 +7,8 @@
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
-use xxmi_eval::{whole, Binding, Conditions, Host, Remapped, Run};
+use xxmi_eval::{whole, Binding, Conditions, Remapped, Run};
+use xxmi_host::Host;
 
 use super::{add, one, table_of, Remaps};
 
@@ -82,7 +83,7 @@ fn writer(run: &Run, at: Option<u32>) -> Option<usize> {
 
 /// The slot a draw reads its bone ids at, where the framework states one.
 pub fn ids_at(conditions: &Conditions, host: &dyn Host) -> Option<u32> {
-    conditions.slot(host.framework()?.remapper.as_ref()?.ids)
+    conditions.slot(host.framework().remapper.as_ref()?.ids)
 }
 
 impl Forwards {

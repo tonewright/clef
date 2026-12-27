@@ -4,7 +4,8 @@
 //! What a way to a draw binds through each picture filter: the latest bind of each since the snapshot, `null` where it
 //! unbinds.
 
-use xxmi_eval::{Binding, PictureFilter, Run};
+use xxmi_eval::{Binding, Run};
+use xxmi_program::PictureFilter;
 
 pub(super) type Pictures = Vec<(PictureFilter, Option<String>)>;
 

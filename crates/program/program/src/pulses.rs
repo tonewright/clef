@@ -5,7 +5,7 @@
 //! another (`elif $maid == 1` over `$maid = 0`), so a press setting it lives one frame.
 //! A reset that also waits on something else (`$active == 0 && $guide == 1`) leaves it standing until then.
 
-use super::expr::{Expr, Node, Op};
+use xxmi_logic::{expr::{Expr, Node, Op}};
 use super::program::{Program, Stmt};
 
 impl Program {

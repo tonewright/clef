@@ -186,9 +186,9 @@ pub struct Computes {
     pub copies: Vec<(String, super::Buffer)>,
     /// Each `cs-uN` bound to a texture of the mod's own, by its name as its `[Resource]` spells it with the kind cut,
     /// as that section declares it.
-    pub textures: Vec<(String, String, xxmi_program::Texture)>,
+    pub textures: Vec<(String, String, xxmi_syntax::Texture)>,
     /// Each `cs-uN` bound to rows of the mod's own, by its name as [`Self::textures`] gives one.
-    pub rows: Vec<(String, String, xxmi_program::Rows)>,
+    pub rows: Vec<(String, String, xxmi_syntax::Rows)>,
     /// Each slot of `bound` its dispatch writes ([`xxmi_eval::Computed::writes`]).
     pub writes: Vec<String>,
     /// Whether `[Present]` runs it, read where the part's draw binds what it wrote, rather than the part's sections.
@@ -234,7 +234,7 @@ pub struct Reached {
     /// Each resource of `ways` whose section declares an array, with that array.
     pub sizes: Vec<(String, super::Array)>,
     /// Each `cs-uN` bound to rows of the mod's own, as [`Computes::rows`] gives them.
-    pub rows: Vec<(String, String, xxmi_program::Rows)>,
+    pub rows: Vec<(String, String, xxmi_syntax::Rows)>,
     /// Each slot of `ways` its dispatch writes ([`xxmi_eval::Away::writes`]).
     pub writes: Vec<String>,
 }

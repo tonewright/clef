@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{Binding, Conditions, Does, Framework, Host, Library, List, Program, Role, Scene};
+use xxmi_framework_table::{fixture::LOADER, Does, Framework, Library, List};
+use xxmi_eval::{Binding, Conditions};
+use xxmi_host::{Host, Scene};
+use xxmi_program::{Program, Role};
 use xxmi_kinds::{inputs, kinds};
-use xxmi_syntax::link::{File, LoadSet, Registry};
-use xxmi_syntax::{Document, Origin};
+use xxmi_syntax::{link::{File, LoadSet, Registry}, Document, Origin};
 
 use crate::conditions::{line_of, run_under};
 
@@ -166,7 +167,7 @@ const READING: Framework = Framework {
 fn a_register_a_list_reads_is_its_role_only_in_a_draw_that_runs_that_list() {
     let host = Scene::at_rest(&READING);
     let passes = [(r"commandlist\sheets\run", 17), (r"commandlist\sheets\run", 18), (r"commandlist\sheets\settextures", 17), (r"commandlist\other\run", 17)];
-    assert_eq!(passes.map(|(pass, at)| host.sheet(pass, at)), [Some(GLOW), None, None, None]);
+    assert_eq!(passes.map(|(pass, at)| host.framework().sheet(pass, at)), [Some(GLOW), None, None, None]);
 }
 
 #[test]

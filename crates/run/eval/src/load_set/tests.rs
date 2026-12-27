@@ -7,8 +7,9 @@ use xxmi_logic::Condition;
 
 use super::{read, Worked};
 use crate::conditions::Conditions;
-use crate::fixture::LOADER;
-use crate::{Inputs, Program};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_given::Inputs;
+use xxmi_program::Program;
 
 fn switched(name: &str) -> Inputs {
     let mut inputs = Inputs::default();

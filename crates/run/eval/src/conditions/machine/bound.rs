@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::super::super::symbolic::{num, Leaf, Sym};
+use xxmi_logic::{symbolic::{num, Leaf, Sym}};
 use super::Machine;
-use crate::{Source, NULL};
+use xxmi_program::Source;
+use xxmi_bound::NULL;
 use xxmi_syntax::SectionKind;
 
 impl Machine<'_> {
@@ -77,7 +78,7 @@ impl Machine<'_> {
         self.passes_wrote.wrote_over(run, binding, &held);
         self.took.wrote.push((run, binding, held.clone()));
         held.map(|&leaf| match leaf {
-            Leaf::Num(n) if crate::standing(n).is_some() => Leaf::Num(super::super::wrote(n, run)),
+            Leaf::Num(n) if xxmi_bound::standing(n).is_some() => Leaf::Num(super::super::wrote(n, run)),
             leaf => leaf,
         })
     }

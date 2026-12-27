@@ -12,6 +12,8 @@ key-chord = { workspace = true }
 xxmi-logic = { workspace = true }
 # The namespace a file's keys are registered in, and the name each is registered under.
 xxmi-syntax = { workspace = true }
+xxmi-cycle.workspace = true
+xxmi-program.workspace = true
 
 [lints]
 workspace = true

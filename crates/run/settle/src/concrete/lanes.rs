@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 use std::hash::Hasher;
 
 use fx_hash::{Fx, FxMap};
-use xxmi_eval::{Host, Program, Value};
+use xxmi_host::Host;
+use xxmi_program::Program;
+use xxmi_logic::expr::Value;
 
 use super::{atoms_of, present, start, Column, Machine, Wired};
 

@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use xxmi_frameworks::WWMI;
-use xxmi_ini::eval::Seen;
+use xxmi_facts::Seen;
 use xxmi_ini::read_together_beside;
 use xxmi_syntax::link::Registry;
 

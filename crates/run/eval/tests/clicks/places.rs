@@ -194,7 +194,7 @@ endif
 
 #[test]
 fn a_name_of_the_cursor_reads_a_share_of_the_window_or_its_pixels_and_no_pixels_of_an_unknown_window() {
-    let read = |name: &str| xxmi_eval::cursor_axis(name, [Some(1920.0), None]);
+    let read = |name: &str| xxmi_host::cursor_axis(name, [Some(1920.0), None]);
     assert_eq!([read("cursor_y"), read("cursor_window_x"), read("cursor_window_y"), read("time")], [Some((1, 1.0)), Some((0, 1920.0)), None, None]);
 }
 

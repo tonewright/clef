@@ -5,7 +5,8 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_eval::{Conditions, Host, Merged};
+use xxmi_eval::{Conditions, Merged};
+use xxmi_host::Host;
 
 use super::component::{ComponentInfo, Merge};
 use super::{DrawCall, Gather};
@@ -13,12 +14,12 @@ use super::{DrawCall, Gather};
 type Read<'a> = (&'a BTreeMap<String, u32>, &'a dyn Host, &'a [DrawCall], &'a [Gather]);
 
 pub(super) fn merges(conditions: &Conditions, host: &dyn Host, name: &str) -> bool {
-    let Some(writes) = host.merger().and_then(|merger| conditions.slot(merger.writes)) else { return false };
+    let Some(writes) = host.framework().merger.as_ref().and_then(|merger| conditions.slot(merger.writes)) else { return false };
     conditions.merges(conditions.entry(name)).iter().any(|run| xxmi_eval::whole(run.count).is_some_and(|n| n > 0) && run.skeleton(writes).is_some())
 }
 
 pub(super) fn merged(conditions: &Conditions, (parts, host, calls, gathers): Read<'_>, mut components: Vec<ComponentInfo>) -> (Vec<ComponentInfo>, Option<String>) {
-    let Some(writes) = host.merger().and_then(|merger| conditions.slot(merger.writes)) else { return (components, None) };
+    let Some(writes) = host.framework().merger.as_ref().and_then(|merger| conditions.slot(merger.writes)) else { return (components, None) };
     let runs: Vec<(u32, Merged<'_>)> = parts.iter().flat_map(|(name, &id)| conditions.merges(conditions.entry(name)).into_iter().map(move |run| (id, run))).collect();
     for (id, run) in &runs {
         let Some(c) = components.iter_mut().find(|c| c.id == *id) else { continue };
@@ -42,7 +43,7 @@ pub(super) fn merged(conditions: &Conditions, (parts, host, calls, gathers): Rea
 }
 
 pub(super) fn before(conditions: &Conditions, (parts, host): (&BTreeMap<String, u32>, &dyn Host), components: &[ComponentInfo], current: &str) -> Option<String> {
-    let merger = host.merger()?;
+    let merger = host.framework().merger.as_ref()?;
     let read = conditions.skeletons(merger, parts.keys().map(|name| conditions.entry(name)));
     let ranges = |c: &ComponentInfo, skeleton: &str| c.merges.iter().filter(|m| m.skeleton == skeleton).map(|m| (m.offset, m.count)).collect::<Vec<_>>();
     let alike = |skeleton: &&str| components.iter().all(|c| ranges(c, skeleton) == ranges(c, current));

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use xxmi_frameworks::WWMI;
-use xxmi_ini::eval::Seen;
+use xxmi_facts::Seen;
 use xxmi_ini::read_together_beside;
 use xxmi_kinds::Kind;
 use xxmi_syntax::link::Registry;

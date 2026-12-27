@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::super::super::symbolic::Sym;
+use xxmi_logic::symbolic::Sym;
 use super::Machine;
 
 impl Machine<'_> {

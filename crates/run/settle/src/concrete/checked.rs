@@ -4,7 +4,9 @@
 //! A `checktextureoverride` run at one identity of the game's texture, pinned as an input is:
 //! none pinned is a texture no section names.
 
-use xxmi_eval::{game_slot, identity, Value, DEPTH};
+use xxmi_bound::game_slot;
+use xxmi_program::{identity, DEPTH};
+use xxmi_logic::expr::Value;
 
 use super::{Machine, Phase};
 

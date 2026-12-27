@@ -5,7 +5,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
-use xxmi_eval::{Host, Program, Scene, Taken};
+use xxmi_eval::Taken;
+use xxmi_host::{Host, Scene};
+use xxmi_program::Program;
 use xxmi_press::{Ini, Loaded};
 use crate::{Asked, Click, Framework, Key, KeySection, Named};
 use serde::{Deserialize, Serialize};

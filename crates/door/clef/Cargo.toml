@@ -35,7 +35,8 @@ fnv-hash.workspace = true
 # What a texture of the game's is to a test.
 xxmi-facts = { workspace = true }
 xxmi-framework-table = { workspace = true }
-xxmi-syntax = { workspace = true }
+xxmi-logic.workspace = true
+xxmi-menu.workspace = true
 
 [dev-dependencies]
 # The hands a test answers one mod on, few and many.

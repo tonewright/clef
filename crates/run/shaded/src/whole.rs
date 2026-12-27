@@ -7,7 +7,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use xxmi_blend::{Blend, Factors, Target};
-use xxmi_eval::{Conditions, Host, Run};
+use xxmi_eval::{Conditions, Run};
+use xxmi_host::Host;
 use xxmi_logic::{Condition, Rows};
 use xxmi_syntax::Stage;
 
@@ -68,7 +69,7 @@ fn param_left(param: &Param) -> Option<Left> {
     matches!(param, Param::Unknown).then_some(Left::Unread)
 }
 
-pub(super) fn declared(resource: &xxmi_program::Resource) -> Result<([u32; 2], u32), Refused> {
+pub(super) fn declared(resource: &xxmi_syntax::Resource) -> Result<([u32; 2], u32), Refused> {
     let side = |said: &Option<String>| said.as_deref().and_then(|side| side.parse().ok()).filter(|side| (1..=MAX_SIDE).contains(side)).ok_or_else(|| Refused::Size(said.clone().unwrap_or_default()));
     let format = resource.format.clone().unwrap_or_default();
     let known = xxmi_syntax::expr::dxgi_format(format.as_bytes()).filter(|&known| known != 0 && xxmi_syntax::expr::dxgi_name(known).is_some()).ok_or_else(|| Refused::Format(format.clone()))?;

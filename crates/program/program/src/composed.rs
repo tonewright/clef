@@ -123,7 +123,7 @@ impl Reach {
                 Stmt::If(arms) => {
                     let mut tested = Vec::new();
                     for (condition, inner) in arms {
-                        condition.iter().for_each(|&condition| crate::expr::reads(&program.nodes, condition, &mut tested, &mut Vec::new()));
+                        condition.iter().for_each(|&condition| xxmi_logic::expr::reads(&program.nodes, condition, &mut tested, &mut Vec::new()));
                         let mut arm = Self::default();
                         arm.read(program, inner);
                         self.runs.extend(&arm.runs);

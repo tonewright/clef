@@ -5,8 +5,9 @@ use std::collections::BTreeMap;
 
 use super::{read, Worked};
 use crate::conditions::Conditions;
-use crate::fixture::LOADER;
-use crate::{Inputs, Program};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_given::Inputs;
+use xxmi_program::Program;
 
 const CORE: &str = "namespace = Water\n[Constants]\nglobal $shape = 0\n";
 const ROUTES: &str = "namespace = Water\n[CommandListRoute]\nif $\\Water\\shape == 0\n    drawindexed = 3, 0, 0\nendif\n";

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::super::super::symbolic::{num, Leaf, Sym};
+use xxmi_logic::symbolic::{num, Leaf, Sym};
 use super::super::{cell_of, saved, slot_of, unsaved_of};
 use xxmi_swapped::identified;
 use super::Machine;
@@ -16,12 +16,12 @@ pub(crate) struct Saver {
 impl Machine<'_> {
     pub(super) fn copied(&mut self, at: usize, to: usize) -> Sym {
         match (&self.values[at], self.fallback[at].constant()) {
-            (None, Some(&Leaf::Num(n))) if crate::is_game(n) => {
+            (None, Some(&Leaf::Num(n))) if xxmi_bound::is_game(n) => {
                 let row = self.row;
                 self.saved_by(to, Saver { row: Some(row), kept: false, parted: self.parted });
                 num(saved(n, to))
             }
-            (Some(held), Some(&own @ Leaf::Num(n))) if crate::is_game(n) && identified(held) => {
+            (Some(held), Some(&own @ Leaf::Num(n))) if xxmi_bound::is_game(n) && identified(held) => {
                 let copy = held.map(|&leaf| if leaf == own { Leaf::Num(saved(n, to)) } else { leaf });
                 self.saved_by(to, Saver { row: Some(self.row), kept: false, parted: self.parted });
                 copy
@@ -63,12 +63,12 @@ impl Machine<'_> {
     // are not: they are another draw's.
     fn unsaved(&self, to: usize, value: Sym) -> Sym {
         let Some(&Leaf::Num(own)) = self.fallback[to].constant() else { return value };
-        if !crate::is_game(own) {
+        if !xxmi_bound::is_game(own) {
             return value;
         }
         let another = |n: f64| self.positions == Some(to) && cell_of(n).and_then(|cell| self.saver(cell)?.row).is_some_and(|row| row != self.row);
         value.map(|&leaf| match leaf {
-            Leaf::Num(n) if crate::is_game(n) && slot_of(n) == slot_of(own) && !another(n) => Leaf::Num(own),
+            Leaf::Num(n) if xxmi_bound::is_game(n) && slot_of(n) == slot_of(own) && !another(n) => Leaf::Num(own),
             leaf => leaf,
         })
     }

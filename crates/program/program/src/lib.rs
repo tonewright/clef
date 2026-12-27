@@ -42,10 +42,16 @@ mod tested;
 mod tree;
 mod writes;
 
-use xxmi_logic::expr;
-
 /// How many `run`s deep a command list is followed; one deeper runs nothing.
 pub const DEPTH: usize = 16;
+
+/// Frames run before what still changes in a program is given up, and run again with that unknown.
+///
+/// A countdown the exporters write — `$active1 = 8`, less one a frame — needs nine.
+pub const FRAMES: usize = 32;
+
+/// The longest cycle of frames a program at rest may repeat.
+pub const CYCLE: usize = 4;
 
 /// The levels an expression, the arms of a section or a run through them may nest before the mod is given up: many times
 /// what a real mod's do.

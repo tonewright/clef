@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use xxmi_eval::load_set::Worked;
-use xxmi_eval::Program;
+use xxmi_program::Program;
 use xxmi_ini::{Draws, Together};
 use xxmi_world::Asking;
 

@@ -261,7 +261,7 @@ fn a_palette_is_named_where_a_pass_no_framework_row_knows_writes_it_whatever_buf
 #[test]
 fn a_palette_the_framework_builds_or_a_draw_of_nothing_reads_is_not_named() {
     let read = draws(&own_palette("", "ResourceBones"));
-    let written = std::collections::BTreeSet::from([xxmi_eval::across(Some("mine"), "resourcebones")]);
+    let written = std::collections::BTreeSet::from([xxmi_program::across(Some("mine"), "resourcebones")]);
     let named = |out: &super::Draws| super::built(out, &written, Some("mine"));
     assert_eq!(named(&read), ["resourcebones"]);
     let palette = || String::from("resourcebones");

@@ -4,7 +4,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use key_chord::{named, Key};
-use xxmi_eval::{step, Stepping, Taken, ToggleKind};
+use xxmi_eval::Taken;
+use xxmi_program::ToggleKind;
+use xxmi_cycle::{step, Stepping};
 
 use super::{fired, fires, order, Fit, Ini};
 
@@ -28,7 +30,7 @@ impl Loaded {
         let mut moved = Vec::new();
         let mut own: Vec<BTreeMap<String, f64>> = Vec::new();
         let programs: Vec<_> = inis.iter().map(|ini| ini.program).collect();
-        let across = xxmi_eval::declared(&programs);
+        let across = xxmi_program::declared(&programs);
         for (ini, taken) in inis.iter().zip(taken) {
             let listed = || ini.program.keys().iter().flat_map(|k| ini.program.key_lists(k));
             let pieces = || taken.values().flatten().flat_map(|t| &t.groups).flatten();
@@ -62,7 +64,7 @@ impl Loaded {
 /// from what the ones before wrote; `taken` holds each section's positions, `open` the guard variables that may be any.
 pub fn pressed(inis: &[Ini], taken: &[&BTreeMap<String, Vec<Taken>>], chord: Key, now: &mut Loaded, open: &dyn Fn(&str) -> bool) {
     now.stepped.clear();
-    let keys: Vec<(usize, &xxmi_eval::Key)> = order(inis).into_iter().map(|(i, k)| (i, &inis[i].program.keys()[k])).collect();
+    let keys: Vec<(usize, &xxmi_program::Key)> = order(inis).into_iter().map(|(i, k)| (i, &inis[i].program.keys()[k])).collect();
     for (i, key) in keys {
         let Some(back) = firing(key, chord, key.kind == ToggleKind::Hold) else { continue };
         let forward = !back;
@@ -123,12 +125,12 @@ mod tests;
 
 /// The `[Key*]` sections of `program` a click of the left mouse button fires forward, by their place among its keys: a
 /// held one too, as a click holds the button down.
-pub fn clicked(program: &xxmi_eval::Program) -> Vec<usize> {
+pub fn clicked(program: &xxmi_program::Program) -> Vec<usize> {
     let click = Key::bare(named("LBUTTON").expect("the loader names the left mouse button"));
     program.keys().iter().enumerate().filter(|(_, key)| firing(key, click, false) == Some(false)).map(|(at, _)| at).collect()
 }
 
-fn firing(key: &xxmi_eval::Key, chord: Key, held: bool) -> Option<bool> {
+fn firing(key: &xxmi_program::Key, chord: Key, held: bool) -> Option<bool> {
     let fits = |specs: &[String]| specs.iter().any(|spec| fires(spec, chord));
     fired(Fit { forward: fits(&key.keys), back: fits(&key.back), held })
 }

@@ -12,12 +12,11 @@ use fx_hash::{FxMap, FxSet};
 use xxmi_host::filters::{Pinned, Pins};
 use xxmi_composing::Taken;
 use xxmi_menu::Form;
-use xxmi_program::resolved;
+use xxmi_facts::resolved;
 use xxmi_tried::{Done, Held, Lane, Lanes, Met, Runs, Section};
 
-use super::super::super::CYCLE;
-use super::super::super::expr::Expr;
-use super::super::super::symbolic::{Joins, Sym};
+use xxmi_program::CYCLE;
+use xxmi_logic::{expr::Expr, symbolic::{Joins, Sym}};
 use super::super::When;
 use super::saved::Saver;
 use super::shots::{again, Shots};
@@ -211,7 +210,7 @@ impl<'a> Machine<'a> {
             Step::Away if self.beside.is_none() => return,
             Step::Constants => (0, 0),
             Step::Away => (1, 0),
-            Step::Section(at, _) => (at + 2, crate::set_of(self.program, at, self.atom_sets.len())),
+            Step::Section(at, _) => (at + 2, xxmi_program::set_of(self.program, at, self.atom_sets.len())),
         };
         let fresh = |cell: usize| !matches!(step, Step::Constants) && reset_by_any.binary_search(&cell).is_ok() || matches!(step, Step::Section(..)) && reset_by_ours.contains(&cell);
         let pins = apart.as_ref().map(|apart| (part, &apart.pins[part], &apart.choices[part][..]));

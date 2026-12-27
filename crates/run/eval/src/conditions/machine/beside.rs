@@ -3,13 +3,11 @@
 
 use fx_hash::{FxMap, FxSet};
 
-use super::super::super::expr::Value;
-use super::super::super::symbolic::Sym;
-use crate::{lines_of, shared_binding, shared_variable, Reach};
+use xxmi_logic::{expr::Value, symbolic::Sym};
+use xxmi_program::{lines_of, shared_binding, shared_variable, Reach, Program};
 use super::super::HOME;
-use crate::Program;
 use xxmi_untold::Unsure;
-use super::super::super::Host;
+use xxmi_host::Host;
 use super::{sets, Machine, Path, Phase};
 
 pub(super) enum Cell {
@@ -42,7 +40,7 @@ pub(super) fn parameters(own: &Program, beside: Option<&Beside<'_>>) -> Vec<Para
     });
     let cells = own.index.names.iter().enumerate().chain(extra);
     let by = |name: &String| programs.iter().map(|program| program.index.slots.contains_key(name)).collect();
-    cells.filter_map(|(cell, name)| Some(Parameter { cell, name: crate::parameter_of(name)?.to_string(), by: by(name) })).collect()
+    cells.filter_map(|(cell, name)| Some(Parameter { cell, name: xxmi_program::parameter_of(name)?.to_string(), by: by(name) })).collect()
 }
 
 pub(super) fn across<'a>(own: &'a Program, extra: &'a [Cell]) -> Vec<&'a str> {
@@ -67,7 +65,7 @@ pub(crate) struct Beside<'a> {
 }
 
 impl<'a> Beside<'a> {
-    pub(crate) fn of(programs: &'a [&'a Program], hosts: &[&dyn Host], reach: &'a [Reach], home: usize, pins: Option<&crate::filters::Pins>) -> Option<Self> {
+    pub(crate) fn of(programs: &'a [&'a Program], hosts: &[&dyn Host], reach: &'a [Reach], home: usize, pins: Option<&xxmi_host::filters::Pins>) -> Option<Self> {
         if reach[home].is_empty() {
             return None;
         }
@@ -118,12 +116,12 @@ impl<'a> Beside<'a> {
         };
         let unsure = Unsure::of(programs, reach, home, &place);
         let atoms = programs.iter().zip(hosts).zip(&away).map(|((program, host), &away)| match away {
-            true => crate::filters::entry_sets_pinned(program, *host, own, pins),
+            true => xxmi_host::filters::entry_sets_pinned(program, *host, own, pins),
             false => Vec::new(),
         });
         let mut held = Vec::new();
         let across = across(own, &extra);
-        let applied: Vec<_> = crate::applied(&across).collect();
+        let applied: Vec<_> = xxmi_program::applied(&across).collect();
         let sets: Vec<sets::Sets> = programs
             .iter()
             .zip(hosts)

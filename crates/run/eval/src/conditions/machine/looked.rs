@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::super::super::expr::Value;
-use super::super::super::symbolic::{self, input, num, unknown, Sym};
+use xxmi_logic::{expr::Value, symbolic::{self, input, num, unknown, Sym}};
 use super::Machine;
 
 type Held<'h> = (&'h mut [bool], &'h mut [Option<Box<[f64]>>]);

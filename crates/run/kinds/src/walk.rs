@@ -4,7 +4,9 @@
 //! One program walked in the context of what runs each section: every fact a variable's kind is decided from.
 
 use fx_hash::{FxMap, FxSet};
-use xxmi_eval::{is_local, is_parameter, Host, Program, Stmt, ToggleKind, Writes};
+use xxmi_program::{is_local, is_parameter, Program, Stmt, ToggleKind};
+use xxmi_host::Host;
+use xxmi_framework_table::Writes;
 use xxmi_logic::expr::{self, Expr, Node, Op, Value};
 use xxmi_syntax::SectionKind;
 
@@ -217,7 +219,7 @@ impl<'a> Walk<'a> {
             let context = &contexts[at];
             if context.classes == 0 {
                 let mut unseen = Vec::new();
-                xxmi_eval::written(&section.body, &mut |slot| unseen.extend(self.id(slot)));
+                xxmi_program::written(&section.body, &mut |slot| unseen.extend(self.id(slot)));
                 unseen.into_iter().for_each(|id| self.facts[id as usize].open = true);
                 continue;
             }

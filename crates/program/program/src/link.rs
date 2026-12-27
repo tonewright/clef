@@ -56,7 +56,7 @@ pub fn reaching(programs: &[&Program]) -> Vec<Reach> {
             found.filter(|&(q, _)| q != p)
         };
         let runs = program.elsewhere.iter().filter_map(|(&id, target)| Some((id, held(target)?))).collect();
-        let positions = program.keys().iter().enumerate().flat_map(|(k, key)| (0..key.positions()).map(move |at| ((k, at), crate::entry_at(&key.away, at).flatten())));
+        let positions = program.keys().iter().enumerate().flat_map(|(k, key)| (0..key.positions()).map(move |at| ((k, at), xxmi_cycle::entry_at(&key.away, at).flatten())));
         let keys = positions.filter_map(|(at, target)| Some((at, held(&target?)?))).collect();
         Reach { runs, keys }
     };

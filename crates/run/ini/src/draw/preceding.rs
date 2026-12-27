@@ -10,8 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::texture::{self, At, Statement, TextureBinding};
 use super::{kept, slot_binding, Bound, Condition, Draws};
-use xxmi_syntax::link::run_target;
-use xxmi_syntax::SectionKind;
+use xxmi_syntax::{link::run_target, SectionKind};
 
 struct Bind {
     at: At,
@@ -55,7 +54,7 @@ impl<'s> Sections<'s> {
                     if kind == SectionKind::TextureOverride {
                         out.settings.insert(name.clone(), super::overrides::Settings::of(document, no));
                     }
-                    if let Some(file) = document.section_at(no as u32).filter(|_| kind == SectionKind::Resource).and_then(|at| xxmi_program::Resource::declared(document, at).file) {
+                    if let Some(file) = document.section_at(no as u32).filter(|_| kind == SectionKind::Resource).and_then(|at| xxmi_syntax::Resource::declared(document, at).file) {
                         out.files.insert(name.clone(), file);
                     }
                     out.order.push(name.clone());
@@ -100,7 +99,7 @@ pub fn claims(source: &str) -> (bool, BTreeSet<(String, u32, u32)>) {
     (sections.mesh(), sections.claims().map(|(_, claim, _)| claim).collect())
 }
 
-pub(super) fn of<'s>(source: &'s str, document: &xxmi_syntax::Document<'s>, conditions: &xxmi_eval::Conditions, host: &dyn xxmi_eval::Host) -> Vec<Dressing> {
+pub(super) fn of<'s>(source: &'s str, document: &xxmi_syntax::Document<'s>, conditions: &xxmi_eval::Conditions, host: &dyn xxmi_host::Host) -> Vec<Dressing> {
     if !has(source, "match_first_index") {
         return Vec::new();
     }
@@ -121,13 +120,13 @@ pub(super) fn of<'s>(source: &'s str, document: &xxmi_syntax::Document<'s>, cond
             for entry in sections.entries.get(&list).into_iter().flatten() {
                 if xxmi_syntax::statement::run_phase(entry.key.as_bytes()).is_some() {
                     let target = run_target(entry.value, namespace.as_deref());
-                    if sections.entries.contains_key(&target) && !reached.contains(&target) && reached.len() < xxmi_eval::DEPTH {
+                    if sections.entries.contains_key(&target) && !reached.contains(&target) && reached.len() < xxmi_program::DEPTH {
                         reached.push(target.clone());
                     }
                     passes.push(target);
                     continue;
                 }
-                let at = match xxmi_eval::declared_role_of((entry.key, entry.value)).and_then(|said| Some((host.role(&said.namespace, &said.spelled)?, said.target))) {
+                let at = match xxmi_program::declared_role_of((entry.key, entry.value)).and_then(|said| Some((host.framework().role_of(&said.namespace, &said.spelled)?, said.target))) {
                     Some((role, target)) => Some((At::Role(role), target)),
                     None => slot_binding((entry.key, entry.value)).map(|(slot, target)| (At::Register(slot), target)),
                 };
@@ -138,7 +137,7 @@ pub(super) fn of<'s>(source: &'s str, document: &xxmi_syntax::Document<'s>, cond
         }
         for bind in &mut binds {
             if let At::Register(slot) = bind.at {
-                if let Some(role) = passes.iter().find_map(|pass| host.sheet(pass, slot)) {
+                if let Some(role) = passes.iter().find_map(|pass| host.framework().sheet(pass, slot)) {
                     bind.at = At::Role(role);
                 }
             }

@@ -6,7 +6,7 @@
 
 use xxmi_fate::Counted;
 
-use super::super::super::symbolic::{Leaf, Sym};
+use xxmi_logic::{symbolic::{Leaf, Sym}};
 use super::Machine;
 
 // A loader's number is a float, which holds every whole number below this.
@@ -49,7 +49,7 @@ impl Machine<'_> {
             Some(beside) => beside.programs.iter().zip(&beside.cells).for_each(|(program, cells)| out.program(program, &|slot| cells.get(slot).copied())),
         }
         let names = self.memo.names();
-        let bare = |cell: usize| self.copies[cell] || names[cell].is_empty() || crate::is_parameter(&names[cell]) || self.look == Some(cell as u32) || self.watching.params.iter().any(|one| one.cell == cell);
+        let bare = |cell: usize| self.copies[cell] || names[cell].is_empty() || xxmi_program::is_parameter(&names[cell]) || self.look == Some(cell as u32) || self.watching.params.iter().any(|one| one.cell == cell);
         (0..self.values.len()).filter(|&cell| bare(cell)).for_each(|cell| out.read_elsewhere(cell));
         out
     }

@@ -3,7 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use xxmi_eval::{Binding, Conditions, Param, Program};
+use xxmi_eval::{Binding, Conditions, Param};
+use xxmi_program::Program;
 
 use crate::conditions::{line_of, run};
 

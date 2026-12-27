@@ -3,7 +3,7 @@
 
 //! What a written value weighs: past the budget it is given up.
 
-use super::super::super::symbolic::{lost, Leaf, Sym};
+use xxmi_logic::{symbolic::{lost, Leaf, Sym}};
 use super::Machine;
 
 // A value given up grows again under the switches after it, so a run pays the budget once a regrowth: 4.6 s at four times

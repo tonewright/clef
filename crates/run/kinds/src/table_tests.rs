@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_eval::{Clicks, Program};
+use xxmi_menu::Clicks;
+use xxmi_program::Program;
 
 use super::clicked;
-use xxmi_eval::fixture::LOADER;
+use xxmi_framework_table::fixture::LOADER;
 
 fn of(sources: &[&str]) -> (Vec<Program>, Vec<Clicks>) {
     let programs: Vec<Program> = sources.iter().map(|s| Program::read(s)).collect();

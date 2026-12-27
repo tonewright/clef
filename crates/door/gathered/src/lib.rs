@@ -14,9 +14,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_framework_table::Framework;
-use xxmi_syntax::link::{walked, Beside, File, LoadSet, Registry};
-use xxmi_syntax::statement::declarations;
-use xxmi_syntax::{Document, Origin};
+use xxmi_syntax::{link::{walked, Beside, File, LoadSet, Registry}, statement::declarations, Document, Origin};
 
 use told::Told;
 use wanted::Spoken;
@@ -120,7 +118,7 @@ fn admitted(inis: Cow<'_, [Ini]>) -> Option<Cow<'_, [Ini]>> {
 }
 
 fn light(inis: Vec<Ini>) -> Vec<Ini> {
-    let reads = |ini: &Ini| drop(xxmi_eval::Program::read(&ini.text));
+    let reads = |ini: &Ini| drop(xxmi_program::Program::read(&ini.text));
     if bounded(|| inis.iter().filter(|ini| ini.whose == Whose::Lent).for_each(reads)).is_some() {
         return inis;
     }
@@ -328,8 +326,8 @@ fn classes(framework: &Framework, (names, set): (&Registry, &LoadSet), inis: &[I
         return None;
     }
     let registries = [(framework.names)(), names];
-    let read = |&at: &usize| xxmi_eval::read_document(&inis[at].text, &set.files()[at].document, &Beside { own: set.resolver(at as u32), registries: &registries });
-    let programs: Vec<xxmi_eval::Program> = at.iter().map(read).collect();
+    let read = |&at: &usize| xxmi_program::read_document(&inis[at].text, &set.files()[at].document, &Beside { own: set.resolver(at as u32), registries: &registries });
+    let programs: Vec<xxmi_program::Program> = at.iter().map(read).collect();
     let paths: Vec<&str> = at.iter().map(|&at| inis[at].path.as_str()).collect();
     let inis: Vec<xxmi_press::Ini> = paths.iter().zip(&programs).map(|(loaded, program)| xxmi_press::Ini { loaded, path: under(folder, loaded), program }).collect();
     Some((paths.iter().map(ToString::to_string).collect(), xxmi_press::Classes::of(&inis)))

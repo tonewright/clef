@@ -24,5 +24,5 @@ pub struct Ini<'a> {
     pub loaded: &'a str,
     /// Its path under the mod, which spells a variable of its own apart from another ini's.
     pub path: &'a str,
-    pub program: &'a xxmi_eval::Program,
+    pub program: &'a xxmi_program::Program,
 }

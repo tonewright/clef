@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_eval::fixture::LOADER;
-use xxmi_eval::{Inputs, Program, Scene, FRAMES};
+use xxmi_framework_table::fixture::LOADER;
+use xxmi_program::FRAMES;
+use xxmi_given::Inputs;
+use xxmi_program::Program;
+use xxmi_host::Scene;
 use xxmi_kinds::{inputs, kinds};
 
 use super::conditions::line_of;

@@ -15,12 +15,11 @@ use std::sync::Arc;
 use fx_hash::{FxMap, FxSet};
 use serde::{Deserialize, Serialize};
 
-use super::expr::{Expr, Names, Node};
+use xxmi_logic::expr::{Expr, Names, Node};
 use super::filters::Tags;
 use xxmi_facts::Facts;
 use super::names::{is_parameter, Namer, PARAMETER};
-use xxmi_syntax::link::run_target;
-use xxmi_syntax::{Register, SectionKind};
+use xxmi_syntax::{link::run_target, Register, SectionKind};
 
 /// One ini, ready to run.
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -599,7 +598,7 @@ pub(super) fn key_line(key: &mut Key, left: &str, right: &str, single: Option<f6
     };
     if let Some(slot) = slot {
         let values: Option<Vec<f64>> = match key.kind {
-            ToggleKind::Cycle => crate::cycle(right).into_iter().collect(),
+            ToggleKind::Cycle => xxmi_cycle::cycle(right).into_iter().collect(),
             _ => single.map(|v| vec![v]),
         };
         match values.filter(|v| !v.is_empty()) {
@@ -616,7 +615,7 @@ pub(super) fn key_line(key: &mut Key, left: &str, right: &str, single: Option<f6
         key.back.push(right.to_string());
     } else if xxmi_syntax::statement::key_runs(left) && key.targets.is_empty() {
         key.targets = match key.kind {
-            ToggleKind::Cycle => crate::entries(right).into_iter().map(|t| Some(t.to_ascii_lowercase()).filter(|t| !t.is_empty())).collect(),
+            ToggleKind::Cycle => xxmi_cycle::entries(right).into_iter().map(|t| Some(t.to_ascii_lowercase()).filter(|t| !t.is_empty())).collect(),
             _ => vec![Some(right.to_ascii_lowercase())],
         };
     }

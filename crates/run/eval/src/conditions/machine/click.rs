@@ -12,29 +12,16 @@ use std::rc::Rc;
 
 use fx_hash::FxMap;
 
-use super::super::super::expr::Value;
-use super::super::super::symbolic::{input, num, Leaf, Sym, Want};
-use xxmi_menu::{Found, Page};
-use super::super::{Button, Clicks, Press, When};
+use xxmi_logic::{expr::Value, symbolic::{input, num, Leaf, Sym, Want}, Diagram};
+use xxmi_menu::{Found, Page, Button, Clicks, Press};
+use super::super::When;
 use super::laps::{Aside, Laps};
 use super::saved::Saver;
 use super::{Machine, Phase};
-use xxmi_logic::Diagram;
 
 mod places;
 
-// Each name of the cursor's place: its axis, and whether it counts the window's pixels rather than its share. The
-// screen's are read as the window's: a window at the screen's corner, as a game played full screen is.
-const AXES: [(&str, usize, bool); 6] =
-    [("cursor_x", 0, false), ("cursor_y", 1, false), ("cursor_window_x", 0, true), ("cursor_window_y", 1, true), ("cursor_screen_x", 0, true), ("cursor_screen_y", 1, true)];
 const NAMES: [&str; 2] = ["\\click\\x", "\\click\\y"];
-
-/// The axis a name of the cursor reads, across 0 or down 1, and what it reads a share of the window as: its pixels
-/// in a window `window` pixels across. `None` for a name that is not the cursor's, or counts pixels of an unknown window.
-pub fn cursor_axis(name: &str, window: [Option<f64>; 2]) -> Option<(usize, f64)> {
-    let (_, axis, pixels) = AXES.into_iter().find(|(named, ..)| *named == name)?;
-    Some((axis, if pixels { window[axis]? } else { 1.0 }))
-}
 
 type Axes = Vec<(usize, usize, f64)>;
 
@@ -110,18 +97,18 @@ impl<'a> Machine<'a> {
         self.passes_wrote.away.clone_from(&rest.away);
     }
 
-    pub(super) fn clicked(mut self, host: &dyn crate::Host, (tables, home, page): ClickedAt<'a>, sections: &[(usize, bool)]) -> Option<Found> {
+    pub(super) fn clicked(mut self, host: &dyn xxmi_host::Host, (tables, home, page): ClickedAt<'a>, sections: &[(usize, bool)]) -> Option<Found> {
         self.between();
         self.shown(host);
         self.clicks(tables, (home, page), sections, ["window_width", "window_height"].map(|name| host.atom(name)))
     }
 
-    fn shown(&mut self, host: &dyn crate::Host) {
+    fn shown(&mut self, host: &dyn xxmi_host::Host) {
         for (cell, name) in self.memo.names().iter().enumerate() {
             if xxmi_program::presence(name) {
                 self.fallback[cell] = input(cell as u32);
                 self.domains[cell] = Some([0.0, 1.0].into());
-            } else if host.enabled(name) {
+            } else if host.framework().enables(name) {
                 self.fallback[cell] = num(1.0);
             } else {
                 continue;
@@ -178,13 +165,13 @@ impl<'a> Machine<'a> {
                 let key = &program.keys()[k];
                 for at in 0..key.positions() {
                     self.values.clone_from(&hovered);
-                    let guard = match crate::entry_at(&key.conditions, at).flatten() {
+                    let guard = match xxmi_cycle::entry_at(&key.conditions, at).flatten() {
                         Some(condition) => self.memo.region(&self.eval(condition), Want::Taken),
                         None => Diagram::always(),
                     };
                     let own = self.press(within, k, at);
                     self.frame(sections);
-                    let held = if key.kind == crate::ToggleKind::Hold { &own[..] } else { &[] };
+                    let held = if key.kind == xxmi_program::ToggleKind::Hold { &own[..] } else { &[] };
                     out.extend(self.buttons(Some((key.section.clone(), at)), &guard, held, Some(&alone), &mut turns));
                 }
             }
@@ -227,7 +214,7 @@ impl<'a> Machine<'a> {
         }
         let mut own = Vec::new();
         for (slot, values) in &key.lists {
-            if let Some(value) = crate::entry_at(values, at) {
+            if let Some(value) = xxmi_cycle::entry_at(values, at) {
                 self.assign(*slot, Some(num(value)));
                 own.push(*slot);
             }
@@ -256,7 +243,7 @@ impl<'a> Machine<'a> {
             Some(beside) => beside.programs.get(q).copied(),
             None => None,
         };
-        let axes = program.into_iter().flat_map(|program| program.index.atoms.iter().enumerate()).filter_map(|(at, name)| cursor_axis(name, window).map(|(axis, across)| (at, axis, across)));
+        let axes = program.into_iter().flat_map(|program| program.index.atoms.iter().enumerate()).filter_map(|(at, name)| xxmi_host::cursor_axis(name, window).map(|(axis, across)| (at, axis, across)));
         axes.collect()
     }
 

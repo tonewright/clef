@@ -4,11 +4,11 @@
 use xxmi_logic::Diagram;
 use xxmi_program::PictureCells;
 
-use super::super::super::symbolic::{num, Leaf, Sym};
-use super::super::super::NULL;
+use xxmi_logic::symbolic::{num, Leaf, Sym};
+use xxmi_bound::NULL;
 use super::beside::{Beside, Cell};
 use super::Machine;
-use crate::{shared_binding, Program, Stmt};
+use xxmi_program::{shared_binding, Program, Stmt};
 
 pub(super) fn cells(program: &Program, slots: usize, beside: Option<&Beside>) -> PictureCells {
     if !program.binds_pictures() && beside.is_none_or(|b| !b.programs.iter().any(|p| p.binds_pictures())) {
@@ -82,7 +82,7 @@ impl Machine<'_> {
         let slots = self.program.index.names.len();
         for (stands, region) in self.held(filter).regions() {
             let Leaf::Num(n) = *stands else { continue };
-            let Some(picture) = crate::standing(n).and_then(|at| self.pictured.picture(slots + at)) else { continue };
+            let Some(picture) = xxmi_bound::standing(n).and_then(|at| self.pictured.picture(slots + at)) else { continue };
             let now = self.held(picture);
             self.assign(picture, Some(region.select(&bound, &now)));
         }

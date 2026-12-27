@@ -7,7 +7,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use xxmi_eval::{Framework, Host, Program, Scene};
+use xxmi_framework_table::Framework;
+use xxmi_host::{Host, Scene};
+use xxmi_program::Program;
 use xxmi_kinds::{Kind, Sighted, Variable};
 
 use super::flow::{Flow, Inis};

@@ -36,12 +36,13 @@ dependencies = [
  "xxmi-host",
  "xxmi-ini",
  "xxmi-kinds",
+ "xxmi-logic",
+ "xxmi-menu",
  "xxmi-press",
  "xxmi-program",
  "xxmi-rest",
  "xxmi-settle",
  "xxmi-stated",
- "xxmi-syntax",
  "xxmi-world",
 ]
 
@@ -297,6 +298,8 @@ dependencies = [
  "side-by-side",
  "xxmi-bound",
  "xxmi-composing",
+ "xxmi-cycle",
+ "xxmi-facts",
  "xxmi-fate",
  "xxmi-framework-table",
  "xxmi-given",
@@ -306,6 +309,7 @@ dependencies = [
  "xxmi-menu",
  "xxmi-pieces",
  "xxmi-program",
+ "xxmi-settle",
  "xxmi-swapped",
  "xxmi-syntax",
  "xxmi-tried",
@@ -354,9 +358,11 @@ dependencies = [
  "serde",
  "serde_json",
  "texture-words",
- "xxmi-eval",
+ "xxmi-facts",
  "xxmi-framework-table",
+ "xxmi-host",
  "xxmi-kinds",
+ "xxmi-logic",
  "xxmi-program",
  "xxmi-settle",
  "xxmi-syntax",
@@ -373,6 +379,7 @@ dependencies = [
  "xxmi-ini",
  "xxmi-logic",
  "xxmi-press",
+ "xxmi-program",
  "xxmi-syntax",
  "xxmi-world",
 ]
@@ -392,6 +399,7 @@ name = "xxmi-host"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "xxmi-facts",
  "xxmi-framework-table",
  "xxmi-logic",
  "xxmi-program",
@@ -407,10 +415,16 @@ dependencies = [
  "side-by-side",
  "xxmi-blend",
  "xxmi-captured",
+ "xxmi-cycle",
  "xxmi-eval",
+ "xxmi-facts",
+ "xxmi-framework-table",
  "xxmi-frameworks",
+ "xxmi-given",
+ "xxmi-host",
  "xxmi-kinds",
  "xxmi-logic",
+ "xxmi-menu",
  "xxmi-order",
  "xxmi-press",
  "xxmi-program",
@@ -429,9 +443,14 @@ version = "0.1.0"
 dependencies = [
  "fx-hash",
  "serde",
- "xxmi-eval",
+ "xxmi-facts",
  "xxmi-fate",
+ "xxmi-framework-table",
+ "xxmi-given",
+ "xxmi-host",
  "xxmi-logic",
+ "xxmi-menu",
+ "xxmi-program",
  "xxmi-syntax",
 ]
 
@@ -482,8 +501,10 @@ name = "xxmi-press"
 version = "0.1.0"
 dependencies = [
  "key-chord",
+ "xxmi-cycle",
  "xxmi-eval",
  "xxmi-logic",
+ "xxmi-program",
  "xxmi-syntax",
 ]
 
@@ -508,9 +529,10 @@ dependencies = [
  "dxgi-family",
  "serde",
  "xxmi-eval",
+ "xxmi-framework-table",
  "xxmi-frameworks",
+ "xxmi-host",
  "xxmi-ini",
- "xxmi-program",
  "xxmi-syntax",
 ]
 
@@ -528,9 +550,16 @@ version = "0.1.0"
 dependencies = [
  "fx-hash",
  "serde",
+ "xxmi-bound",
+ "xxmi-cycle",
  "xxmi-eval",
+ "xxmi-facts",
+ "xxmi-framework-table",
+ "xxmi-given",
+ "xxmi-host",
  "xxmi-kinds",
  "xxmi-logic",
+ "xxmi-program",
  "xxmi-syntax",
 ]
 
@@ -543,6 +572,8 @@ dependencies = [
  "side-by-side",
  "xxmi-blend",
  "xxmi-eval",
+ "xxmi-framework-table",
+ "xxmi-host",
  "xxmi-kinds",
  "xxmi-logic",
  "xxmi-program",
@@ -590,7 +621,8 @@ dependencies = [
  "dxgi-family",
  "serde",
  "texture-name",
- "xxmi-eval",
+ "xxmi-framework-table",
+ "xxmi-host",
  "xxmi-logic",
  "xxmi-program",
  "xxmi-syntax",

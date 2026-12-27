@@ -7,7 +7,9 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use xxmi_eval::{Conditions, Host, Program};
+use xxmi_eval::Conditions;
+use xxmi_host::Host;
+use xxmi_program::Program;
 use xxmi_syntax::kept::Registered;
 
 use super::{Beside, Composed, Composing, Refused};
@@ -30,7 +32,7 @@ impl Composes {
         let mut bare = BTreeMap::new();
         for (ini, (namespace, passes)) in self.0.iter().enumerate() {
             for (resource, name) in passes.iter().flat_map(Composing::textures) {
-                out.insert(xxmi_eval::across(namespace.as_deref(), resource), name.to_string());
+                out.insert(xxmi_program::across(namespace.as_deref(), resource), name.to_string());
                 if ini == here {
                     bare.insert(resource.to_string(), name.to_string());
                 } else if namespace.is_some() && namespace.as_deref() == space {

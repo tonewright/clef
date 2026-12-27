@@ -8,10 +8,9 @@ use serde::{Deserialize, Serialize};
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use xxmi_eval::{whole, Conditions, Importer, Remapped};
-use xxmi_program::Resource;
-use xxmi_syntax::ascii::strip_prefix_ci as after_ci;
-use xxmi_syntax::Kind;
+use xxmi_eval::{whole, Conditions, Remapped};
+use xxmi_framework_table::Importer;
+use xxmi_syntax::{Resource, ascii::strip_prefix_ci as after_ci, Kind};
 
 pub use bone_tables::{tabled, Placed};
 pub use forwards::{ids_at, Forwards, Reading, Rewriting};

@@ -6,15 +6,9 @@ description = "What kind each variable of a WWMI / 3DMigoto mod is, decided by w
 license.workspace = true
 publish.workspace = true
 
-[features]
-# `xxmi-eval`'s fixture, for its condition tests, which read their inputs from kinds.
-fixture = ["xxmi-eval/fixture"]
-
 [dependencies]
 # What a kept answer writes and reads back.
 serde = { workspace = true }
-# The program a mod's inis are lowered to, which the walk reads.
-xxmi-eval = { workspace = true }
 # Which variables its lines read before they write them.
 xxmi-fate = { workspace = true }
 # The expressions a write computes its value from.
@@ -23,10 +17,16 @@ xxmi-logic = { workspace = true }
 xxmi-syntax = { workspace = true }
 # The hash a walk's names are looked up by.
 fx-hash.workspace = true
+xxmi-framework-table.workspace = true
+xxmi-given.workspace = true
+xxmi-host.workspace = true
+xxmi-menu.workspace = true
+xxmi-program.workspace = true
 
 [dev-dependencies]
 # The loader's own framework and the ult ring the tests run under.
-xxmi-eval = { workspace = true, features = ["fixture"] }
+xxmi-framework-table = { workspace = true, features = ["fixture"] }
+xxmi-facts.workspace = true
 
 [lints]
 workspace = true

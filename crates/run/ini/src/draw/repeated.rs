@@ -4,11 +4,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use xxmi_eval::Host;
+use xxmi_host::Host;
 use xxmi_logic::Condition;
-use xxmi_syntax::link::registered;
-use xxmi_syntax::statement::{Line, List, Statement};
-use xxmi_syntax::{Binary, Document, Expr, Fate, Node, Nodes, Optimistic, Register, SectionKind, Span, Stage, Unary};
+use xxmi_syntax::{link::registered, statement::{Line, List, Statement}, Binary, Document, Expr, Fate, Node, Nodes, Optimistic, Register, SectionKind, Span, Stage, Unary};
 
 use super::lists::{self, Lists};
 use super::overrides::Override;
@@ -73,7 +71,7 @@ fn walk<'a>(lists: &'a Lists<'_>, component: u32, under: &BTreeSet<usize>) -> BT
     let mut out: BTreeMap<&str, bool> = BTreeMap::new();
     let mut ways: Vec<(&str, bool, usize)> = lists.ran_by(component).map(|(list, at)| (list, under.contains(&at), 1)).collect();
     while let Some((list, armed, depth)) = ways.pop() {
-        if depth > xxmi_eval::DEPTH || out.get(list).is_some_and(|was| !was || armed) {
+        if depth > xxmi_program::DEPTH || out.get(list).is_some_and(|was| !was || armed) {
             continue;
         }
         out.insert(list, armed);
@@ -90,7 +88,7 @@ pub(super) fn state(slots: &mut Slots, calls: &mut [DrawCall], files: &BTreeMap<
     if reached.values().all(|r| r.armed.is_empty()) {
         return;
     }
-    let across = |resource: &str| xxmi_eval::across(namespace, resource);
+    let across = |resource: &str| xxmi_program::across(namespace, resource);
     let armed_on = |resource: &str, component: u32| reached.get(&component).is_some_and(|r| r.armed.contains(&across(resource)) && !r.plain.contains(&across(resource)));
     let hashed: BTreeSet<String> = swapped.iter().map(|s| across(s)).collect();
     let mut parts: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();
@@ -144,7 +142,7 @@ fn arms(host: &dyn Host, document: &Document, namespace: Option<&str>) -> Arms {
     if !document.lines().iter().any(|line| may_test_shader(line.text.of(source))) {
         return out;
     }
-    let tags = xxmi_eval::filters(host.framework()).shaders();
+    let tags = host.framework().tags().shaders();
     let lists: Vec<(Span, List)> = document.sections().iter().enumerate().filter(|(_, s)| s.fate == Fate::Kept).map(|(at, s)| (s.name, xxmi_syntax::statement::read(document, at as u32, &Optimistic))).collect();
     let mut given = Given::default();
     for key in document.sections().iter().filter(|s| s.fate == Fate::Kept && s.kind == SectionKind::Key) {
@@ -170,7 +168,7 @@ fn arms(host: &dyn Host, document: &Document, namespace: Option<&str>) -> Arms {
         armed_lines(list, (&stages, tags), &lowered, |line, armed| {
             if let Statement::Copy { destination, source: from, .. } = line.statement {
                 if let Some((Register::Texture(Stage::Pixel), register)) = xxmi_syntax::slot(&lowered(destination)) {
-                    copies.push((line.line as usize, register, xxmi_eval::across(namespace, &lowered(from))));
+                    copies.push((line.line as usize, register, xxmi_program::across(namespace, &lowered(from))));
                 }
             }
             if armed {

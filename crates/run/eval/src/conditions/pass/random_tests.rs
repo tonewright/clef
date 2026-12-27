@@ -7,8 +7,10 @@ use xxmi_tried::{Trial, Tried};
 
 use super::super::machine::{self, Beside, Under};
 use super::super::{Joins, HOME};
-use crate::fixture::LOADER;
-use crate::{Does, Framework, Host, Inputs, Library, List, Program, Role, Scene};
+use xxmi_framework_table::{fixture::LOADER, Does, Framework, Library, List};
+use xxmi_host::{Host, Scene};
+use xxmi_given::Inputs;
+use xxmi_program::{Program, Role};
 
 const SEEDS: u64 = 400;
 const SHADERS: [&str; 6] = ["ps == 1000", "ps == 1001", "ps != 1001", "ps == 1002", "ps > 1000", "ps == 0"];
@@ -147,9 +149,9 @@ fn what_a_part_does_under_each_shader_is_what_an_ini_read_under_that_shader_alon
         let programs = Program::read_beside(&[], &texts.iter().map(|(name, text)| (*name, text.as_str())).collect::<Vec<_>>());
         let programs: Vec<&Program> = programs.iter().collect();
         let hosts: Vec<&dyn Host> = programs.iter().map(|_| &scene as &dyn Host).collect();
-        let reach = crate::reaching(&programs);
+        let reach = xxmi_program::reaching(&programs);
         for (at, home) in programs.iter().enumerate() {
-            let choices = xxmi_tried::choices(home, &programs, super::super::super::filters::of(&scene));
+            let choices = xxmi_tried::choices(home, &programs, scene.framework().tags());
             let runs = choices.iter().map(Vec::len).max().unwrap_or(0);
             let joins = Joins::default();
             let pins = |run: usize| choices.iter().map(|of| of[run % of.len()].clone()).collect::<Vec<_>>();
@@ -161,7 +163,7 @@ fn what_a_part_does_under_each_shader_is_what_an_ini_read_under_that_shader_alon
                 let alone = machine::run((home, hosts[at]), (&Inputs::default(), &Default::default()), beside(&pins), Under { pins: Some(&pins), joins: Some(&joins), ..Under::default() });
                 let statements = alone.index.statements.max(1);
                 for part in 0..choices.len() {
-                    let ours = |row: usize| home.index.entries.iter().position(|had| *had == Some(row)).is_some_and(|entry| crate::set_of(home, entry, choices.len()) == part);
+                    let ours = |row: usize| home.index.entries.iter().position(|had| *had == Some(row)).is_some_and(|entry| xxmi_program::set_of(home, entry, choices.len()) == part);
                     let shots = alone.shots.iter().filter(|(key, _)| ours(key.0 / statements) && (key.1 != HOME || key.2 == HOME)).map(|(key, shots)| (*key, shots.clone())).collect();
                     let ran = alone.ran.iter().filter(|(line, _)| ours(*line / statements)).map(|(line, when)| (*line, when.clone())).collect();
                     let beside = vec![tried.of[part][under].clone(), vec![tried.trials.len()]];

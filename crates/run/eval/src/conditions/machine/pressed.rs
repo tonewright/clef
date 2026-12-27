@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use fx_hash::FxMap;
-use super::super::super::symbolic::{num, Leaf, Want};
+use xxmi_logic::{symbolic::{num, Leaf, Want}, Diagram};
 use super::super::{Position, When};
 use super::{weigh::holds_lost, Machine, Path, Phase};
-use xxmi_logic::Diagram;
 
 impl Machine<'_> {
     pub(super) fn pressed(&mut self, fallen: &dyn Fn(usize) -> bool, claimed: &dyn Fn(usize) -> bool) -> FxMap<String, Vec<Position>> {
@@ -54,7 +53,7 @@ impl Machine<'_> {
                     let sets: Vec<(String, f64)> = key
                         .lists
                         .iter()
-                        .filter_map(|(slot, values)| Some((program.index.names[*slot].clone(), crate::entry_at(values, at)?)))
+                        .filter_map(|(slot, values)| Some((program.index.names[*slot].clone(), xxmi_cycle::entry_at(values, at)?)))
                         .collect();
                     let on_screen = position_of(&key.conditions, at).is_some_and(|condition| {
                         let (mut slots, mut atoms) = (Vec::new(), Vec::new());
@@ -166,5 +165,5 @@ impl Machine<'_> {
 type Ran = (Vec<(String, super::Sym)>, Vec<(String, super::Sym)>);
 
 fn position_of<T: Copy>(list: &[Option<T>], at: usize) -> Option<T> {
-    crate::entry_at(list, at).flatten()
+    xxmi_cycle::entry_at(list, at).flatten()
 }

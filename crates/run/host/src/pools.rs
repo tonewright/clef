@@ -37,7 +37,7 @@ impl Pools {
     /// Those of `program`; none where the framework of `host` has no merger or no list binds what it writes.
     pub fn of(program: &Program, host: &dyn Host) -> Self {
         let bindings = &program.index.bindings;
-        let Some(writes) = host.merger().and_then(|merger| bindings.iter().position(|name| name.eq_ignore_ascii_case(merger.writes))) else { return Self::default() };
+        let Some(writes) = host.framework().merger.as_ref().and_then(|merger| bindings.iter().position(|name| name.eq_ignore_ascii_case(merger.writes))) else { return Self::default() };
         let mut binds: Vec<(&str, &str)> = Vec::new();
         for section in &program.sections {
             Stmt::each(&section.body, &mut |stmt| {

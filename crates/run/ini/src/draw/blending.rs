@@ -345,7 +345,7 @@ pub(crate) fn walk<'a>(first: &'a str, from: Condition, next: impl Fn(&'a str) -
     let mut out: Vec<(&str, Condition)> = Vec::new();
     let mut ways = vec![(first, from, 1)];
     while let Some((name, when, depth)) = ways.pop() {
-        if depth > xxmi_eval::DEPTH {
+        if depth > xxmi_program::DEPTH {
             continue;
         }
         match out.iter_mut().find(|(had, _)| *had == name) {

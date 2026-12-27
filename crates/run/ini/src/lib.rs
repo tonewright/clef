@@ -34,10 +34,23 @@ mod running_tests;
 
 pub use draw::dressed::drawn;
 pub use draw::{draw_line_numbers, draws, draws_of, draws_together_named, draws_with, read_together_beside, read_together_named, shape, Together, Weighs, Compare, Condition, DrawCall, DrawSource, Draws, Removal, Fade, Term, Role};
-pub use xxmi_eval as eval;
+
+/// The program an ini is, the scene it is run in and what its menu says, for a host that reads those itself.
+pub mod eval {
+    #[cfg(feature = "fixture")]
+    pub use xxmi_framework_table::fixture;
+    pub use xxmi_cycle::{entry_at, step, stood, Stepping};
+    pub use xxmi_eval::Taken;
+    pub use xxmi_facts::{shifted, Bound, Seen};
+    pub use xxmi_framework_table::Framework;
+    pub use xxmi_host::{Host, Scene};
+    pub use xxmi_logic::expr::Value;
+    pub use xxmi_menu::{rows, Button, Icon, Menu, Press};
+    pub use xxmi_program::{derived, hash_tags, is_parameter, numbered, Key, LayoutChange, LayoutOverride, PictureFilter, Program, Unmatched};
+}
 pub use xxmi_kinds as kinds;
 pub use xxmi_settle as settle;
-pub use xxmi_eval::ToggleKind;
+pub use xxmi_program::ToggleKind;
 pub use xxmi_logic::Union;
 pub use xxmi_logic::{first_holding, first_holding_numbered, Cube, Diagram, Reach, Rows, Values};
 pub use xxmi_press::key;

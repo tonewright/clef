@@ -6,8 +6,12 @@
 
 use std::collections::BTreeSet;
 
-use xxmi_eval::load_set::Settled;
-use xxmi_eval::{Clicks, Conditions, Framework, Inputs, Menu, Program, Scene};
+use xxmi_eval::{load_set::Settled, Conditions};
+use xxmi_menu::{Clicks, Menu};
+use xxmi_framework_table::Framework;
+use xxmi_given::Inputs;
+use xxmi_program::Program;
+use xxmi_host::Scene;
 use xxmi_kinds::{Kind, Variable};
 use xxmi_press::{written, Written};
 use xxmi_world::Asking;

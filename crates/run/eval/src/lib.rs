@@ -16,39 +16,4 @@
 mod conditions;
 pub mod load_set;
 
-use xxmi_logic::{expr, symbolic};
-use xxmi_program::{applied, Applied};
-
-pub use conditions::{both_sides, rows, conditions, cursor_axis, whole, Button, Clicks, Conditions, Holds, Icon, Inputs, Menu, Press, Row, Stands};
-pub use xxmi_program::{cycle, entries, entry_at, step, stood, Step, Stepping};
-pub use xxmi_program::{is_local, is_parameter, parameter_of};
-pub use xxmi_program::written;
-pub use xxmi_program::{across, picture_of, reset_on_entry, PictureCells, PictureFilter};
-pub use xxmi_syntax::is_resource;
-pub use conditions::{Away, Binding, Computed, Merged, Palette, Param, Piece, Remapped, Run, Shader, Spelled, Swap, Taken};
-
-pub use expr::Value;
-pub use xxmi_host::filters::{self, entry_sets_in, filters};
-pub use xxmi_program::{hash_tags, identity, is_identity, set_of, shifted, Bound, Checks, Filters, Range, Seen, Unmatched};
-pub use xxmi_program::{declared, lines_of, reaching, shared_binding, shared_variable, Reach};
-pub use xxmi_host::{order, Host, Scene, Weighs};
-pub use xxmi_framework_table::{pass_named, Composite, Does, Forward, Framework, Importer, Known, Library, List, Merger, Pass, Remapper, Slot, Writes};
-pub use xxmi_program::{numbered, Index, Key, LayoutChange, LayoutOverride, Program, Section, Source, Stmt, ToggleKind};
-pub use xxmi_program::{declared_role, declared_role_of, Declared, Role};
-pub use xxmi_program::{derived, read_document};
-pub use xxmi_program::{wearing, Composed, Rendered};
-
-/// Frames run before what still changes in a program is given up, and run again with that unknown.
-///
-/// A countdown the exporters write — `$active1 = 8`, less one a frame — needs nine.
-pub const FRAMES: usize = 32;
-
-pub use xxmi_program::DEPTH;
-
-/// The longest cycle of frames a program at rest may repeat.
-pub const CYCLE: usize = 4;
-
-pub use xxmi_bound::{game_slot, is_game, standing, unbound, NULL};
-
-#[cfg(any(test, feature = "fixture"))]
-pub mod fixture;
+pub use conditions::{both_sides, conditions, whole, Away, Binding, Computed, Conditions, Merged, Palette, Param, Remapped, Run, Shader, Spelled, Swap, Taken};

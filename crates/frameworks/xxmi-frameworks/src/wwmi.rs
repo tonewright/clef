@@ -10,7 +10,6 @@ use xxmi_syntax::link::{Registry, BUILT_IN, MAIN};
 use crate::build::{filters as read_filters, registry, Ini};
 use crate::{manager, rabbitfx, single_layer};
 
-mod exporter;
 mod names;
 
 /// WWMI: the loader Wuthering Waves mods are written for, with RabbitFX and ModManagerAGL beside it.
@@ -53,7 +52,6 @@ pub static WWMI: Framework = Framework {
     // Every pixel range the game's root signatures declare is 64 wide; a ShaderRegex adds its own
     // registers past it, `t116` and up.
     pixel_registers: Some(64),
-    exporter: Some(&exporter::WWMI_TOOLS),
 };
 
 const INIS: [Ini; 4] = [

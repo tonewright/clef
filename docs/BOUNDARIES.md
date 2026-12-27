@@ -14,7 +14,8 @@ Clef takes text and replies and gives an answer. What needs a file's bytes, a ga
 | The language a description writes its conditions in | Stave |
 | Key spellings and texture names shared with Stave | [Lexicon](https://github.com/tonewright/lexicon) |
 | Whether a binding fires on a press | Clef, `xxmi-press` |
-| What a framework mods are written for calls things (WWMI, ZZMI) | Clef, a row of its table in `frameworks` |
+| Framework names and tables used during evaluation | Clef |
+| Exporter metadata, object names and shape key names | Libretto |
 | What one mod's inis do wrong in the loader too | nowhere: Clef says what they do |
 | Finding a mod's files, hashing a texture, decoding a picture, reading a vertex buffer | the host, which answers Clef's questions |
 | Where a kept answer's bytes lie | the host |

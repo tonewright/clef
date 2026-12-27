@@ -54,7 +54,7 @@ pub fn own(source: &str, document: &xxmi_syntax::Document) -> Own {
     let text = |span: xxmi_syntax::Span| &source[span.from as usize..span.to as usize];
     let spelled = document.sections().iter().map(|at| text(at.name)).map(|name| (name.to_ascii_lowercase(), name.to_string())).collect();
     let entries = document.lines().iter().filter_map(|line| if let xxmi_syntax::Kind::Entry { key, .. } = line.kind { Some(text(key)) } else { None });
-    let set = entries.map(|key| xxmi_syntax::statement::unphased(key).trim()).filter(|key| xxmi_syntax::ini_param(key.as_bytes())).map(str::to_ascii_lowercase).collect();
+    let set = entries.map(|key| xxmi_syntax::statement::unphased(key).trim()).filter_map(|key| xxmi_syntax::ini_param_name(key.as_bytes())).collect();
     Own { spelled, set }
 }
 

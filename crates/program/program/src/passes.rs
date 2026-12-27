@@ -130,6 +130,14 @@ struct Reached {
     through: Vec<u32>,
     draws: bool,
     entered: Entered,
+    leaves: [Left; 2],
+}
+
+// What a list has bound anew, and the slots it has closed, once its lines have run and once its `post` lines have.
+#[derive(Clone, Default, PartialEq)]
+struct Left {
+    binds: Bound,
+    closed: u64,
 }
 
 pub(crate) fn read(program: &mut Lowered) {
@@ -146,26 +154,34 @@ pub(crate) fn read(program: &mut Lowered) {
     if !written(true) && !custom.contains(&true) && (elsewhere.is_empty() || !written(false)) {
         return;
     }
-    let mut callees = vec![Vec::new(); sections.len()];
+    let callees: Vec<Vec<usize>> = sections.iter().map(|section| {
+        let mut to = Vec::new();
+        Stmt::each(&section.body, &mut |stmt| if let Stmt::Run { to: Some(at), .. } = stmt {
+            if !to.contains(at) {
+                to.push(*at);
+            }
+        });
+        to
+    }).collect();
+    let (order, cycled) = callees_first(&callees);
     let local: Vec<bool> = sections.iter().map(|section| section.computes).collect();
     let computes = |to: Option<usize>, id: usize| dispatches(to.map(|at| local[at]), elsewhere.get(&id).map(String::as_str)).unwrap_or(false);
     let away = |id: usize| elsewhere.contains_key(&id);
     let open: Vec<u32> = (0..held.len() as u32).filter(|&at| matches!(held[at as usize], Held::Written { .. })).collect();
     let seen = Seen { computes: &computes, away: &away, held: &held, custom: &custom, open: &open, all: u64::MAX.checked_shr(64 - open.len().min(64) as u32).unwrap_or(0), drawing: custom.contains(&true) };
     let (mut inherited, mut reached) = (vec![Bound::new(); sections.len()], vec![Reached::default(); sections.len()]);
-    for round in 0..ROUNDS {
+    for _ in 0..ROUNDS {
         let mut changed = false;
-        for (at, section) in sections.iter_mut().enumerate() {
+        for &at in &order {
             let mut walk = Walk::new(&seen, &reached, (at, false, false));
-            walk.walk(&mut section.body, &mut seen.entering(&inherited[at], false));
+            let leaves = walk.run(&mut sections[at].body, seen.entering(&inherited[at]));
             let Walk { calls, marked, own, through, draws, .. } = walk;
             for (to, bound) in calls {
-                if round == 0 && !callees[at].contains(&to) {
-                    callees[at].push(to);
-                }
                 changed |= union(&mut inherited[to], bound);
             }
             let reach = &mut reached[at];
+            changed |= reach.leaves != leaves;
+            reach.leaves = leaves;
             changed |= union(&mut reach.marked, marked) | union(&mut reach.drawn, own) | (draws && !reach.draws);
             for slot in through {
                 if !reach.through.contains(&slot) {
@@ -179,12 +195,11 @@ pub(crate) fn read(program: &mut Lowered) {
             break;
         }
     }
-    let (order, cycled) = callees_first(&callees);
     let (mut passes, mut ran) = (Vec::new(), vec![Vec::new(); sections.len()]);
     for &at in &order {
         let section = &mut sections[at];
         let mut walk = Walk::new(&seen, &reached, (at, true, runnable[at]));
-        walk.walk(&mut section.body, &mut seen.entering(&inherited[at], runnable[at]));
+        walk.run(&mut section.body, seen.entering(&inherited[at]));
         let Walk { entered, handed, dispatched, draws, drawn, .. } = walk;
         (reached[at].entered, ran[at]) = (entered, handed);
         let shaped = |work: Work, writes: Bound| Pass { section: at, work, writes, described: section.described.clone(), cleared: section.cleared.clone(), anew: Vec::new() };
@@ -199,7 +214,7 @@ pub(crate) fn read(program: &mut Lowered) {
         let mut changed = false;
         for &at in order.iter().filter(|&&at| runnable[at]) {
             let mut walk = Walk::new(&seen, &reached, (at, false, true));
-            walk.walk(&mut sections[at].body, &mut seen.entering(&inherited[at], true));
+            walk.run(&mut sections[at].body, seen.entering(&inherited[at]));
             for (owner, closed) in walk.entered {
                 changed |= enter(&mut reached[at].entered, owner, closed);
             }
@@ -372,9 +387,13 @@ impl Seen<'_> {
         self.held.get(at as usize) == Some(&Held::Resource)
     }
 
-    fn entering(&self, inherited: &Bound, open: bool) -> Way {
+    fn entering(&self, inherited: &Bound) -> Way {
         let binds = inherited.iter().map(|&(slot, resource)| Bind { slot, resource, called: true }).collect();
-        Way { binds, open: if open { self.all } else { 0 } }
+        Way { binds, open: self.all }
+    }
+
+    fn left(&self, way: &Way) -> Left {
+        Left { binds: way.binds.iter().filter(|bind| !bind.called).map(|bind| (bind.slot, bind.resource)).collect(), closed: self.closed(way) }
     }
 
     fn bit(&self, slot: u32) -> u64 {
@@ -396,6 +415,7 @@ struct Walk<'a> {
     at: usize,
     insert: bool,
     track: bool,
+    post: bool,
     calls: Vec<(usize, Bound)>,
     marked: Bound,
     drawn: Bound,
@@ -410,7 +430,15 @@ struct Walk<'a> {
 impl<'a> Walk<'a> {
     fn new(seen: &'a Seen<'a>, reached: &'a [Reached], (at, insert, track): (usize, bool, bool)) -> Self {
         let (marked, drawn, own, dispatched) = (Bound::new(), Bound::new(), Bound::new(), Bound::new());
-        Walk { seen, reached, at, insert, track, calls: Vec::new(), marked, drawn, own, through: Vec::new(), dispatched, draws: false, entered: Vec::new(), handed: Vec::new() }
+        Walk { seen, reached, at, insert, track, post: false, calls: Vec::new(), marked, drawn, own, through: Vec::new(), dispatched, draws: false, entered: Vec::new(), handed: Vec::new() }
+    }
+
+    fn run(&mut self, body: &mut Vec<Stmt>, mut bound: Way) -> [Left; 2] {
+        [false, true].map(|post| {
+            self.post = post;
+            self.walk(body, &mut bound);
+            self.seen.left(&bound)
+        })
     }
 
     fn walk(&mut self, body: &mut Vec<Stmt>, bound: &mut Way) {
@@ -464,7 +492,33 @@ impl<'a> Walk<'a> {
         }
     }
 
+    // A view another list left bound says nothing of what a pass writes, as no shader need declare it; one a pass's own
+    // section runs a list to bind does.
+    fn left(&self, to: usize, phase: usize, bound: &mut Way) {
+        let Some(list) = self.reached.get(to).filter(|_| self.seen.custom[self.at] && !self.seen.custom[to]) else { return };
+        let left = &list.leaves[phase];
+        bound.binds.retain(|bind| self.seen.bit(bind.slot) & left.closed == 0);
+        bound.open &= !left.closed;
+        for &(slot, resource) in &left.binds {
+            let bind = Bind { slot, resource, called: false };
+            if !bound.binds.contains(&bind) {
+                bound.binds.push(bind);
+            }
+        }
+    }
+
     fn step(&mut self, stmt: &mut Stmt, bound: &mut Way) -> Option<(usize, bool, Bound)> {
+        let post = match stmt {
+            Stmt::If(_) => self.post,
+            Stmt::Run { to: Some(to), split: true, post: false, .. } if self.post => {
+                self.left(*to, 1, bound);
+                return None;
+            }
+            Stmt::Bind { post, .. } | Stmt::Line { post, .. } | Stmt::Run { post, .. } | Stmt::Dispatch { post, .. } | Stmt::Set { post, .. } | Stmt::Check { post, .. } | Stmt::Picture { post, .. } | Stmt::Snapshot { post, .. } => *post,
+        };
+        if post != self.post {
+            return None;
+        }
         let ran = match stmt {
             Stmt::If(arms) => {
                 let mut after = match arms.last().is_some_and(|(when, _)| when.is_none()) {
@@ -481,13 +535,14 @@ impl<'a> Walk<'a> {
                 None
             }
             Stmt::Bind { to, from, .. } if self.seen.slot(*to) => {
+                let held: Vec<u32> = match from {
+                    Source::Binding(from) if self.seen.resource(*from) => vec![*from],
+                    Source::Binding(from) => bound.binds.iter().filter(|bind| bind.slot == *from).map(|bind| bind.resource).collect(),
+                    _ => Vec::new(),
+                };
                 bound.binds.retain(|bind| bind.slot != *to);
                 bound.open &= !self.seen.bit(*to);
-                if let Source::Binding(from) = from {
-                    if self.seen.resource(*from) {
-                        bound.binds.push(Bind { slot: *to, resource: *from, called: false });
-                    }
-                }
+                bound.binds.extend(held.into_iter().map(|resource| Bind { slot: *to, resource, called: false }));
                 None
             }
             Stmt::Line { draws: true, .. } => {
@@ -500,7 +555,8 @@ impl<'a> Walk<'a> {
                 }
                 None
             }
-            Stmt::Run { to, id, post, .. } => {
+            Stmt::Run { to, id, post, split } => {
+                let split = *split;
                 self.calls.extend(to.map(|to| (to, bound.binds.iter().map(|bind| (bind.slot, bind.resource)).collect())));
                 self.ran(*to, *id, bound);
                 if let Some(list) = to.filter(|to| !self.seen.custom[*to]).and_then(|to| self.reached.get(to)) {
@@ -512,11 +568,15 @@ impl<'a> Walk<'a> {
                         self.drew(bind);
                     }
                 }
-                (self.seen.computes)(*to, *id).then(|| {
+                let ran = (self.seen.computes)(*to, *id).then(|| {
                     let mut written = self.seen.written(&bound.binds, Work::Dispatch);
                     union(&mut written, to.and_then(|to| self.reached.get(to)).map(|reached| reached.marked.clone()).unwrap_or_default());
                     (*id, *post, written)
-                })
+                });
+                if let Some(to) = *to {
+                    self.left(to, usize::from(!split), bound);
+                }
+                ran
             }
             Stmt::Dispatch { id, post } => {
                 let written = self.seen.written(&bound.binds, Work::Dispatch);

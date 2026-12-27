@@ -5,9 +5,12 @@
 //! by `match_priority` and then by name, and what one binds holds for the next, so an index-buffer section's
 //! `drawindexed = auto` draws the buffer the part's section bound.
 
+use fx_hash::FxMap;
 use xxmi_syntax::SectionKind;
 
 use crate::{Index, Lowered, Section, Stmt};
+
+const PAIRS: usize = 1 << 18;
 
 pub(crate) fn follows(program: &Lowered) -> Vec<(usize, usize)> {
     let draws = |section: &Section| {
@@ -15,12 +18,20 @@ pub(crate) fn follows(program: &Lowered) -> Vec<(usize, usize)> {
         Stmt::each(&section.body, &mut |stmt| any |= matches!(stmt, Stmt::Line { draws: true, .. }));
         any
     };
+    let overrides = || program.sections.iter().enumerate().filter(|(_, section)| section.kind == SectionKind::TextureOverride);
+    let mut drawing: FxMap<String, Vec<(usize, &Section)>> = FxMap::default();
+    for (at, section) in overrides().filter(|(_, section)| section.range.is_none()) {
+        if let Some(hash) = section.hash().filter(|_| draws(section)) {
+            drawing.entry(hash.to_ascii_lowercase()).or_default().push((at, section));
+        }
+    }
     let mut out = Vec::new();
-    for (at, part) in program.sections.iter().enumerate().filter(|(_, section)| section.kind == SectionKind::TextureOverride && section.range.is_some()) {
-        let Some(hash) = part.hash() else { continue };
-        let after = program.sections.iter().enumerate().filter(|(_, other)| other.kind == SectionKind::TextureOverride && other.range.is_none());
-        let after = after.filter(|(_, other)| other.hash().is_some_and(|theirs| theirs.eq_ignore_ascii_case(hash)) && other.order() > part.order() && draws(other));
-        out.extend(after.map(|(follower, _)| (at, follower)));
+    for (at, part) in overrides().filter(|(_, section)| section.range.is_some()) {
+        let after = part.hash().and_then(|hash| drawing.get(&hash.to_ascii_lowercase())).into_iter().flatten();
+        out.extend(after.filter(|(_, other)| other.order() > part.order()).map(|&(follower, _)| (at, follower)));
+        if out.len() > PAIRS {
+            xxmi_logic::give_up();
+        }
     }
     out
 }

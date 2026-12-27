@@ -121,3 +121,15 @@ fn separately_opened_inis_run_as_one_load_set_and_what_none_of_them_declares_is_
     let state = alone.press(vk("S"), &BTreeSet::new()).unwrap();
     assert_eq!((state.values["shoe"], state.unsaid.iter().map(String::as_str).collect::<Vec<_>>()), (1.0, vec![r"\x\tail", "hat"]));
 }
+
+#[test]
+fn what_a_toggle_s_list_does_as_it_lets_go_is_named_and_not_said_of_the_press() {
+    let taken = |kind: &str| {
+        let text = format!("[Constants]\nglobal persist $a = 0\nglobal $saw = 0\n[KeyT]\nkey = T\ntype = {kind}\n$a = 1\nrun = CommandListT\n[CommandListT]\npost $saw = 1\n[Present]\nif $saw == 1 && $a == 1\n$a = $a\nendif\n");
+        let of = Mod::open(&WWMI, vec![Ini::own(A, &text)]).unwrap();
+        let read = of.ask(&Whole { inis: &[A] }, &Silent).unwrap().said;
+        let press = &read.keys[0]["keyt"][0];
+        (press.groups.iter().flatten().any(|(_, sets)| sets.iter().any(|(name, _)| name == "saw")), press.unsaid.clone())
+    };
+    assert_eq!([taken("cycle"), taken("hold"), taken("toggle")], [(true, Vec::new()), (true, Vec::new()), (false, vec![String::from("saw")])]);
+}

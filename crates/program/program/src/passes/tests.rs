@@ -183,3 +183,21 @@ fn a_custom_shader_that_dispatches_and_draws_is_two_passes() {
     let works: Vec<(Work, Named)> = passes(&both).into_iter().map(|pass| (pass.1, pass.2)).collect();
     assert_eq!(works, [(Work::Dispatch, pairs(&[("cs-u5", "resourcepalette")])), (Work::Draw, pairs(&[("o0", "resourcetable")]))]);
 }
+
+#[test]
+fn a_pass_writes_what_its_slots_hold_as_it_works_whoever_bound_them_there() {
+    let written = |lines: &str, list: &str| passes(&format!("[CustomShaderA]\ncs = a.hlsl\n{lines}\ndispatch = 1, 1, 1\n[CommandListB]\n{list}\n[ResourceX]\n"))[0].2.clone();
+    let bound = pairs(&[("cs-u0", "resourcex")]);
+    assert_eq!(written("cs-u0 = ResourceX\npost cs-u0 = null", ""), bound, "a post line runs after the work");
+    assert_eq!(written("run = CommandListB", "cs-u0 = ResourceX"), bound, "a list leaves what it binds");
+    assert_eq!(written("run = CommandListB", "cs-u0 = ResourceX\npost cs-u0 = null"), bound, "its post lines wait for its caller's");
+    assert_eq!(written("pre run = CommandListB", "cs-u0 = ResourceX\npost cs-u0 = null"), [], "where a phase is named they run with it");
+    assert_eq!(written("cs-u0 = ResourceX\nrun = CommandListB", "cs-u0 = null"), []);
+    assert_eq!(written("cs-u1 = ResourceX\ncs-u0 = ref cs-u1\ncs-u1 = null", ""), bound, "a slot takes what another holds");
+}
+
+#[test]
+fn a_pass_is_not_said_to_write_what_an_earlier_list_left_bound() {
+    let left = PASS.replace("run = CustomShaderGather\n", "run = CommandListEarlier\nrun = CustomShaderGather\n[CommandListEarlier]\ncs-u6 = ResourceTable\n");
+    assert_eq!(passes(&left)[0].2, pairs(&[("cs-u5", "resourcepalette")]));
+}

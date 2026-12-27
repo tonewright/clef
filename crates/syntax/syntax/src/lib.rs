@@ -28,7 +28,7 @@ pub use draw_lines::{draw_line_numbers, draw_lines};
 pub use flow::Flow;
 pub use resource::{resource_at, resource_named, Resource, Rows, Texture};
 pub use section::{is_resource, numbered_part, pool_slot, SectionKind};
-pub use xxmi_expr::{ini_param, ini_param_at, ini_param_lane, params_slot, pixel_texture, PARAMS_SLOT, slot, Binary, Context, Expr, ExprError, Fault, Names, Node, Nodes, Optimistic, Referent, Register, Scopes, Work};
+pub use xxmi_expr::{ini_param, ini_param_at, ini_param_lane, ini_param_name, params_slot, pixel_texture, PARAMS_SLOT, slot, Binary, Context, Expr, ExprError, Fault, Names, Node, Nodes, Optimistic, Referent, Register, Scopes, Work};
 pub use xxmi_expr::{Side, Span, Stage, Unary, Variable};
 
 /// The loader's expressions, read and evaluated by `xxmi-expr`.

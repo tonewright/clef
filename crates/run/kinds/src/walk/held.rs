@@ -11,7 +11,7 @@ use xxmi_logic::expr::{self, Value};
 pub(in super::super) fn held(programs: &[&Program], maps: &[Vec<u32>], variables: usize) -> Vec<Option<f64>> {
     let mut moved = vec![false; variables];
     for (program, map) in programs.iter().zip(maps) {
-        let keyed = program.keys().iter().flat_map(|key| key.lists.iter().map(|(slot, _)| *slot).chain(key.unread.iter().copied()));
+        let keyed = program.keys().iter().flat_map(|key| key.lists.iter().map(|(slot, _)| *slot).chain(key.unread.iter().map(|&(slot, _)| slot)));
         let written = (0..map.len()).filter(|&slot| program.written_past_constants[slot] || program.persist[slot]);
         for id in written.chain(keyed).map(|slot| map[slot]).filter(|&id| id != u32::MAX) {
             moved[id as usize] = true;

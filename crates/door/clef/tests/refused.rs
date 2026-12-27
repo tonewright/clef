@@ -34,6 +34,18 @@ fn a_mod_asking_more_work_than_is_done_for_one_is_refused() {
 }
 
 #[test]
+fn a_mod_whose_parts_pair_with_or_ask_of_more_than_is_held_is_refused() {
+    let many = |count: usize, text: &dyn Fn(usize) -> String| (0..count).map(text).collect::<String>();
+    let pairs = many(1000, &|i| format!("[TextureOverrideA{i}]\nhash = aabbccdd\nmatch_first_index = {i}\nmatch_index_count = 3\n[TextureOverrideZ{i}]\nhash = aabbccdd\ndrawindexed = auto\n"));
+    let parts = many(200, &|i| format!("[TextureOverrideP{i}]\nhash = 11111111\nmatch_first_index = {i}\nmatch_index_count = 3\ndrawindexed = 3, 0, 0\n"));
+    let tests = many(64, &|i| format!("if ps-t{i} == 7\n$x = 1\nendif\n"));
+    let tags = many(200, &|i| format!("[TextureOverrideT{i}]\nhash = {:08x}\nfilter_index = 7\n", 0x2000_0000 + i));
+    for ini in [pairs, format!("[Constants]\nglobal $x = 0\n[Present]\n{tests}{parts}{tags}")] {
+        assert_eq!(asked(&ini).err(), Some(Refused::TooLarge));
+    }
+}
+
+#[test]
 fn lists_run_from_each_other_are_followed_across_inis_to_the_depth_limit_past_which_the_mod_is_refused() {
     let chain = |last: usize| {
         let list = |i: usize| if i == last { format!("[CommandList{i}]\n$hat = 1\n") } else { format!("[CommandList{i}]\nrun = CommandList\\{}\\{}\n", ["a", "b"][(i + 1) % 2], i + 1) };

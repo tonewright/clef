@@ -19,6 +19,7 @@ pub(super) struct Namer {
     pub(super) atoms: FxMap<u64, usize>,
     pub(super) atom_names: Vec<String>,
     pub(super) declared: FxSet<String>,
+    pub(super) pressed: FxSet<String>,
     pub(super) locals: FxMap<String, FxSet<String>>,
     pub(super) namespace: Option<String>,
     /// The section being read, lowercased.
@@ -118,9 +119,10 @@ impl Namer {
     pub(super) fn parameter(&mut self, raw: &str) -> usize {
         self.key.clear();
         self.key.push(PARAMETER);
-        let from = self.key.len();
-        self.key.push_str(raw);
-        self.key[from..].make_ascii_lowercase();
+        match xxmi_syntax::ini_param_name(raw.as_bytes()) {
+            Some(name) => self.key.push_str(&name),
+            None => self.key.push_str(&raw.to_ascii_lowercase()),
+        }
         Self::intern(&mut self.slots, &mut self.names, &self.key)
     }
 
@@ -129,6 +131,26 @@ impl Namer {
         self.key.push_str(name);
         self.key.make_ascii_lowercase();
         Self::intern(&mut self.slots, &mut self.names, &self.key)
+    }
+
+    pub(super) fn named(&mut self, raw: &str, local: bool) -> usize {
+        self.buffer.clear();
+        self.buffer.push_str(raw);
+        self.buffer.make_ascii_lowercase();
+        if local {
+            let name = std::mem::take(&mut self.buffer);
+            let slot = self.local(&name);
+            self.buffer = name;
+            return slot;
+        }
+        match &self.namespace {
+            Some(ns) if !self.buffer.contains('\\') && self.declared.contains(&self.buffer) => {
+                self.key.clear();
+                xxmi_syntax::namespace::qualify(&mut self.key, ns, &self.buffer);
+                Self::intern(&mut self.slots, &mut self.names, &self.key)
+            }
+            _ => Self::intern(&mut self.slots, &mut self.names, &self.buffer),
+        }
     }
 
     pub(super) fn local(&mut self, name: &str) -> usize {
@@ -145,20 +167,8 @@ impl Names for Namer {
         self.buffer.clear();
         self.buffer.push_str(raw);
         self.buffer.make_ascii_lowercase();
-        if self.has_locals && self.locals.get(&self.section).is_some_and(|l| l.contains(&self.buffer)) {
-            let name = std::mem::take(&mut self.buffer);
-            let slot = self.local(&name);
-            self.buffer = name;
-            return slot;
-        }
-        match &self.namespace {
-            Some(ns) if !self.buffer.contains('\\') && self.declared.contains(&self.buffer) => {
-                self.key.clear();
-                xxmi_syntax::namespace::qualify(&mut self.key, ns, &self.buffer);
-                Self::intern(&mut self.slots, &mut self.names, &self.key)
-            }
-            _ => Self::intern(&mut self.slots, &mut self.names, &self.buffer),
-        }
+        let local = self.has_locals && self.locals.get(&self.section).is_some_and(|l| l.contains(&self.buffer));
+        self.named(raw, local)
     }
 
     fn atom(&mut self, raw: &str) -> usize {

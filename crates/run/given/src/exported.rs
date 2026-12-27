@@ -75,7 +75,7 @@ pub fn fixed(programs: &[&Program], inputs: &Inputs) -> FxMap<String, Sym> {
     for program in programs {
         let name = |slot: usize| program.index.names[slot].as_str();
         written.extend((0..program.index.names.len()).filter(|&slot| program.written_past_constants[slot]).map(name));
-        written.extend(program.keys().iter().flat_map(|key| &key.unread).map(|&slot| name(slot)));
+        written.extend(program.keys().iter().flat_map(|key| &key.unread).map(|&(slot, _)| name(slot)));
         let body = program.section("constants").map_or(&[][..], |at| &program.sections[at].body[..]);
         let numbered = |stmt: &Stmt| matches!(stmt, Stmt::Set { value: Some(value), .. } if value.number(&program.nodes).is_some());
         for stmt in body.iter().filter(|stmt| !numbered(stmt)) {

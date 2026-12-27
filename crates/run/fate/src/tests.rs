@@ -43,7 +43,7 @@ fn a_variable_is_read_first_unless_every_way_writes_it_before() {
                  if $y + $z + $w + $v == 1\n$out = 1\nendif\n";
     assert_eq!(read_first_of(lines), ["x", "y", "c", "v"]);
     assert_eq!(read_first_of("[Present]\nif $c == 1\n$s = 0\nelse if $s == 1\n$o = 1\nendif\n"), ["c", "s"]);
-    assert_eq!(read_first_of("[CommandListLocal]\nif $c == 1\nlocal $t = 1\nendif\nif $t == 1\n$o = 1\nendif\n"), ["c"]);
+    assert_eq!(read_first_of("[CommandListLocal]\nif $c == 1\nlocal $t = 1\nif $t == 1\n$o = 1\nendif\nendif\n"), ["c"]);
 }
 
 #[test]

@@ -117,3 +117,21 @@ fn a_shared_variable_starts_where_the_last_line_of_any_ini_leaves_it_and_a_post_
     let sets = "[Constants]\n$\\p\\x = 7\n";
     assert_eq!([declared([sets, &own("")]), declared([sets, &own("$x = 3\n")]), declared([&own("$x = 3\n"), sets]), declared([&own("post $x = 3\n"), sets])], [7.0, 3.0, 7.0, 3.0]);
 }
+
+#[test]
+fn a_cycle_steps_as_many_positions_as_the_longest_list_it_states_whatever_the_list_holds() {
+    let stepped = |lines: &str| {
+        let program = Program::read(&format!("[KeyK]\nkey = K\ntype = cycle\n$b = 1,2\n{lines}\n"));
+        (program.keys()[0].positions(), program.keys()[0].glides)
+    };
+    assert_eq!(["", "$a = 0,1,q,3", "transition = 0,0,0", "transition = 0,5", "release_transition = 5"].map(stepped), [(2, false), (4, false), (3, false), (2, true), (2, true)]);
+}
+
+#[test]
+fn a_key_s_condition_is_read_to_the_length_the_loader_holds_and_a_cycle_s_whole() {
+    let read = |kind: &str| {
+        let program = Program::read(&format!("[KeyK]\nkey = K\ntype = {kind}\n$a = 1\ncondition = $b == 1{} && $c == 5\n", " ".repeat(260)));
+        program.index.names.iter().any(|name| name == "c")
+    };
+    assert_eq!([read("hold"), read("cycle")], [false, true]);
+}

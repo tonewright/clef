@@ -30,7 +30,7 @@ pub use literal::{dxgi_format, dxgi_name, literal};
 pub use names::{Names, Optimistic, Referent, Scopes, Variable};
 pub use slot::{params_slot, pixel_texture, slot, Register, Stage, Work, PARAMS_SLOT};
 pub use screen::{screen_side, Side};
-pub use target::{ini_param, ini_param_at, ini_param_lane};
+pub use target::{ini_param, ini_param_at, ini_param_lane, ini_param_name};
 
 /// A byte range of the source.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]

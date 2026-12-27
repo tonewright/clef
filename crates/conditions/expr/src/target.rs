@@ -492,6 +492,11 @@ pub fn ini_param_at(bytes: &[u8]) -> Option<(usize, u32)> {
     scan_unsigned(&bytes[1..]).filter(|(len, _)| 1 + len == bytes.len()).map(|(_, index)| (lane, index))
 }
 
+/// An ini param by one spelling, `x` and `X 0` both `x0`; `None` for no ini param.
+pub fn ini_param_name(bytes: &[u8]) -> Option<String> {
+    ini_param_at(bytes).map(|(lane, index)| format!("{}{index}", ["x", "y", "z", "w"][lane]))
+}
+
 /// The lane of `t120` an ini param name names, as `index * 4 + lane`; `None` for no ini param.
 pub fn ini_param_lane(bytes: &[u8]) -> Option<u32> {
     ini_param_at(bytes).map(|(lane, index)| index.saturating_mul(4).saturating_add(lane as u32))

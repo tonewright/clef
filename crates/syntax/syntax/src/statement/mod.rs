@@ -69,7 +69,7 @@ pub enum Statement {
     Global { name: Span, value: Option<Span>, persist: bool, locked: bool },
     RefusedGlobal(Refusal),
     Local { name: Span, value: Option<Expr> },
-    Assign { target: Span, value: Expr },
+    Assign { target: Span, value: Expr, local: bool },
     If(Expr),
     ElseIf(Expr),
     Else,

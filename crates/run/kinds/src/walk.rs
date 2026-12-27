@@ -158,7 +158,7 @@ impl<'a> Walk<'a> {
         }
         for key in program.keys() {
             let glides = key.lists.iter().filter(|_| key.glides).map(|(slot, _)| *slot);
-            for id in key.unread.iter().copied().chain(glides).filter_map(|slot| self.id(slot)).collect::<Vec<_>>() {
+            for id in key.unread.iter().map(|&(slot, _)| slot).chain(glides).filter_map(|slot| self.id(slot)).collect::<Vec<_>>() {
                 self.facts[id as usize].open = true;
             }
             let (mut guards, mut cursor) = (Vec::new(), false);

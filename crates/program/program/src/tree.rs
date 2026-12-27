@@ -105,6 +105,10 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
         declarations = Some(read);
     }
     namer.declared.extend(names.namespace_globals());
+    namer.pressed = keys.iter().flat_map(|&at| document.body(at)).filter_map(|(_, line)| match line.kind {
+        Kind::Entry { key, .. } if text(key).trim().starts_with('$') => Some(bare(xxmi_syntax::namespace::bare(text(key).trim()))),
+        _ => None,
+    }).collect();
 
     let mut program = Lowered { declared: document.declared_namespace().map(|value| String::from_utf8_lossy(value).into_owned()), ..Lowered::default() };
     let mut index = Index { lines: vec![u32::MAX; document.lines().len()], spelled, ..Index::default() };
@@ -194,6 +198,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
             runs: Vec::new(),
             away: Vec::new(),
             targets: Vec::new(),
+            timed: 0,
         };
         let entries: Vec<(Span, Span)> = document
             .body(at)
@@ -214,7 +219,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
                 stated = true;
                 let spans = match key.kind {
                     ToggleKind::Cycle => xxmi_cycle::entries(text(value)).into_iter().map(|one| within(value, text(value), one)).collect(),
-                    _ => vec![value],
+                    _ => vec![Span { to: text(value).char_indices().nth(CONDITION).map_or(value.to, |(cut, _)| value.from + cut as u32), ..value }],
                 };
                 key.conditions = spans.into_iter().map(|span| (span.from < span.to).then(|| key_condition(document.source(), span, names, &mut namer, &mut scratch)).flatten()).collect();
             }
@@ -275,6 +280,9 @@ fn within(span: Span, whole: &str, part: &str) -> Span {
     let from = span.from + (part.as_ptr() as usize - whole.as_ptr() as usize) as u32;
     Span { from, to: from + part.len() as u32 }
 }
+
+// The loader reads a condition that is not a cycle's into a buffer of MAX_PATH.
+const CONDITION: usize = 259;
 
 /// A `[Key*]` section's `condition`, parsed as the loader parses it; `None` where it refuses the expression.
 pub(super) fn key_condition(source: &[u8], value: Span, names: &dyn Names, namer: &mut Namer, scratch: &mut Nodes) -> Option<Expr> {
@@ -374,22 +382,31 @@ impl<'s> Lower<'_, 's> {
                 None => arms.push((None, rest)),
             }
         }
-        arms.iter_mut().for_each(|(_, body)| crate::permuted::unmoved(body, &self.namer.binding_names));
+        if !self.pressed(&arms) {
+            arms.iter_mut().for_each(|(_, body)| crate::permuted::unmoved(body, &self.namer.binding_names));
+        }
         self.level -= 1;
         Stmt::If(arms)
+    }
+
+    // Whether a key alone picks the arm: what it moves is moved for the player, and not another shader's layout.
+    fn pressed(&self, arms: &[(Option<Expr>, Vec<Stmt>)]) -> bool {
+        let (mut slots, mut atoms) = (Vec::new(), Vec::new());
+        arms.iter().filter_map(|(when, _)| *when).for_each(|when| xxmi_logic::expr::reads(&self.namer.nodes, when, &mut slots, &mut atoms));
+        atoms.is_empty() && slots.iter().any(|&slot| self.namer.pressed.contains(xxmi_syntax::namespace::bare(&self.namer.names[slot])))
     }
 
     fn statement(&mut self, at: u32) -> Option<Stmt> {
         let line = self.list.lines[at as usize];
         let post = line.phase == Phase::Post;
         let (stmt, target): (Stmt, Option<String>) = match line.statement {
-            Statement::Assign { target, value } => {
-                let slot = self.variable(target);
+            Statement::Assign { target, value, local } => {
+                let slot = self.named(target, local);
                 let value = Some(self.expression(value));
                 (Stmt::Set { slot, value, post, id: 0 }, None)
             }
             Statement::Local { name, value } => {
-                let slot = self.variable(name);
+                let slot = self.named(name, true);
                 let value = Some(match value {
                     Some(v) => self.expression(v),
                     None => expr::number(self.namer, 0.0),
@@ -397,7 +414,7 @@ impl<'s> Lower<'_, 's> {
                 (Stmt::Set { slot, value, post, id: 0 }, None)
             }
             Statement::Global { name, value, persist, .. } => {
-                let slot = self.variable(name);
+                let slot = self.named(name, false);
                 if self.persist.contains_key(&slot) {
                     return None;
                 }
@@ -508,9 +525,8 @@ impl<'s> Lower<'_, 's> {
         xxmi_syntax::statement::unphased(self.text(self.document.lines()[line.line as usize].text))
     }
 
-    fn variable(&mut self, name: Span) -> usize {
-        let name = self.text(name).trim_start_matches('$');
-        self.namer.variable(name)
+    fn named(&mut self, name: Span, local: bool) -> usize {
+        self.namer.named(self.text(name).trim_start_matches('$'), local)
     }
 
     /// A `[Constants]` initialiser, which the loader has already found static.
@@ -537,13 +553,15 @@ fn lower(nodes: &Nodes, root: xxmi_syntax::Expr, source: &[u8], namer: &mut Name
     let node = match nodes.get(root) {
         Syntax::Number { at, value } => Node::Num(text(at).parse::<f64>().unwrap_or(f64::from(value))),
         Syntax::Variable(span) if namer.presence_unset && presence(text(span)) => Node::Num(1.0),
-        Syntax::Variable(span) | Syntax::Local(span) => Node::Var(namer.variable(text(span).trim_start_matches('$')) as u32),
+        Syntax::Variable(span) => Node::Var(namer.named(text(span).trim_start_matches('$'), false) as u32),
+        Syntax::Local(span) => Node::Var(namer.named(text(span).trim_start_matches('$'), true) as u32),
         Syntax::Target(span) => crate::pools::read(text(span), namer).unwrap_or_else(|| Node::Atom(namer.register(text(span)) as u32)),
         Syntax::Keyword(span) => match xxmi_syntax::expr::literal(span.of(source)) {
             Some(value) => Node::Num(f64::from(value)),
             None => Node::Atom(namer.atom(text(span)) as u32),
         },
-        Syntax::IniParam(span) | Syntax::Scissor(span) | Syntax::Shader(span) => Node::Atom(namer.atom(text(span)) as u32),
+        Syntax::IniParam(span) => Node::Atom(namer.atom(&xxmi_syntax::ini_param_name(span.of(source)).unwrap_or_default()) as u32),
+        Syntax::Scissor(span) | Syntax::Shader(span) => Node::Atom(namer.atom(text(span)) as u32),
         Syntax::Unary(Unary::Plus, inner) => return lower(nodes, inner, source, namer, level + 1),
         Syntax::Unary(Unary::Not, inner) => Node::Not(lower(nodes, inner, source, namer, level + 1)),
         Syntax::Unary(Unary::Minus, inner) => {

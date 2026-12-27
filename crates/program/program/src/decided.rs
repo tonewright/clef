@@ -75,7 +75,7 @@ pub(crate) fn decided(program: &Lowered, sections: &[usize]) -> Decided {
 fn pressed(program: &Lowered, out: &mut [bool]) {
     for key in program.keys() {
         key.conditions.iter().flatten().for_each(|condition| read(program, *condition, out));
-        key.lists.iter().map(|(slot, _)| slot).chain(&key.unread).for_each(|slot| out[*slot] = true);
+        key.lists.iter().map(|(slot, _)| slot).chain(key.unread.iter().map(|(slot, _)| slot)).for_each(|slot| out[*slot] = true);
     }
 }
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use fx_hash::FxMap;
+use xxmi_program::ToggleKind;
 use xxmi_logic::{symbolic::{num, Leaf, Want}, Diagram};
 use super::super::{Position, When};
 use super::{weigh::holds_lost, Machine, Path, Phase};
@@ -63,7 +64,12 @@ impl Machine<'_> {
                     if lost || wide {
                         self.work.wide.insert(key.section.clone());
                     }
-                    let unsaid = sets.iter().filter(|_| lost).map(|(name, _)| name.clone()).collect();
+                    // A toggle's `post` lines run at the press that lets it go, where a hold's run in the one it is told by.
+                    let (after, later) = match key.kind {
+                        ToggleKind::Toggle => (Vec::new(), after),
+                        _ => (after, Vec::new()),
+                    };
+                    let unsaid = sets.iter().filter(|_| lost).map(|(name, _)| name).chain(later.iter().map(|(name, _)| name)).cloned().collect();
                     let mut position = Position { guard, before, sets, after, groups: Vec::new(), unsaid, on_screen, runs: ran.is_some() };
                     if let Some(at) = next {
                         let rested = rested.get_or_insert_with(|| self.next_frame((home, at), &pulses, &position, true));

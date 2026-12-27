@@ -77,3 +77,17 @@ fn a_slot_bound_before_a_run_is_written_where_some_way_to_its_dispatch_leaves_it
     assert_eq!([runs.writes(ids[0], "cs-u5"), runs.writes(ids[0], "cs-u6"), runs.writes(ids[1], "cs-u6"), runs.writes(ids[1], "cs-t0")], [true, false, true, false]);
     assert_eq!([runs.writes(ids[0], "cs-u7"), runs.reaches(ids[0], "cs-u7"), runs.reaches(ids[0], "cs-u6")], [false, true, false]);
 }
+
+#[test]
+fn a_slot_is_followed_once_through_each_list_of_a_ladder_of_two_inis() {
+    let (rungs, mut inis) = (14, [String::from("namespace = A\n"), String::from("namespace = B\n")]);
+    for rung in 0..rungs {
+        let runs: String = (0..3).map(|side| format!("if $x == {side}\ncs-u{} = null\nrun = CommandList\\{}\\L{}\nendif\n", 10 + rung * 3 + side, ["B", "A"][rung % 2], rung + 1)).collect();
+        inis[rung % 2] += &format!("[CommandListL{rung}]\n{runs}");
+    }
+    inis[rungs % 2] += &format!("[CommandListL{rungs}]\nrun = CustomShaderPass\n[CustomShaderPass]\ncs = Pass.hlsl\ndispatch = 1, 1, 1\n");
+    let bound: String = (0..60).map(|slot| format!("cs-u{slot} = ResourceMine\n")).collect();
+    let mine = format!("namespace = Mine\n[TextureOverrideBody]\nhash = aa\n{bound}run = CommandList\\A\\L0\n[ResourceMine]\n");
+    let (programs, writes) = written(&[&mine, &inis[0], &inis[1]]);
+    assert_eq!(writes.runs(0).run(run_of(&programs[0])).len(), 60);
+}

@@ -118,7 +118,7 @@ fn kept(open: &dyn Fn() -> Result<Mod, String>, asks: &BTreeMap<&str, Vec<&str>>
     let held = store.0.into_inner().unwrap_or_else(PoisonError::into_inner);
     let same = again == said && spelled(&again) == spelled(said);
     println!("{:>8} ms  {:>8} bytes kept, {}", took.as_millis(), held.values().map(Vec::len).sum::<usize>(), match (same, missed) { (true, 0) => "read back the same", (true, _) => "NOT FOUND AGAIN", _ => "NOT THE SAME" });
-    Ok(())
+    if (same, missed) == (true, 0) { Ok(()) } else { Err(String::from("kept answers were not read back as they were said")) }
 }
 
 fn spelled(said: &[Answer<Read>]) -> String {

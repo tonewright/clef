@@ -219,7 +219,7 @@ struct Values {
 impl Given {
     fn note(&mut self, statement: Statement, armed: bool, nodes: &Nodes, lowered: &dyn Fn(Span) -> String) {
         let (name, value) = match statement {
-            Statement::Assign { target, value } => (lowered(target), number(nodes, value)),
+            Statement::Assign { target, value, .. } => (lowered(target), number(nodes, value)),
             Statement::Global { name, value, .. } => (lowered(name), value.map_or(Some(0.0), |value| lowered(value).trim().parse().ok())),
             Statement::Local { name, .. } => (lowered(name), None),
             _ => return,

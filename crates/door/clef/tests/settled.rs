@@ -87,3 +87,14 @@ fn a_part_testing_more_tags_than_are_tried_together_is_answered() {
     let read = Mod::open(&WWMI, vec![Ini::own("Mods\\a.ini", &ini)]).unwrap().ask(&Draws { inis: &["Mods\\a.ini"] }, &world).unwrap().said;
     assert!(read[0].calls.iter().any(|call| call.count == 30 && call.condition.is_always()));
 }
+
+#[test]
+fn a_switch_a_draw_or_a_key_tests_between_two_whole_numbers_is_named_and_a_slider_s_own_bounds_are_not() {
+    let named = |steps: &str, lines: &str| {
+        let ini = format!("[Constants]\nglobal persist $x = 0\nglobal $z = 0\n[KeyX]\nkey = X\ntype = cycle\n$x = {steps}\n[KeyZ]\nkey = Z\ntype = cycle\n$z = 0,1\n{lines}\n");
+        drawn(&[ini], "x", 0).1
+    };
+    let draw = format!("{PART}if $x == 1.5\ndrawindexed = 30, 0, 0\nendif");
+    assert_eq!([named("0.5,1.5", &draw), named("0.5,1.5", "condition = $x == 1.5"), named("0,1,2", &draw)], [1, 1, 0]);
+    assert_eq!(named("0.5,1.5", "[Present]\nif $x < 0\n$x = 0\nendif"), 0);
+}

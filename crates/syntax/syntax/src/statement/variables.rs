@@ -59,8 +59,9 @@ pub(super) fn variable(reader: &mut Reader, key: Span, value: Span, text: Span) 
     if name_bytes.last() == Some(&b']') || !writable(reader, name_bytes) {
         return None;
     }
+    let local = reader.scopes.contains(name_bytes);
     let value = reader.expression(value)?;
-    Some(if declare { Statement::Local { name, value: Some(value) } } else { Statement::Assign { target: name, value } })
+    Some(if declare { Statement::Local { name, value: Some(value) } } else { Statement::Assign { target: name, value, local } })
 }
 
 fn condition(reader: &mut Reader, text: Span, prefix: usize) -> Option<expr::Expr> {

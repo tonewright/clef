@@ -12,7 +12,13 @@ use crate::passes::dispatches;
 use crate::{Program, Stmt};
 
 type Reach<'a> = &'a dyn Fn(usize, usize) -> Option<(usize, usize)>;
-type Handed = FxSet<(usize, usize, Vec<String>)>;
+type Hops = Vec<(Hop, Vec<u32>)>;
+
+#[derive(Clone, Copy)]
+enum Hop {
+    Pass(usize, Work),
+    Section(usize, usize),
+}
 
 /// Each slot every pass of a load set writes, its runs across inis followed.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -61,12 +67,13 @@ impl Writes {
             program.index.passes.iter().map(|pass| ((pass.section, pass.work), once(pass.writes.iter().map(|&(slot, _)| named(slot))))).collect()
         };
         let mut out = Writes { passes: programs.iter().map(|program| own(program)).collect(), runs: vec![Runs::default(); programs.len()], entered: vec![Runs::default(); programs.len()] };
+        let mut hops = FxMap::default();
         for (q, program) in programs.iter().enumerate() {
             for handed in &program.index.handed {
                 let slots = once(handed.bound.iter().map(|&(slot, _)| program.index.bindings[slot as usize].clone()));
                 let mut dispatched = Vec::new();
                 match reach(q, handed.run) {
-                    Some(to) => out.hand((programs, reach), to, &slots, (crate::DEPTH, &mut dispatched, &mut FxSet::default())),
+                    Some(to) => slots.iter().for_each(|slot| out.hand((programs, reach), &mut hops, to, (slot, &mut dispatched))),
                     None if dispatches(None, program.elsewhere.get(&handed.run).map(String::as_str)) == Some(true) => dispatched = slots.into_iter().filter(|slot| written(slot, Work::Dispatch).is_some()).collect(),
                     None => {}
                 }
@@ -119,30 +126,42 @@ impl Writes {
         self.entered.get(q).cloned().unwrap_or_default()
     }
 
-    fn hand(&mut self, (programs, reach): (&[&Program], Reach), (q, section): (usize, usize), slots: &[String], (depth, dispatched, seen): (usize, &mut Vec<String>, &mut Handed)) {
-        let Some(program) = programs.get(q).filter(|_| seen.insert((q, section, slots.to_vec()))) else { return };
-        let carried = |closed: &[u32]| -> Vec<String> { slots.iter().filter(|slot| !closed.iter().any(|&at| program.index.bindings[at as usize] == **slot)).cloned().collect() };
-        for pass in &program.index.passes {
-            for (_, closed) in pass.anew.iter().filter(|(from, _)| *from == section) {
-                for slot in carried(closed).into_iter().filter(|slot| written(slot, pass.work).is_some()) {
-                    if pass.work == Work::Dispatch {
-                        push(dispatched, &slot);
+    fn hand(&mut self, (programs, reach): (&[&Program], Reach), hops: &mut FxMap<(usize, usize), Hops>, to: (usize, usize), (slot, dispatched): (&str, &mut Vec<String>)) {
+        let (mut met, mut round) = (FxSet::from_iter([to]), vec![to]);
+        for _ in 0..=crate::DEPTH {
+            let mut next = Vec::new();
+            for (q, section) in round {
+                let Some(program) = programs.get(q) else { continue };
+                let open = |closed: &[u32]| !closed.iter().any(|&at| program.index.bindings[at as usize] == slot);
+                for (hop, _) in hops.entry((q, section)).or_insert_with(|| hopped(program, section, &|run| reach(q, run))).iter().filter(|(_, closed)| open(closed)) {
+                    match *hop {
+                        Hop::Pass(pass, work) if written(slot, work).is_some() => {
+                            if work == Work::Dispatch {
+                                push(dispatched, slot);
+                            }
+                            push(self.passes[q].entry((pass, work)).or_default(), slot);
+                        }
+                        Hop::Pass(..) => {}
+                        Hop::Section(q, section) => if met.insert((q, section)) {
+                            next.push((q, section));
+                        },
                     }
-                    push(self.passes[q].entry((pass.section, pass.work)).or_default(), &slot);
                 }
             }
-        }
-        if depth == 0 {
-            return;
-        }
-        for handed in &program.index.handed {
-            for (_, closed) in handed.anew.iter().filter(|(from, _)| *from == section) {
-                if let Some(to) = reach(q, handed.run) {
-                    self.hand((programs, reach), to, &carried(closed), (depth - 1, &mut *dispatched, &mut *seen));
-                }
-            }
+            round = next;
         }
     }
+}
+
+fn hopped(program: &Program, section: usize, reach: &dyn Fn(usize) -> Option<(usize, usize)>) -> Hops {
+    let from = |anew: &'_ [(usize, Vec<u32>)]| anew.iter().filter(|(from, _)| *from == section).map(|(_, closed)| closed.clone()).collect::<Vec<_>>();
+    let passes = program.index.passes.iter().flat_map(|pass| from(&pass.anew).into_iter().map(|closed| (Hop::Pass(pass.section, pass.work), closed)));
+    let runs = program.index.handed.iter().flat_map(|handed| {
+        let ways = from(&handed.anew);
+        let to = if ways.is_empty() { None } else { reach(handed.run) };
+        to.into_iter().flat_map(move |(q, section)| ways.clone().into_iter().map(move |closed| (Hop::Section(q, section), closed)))
+    });
+    passes.chain(runs).collect()
 }
 
 fn once(slots: impl Iterator<Item = String>) -> Vec<String> {

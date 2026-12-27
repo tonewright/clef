@@ -377,8 +377,8 @@ pub struct Key {
     /// Every variable it moves and the values it steps through; a non-cycle's one value. A value that is not a number
     /// leaves its list out.
     pub lists: Vec<(usize, Vec<f64>)>,
-    /// Every variable a line moves by a value that is not a number.
-    pub unread: Vec<usize>,
+    /// Every variable a line moves by a value that is not a number, and how many it lists.
+    pub unread: Vec<(usize, usize)>,
     /// Whether its values move over a `transition` time, through every value between them.
     pub glides: bool,
     /// Each position's `run`, where the ini holds the section it names.
@@ -386,6 +386,7 @@ pub struct Key {
     /// Each position's `run` of a list another ini holds, as the target names it.
     pub away: Vec<Option<String>>,
     pub(super) targets: Vec<Option<String>>,
+    pub(super) timed: usize,
 }
 
 impl Key {
@@ -415,11 +416,11 @@ impl Key {
         self.runs.iter().any(Option::is_some)
     }
 
-    /// How many positions a press steps through: the longest of its lists, conditions and runs, and one for a key
+    /// How many positions a press steps through: the longest of its lists, conditions, runs and transitions, and one for a key
     /// that is not a cycle.
     pub fn positions(&self) -> usize {
         let lists = self.lists.iter().map(|(_, values)| values.len());
-        lists.chain([self.conditions.len(), self.runs.len(), 1]).max().unwrap_or(1)
+        lists.chain(self.unread.iter().map(|(_, count)| *count)).chain([self.conditions.len(), self.runs.len(), self.timed, 1]).max().unwrap_or(1)
     }
 
     /// How a cycle goes from one of its positions to the next.
@@ -596,7 +597,7 @@ pub(super) fn key_line(key: &mut Key, left: &str, right: &str, single: Option<f6
         match values.filter(|v| !v.is_empty()) {
             Some(values) if !key.lists.iter().any(|(had, _)| *had == slot) => key.lists.push((slot, values)),
             Some(_) => {}
-            None => key.unread.push(slot),
+            None => key.unread.push((slot, if key.kind == ToggleKind::Cycle { xxmi_cycle::entries(right).len() } else { 1 })),
         }
         return;
     }
@@ -618,7 +619,15 @@ pub(super) fn key_settings(key: &mut Key, entries: &[(&str, &str)]) {
     key.kind = first("type").map_or(ToggleKind::Activate, kind_of);
     key.wrap = first("wrap").and_then(boolean).unwrap_or(true);
     key.smart = first("smart").and_then(boolean).unwrap_or(true);
-    key.glides = first("transition").is_some_and(|time| time.parse::<f64>() != Ok(0.0));
+    let glides = |times: &str| match key.kind {
+        ToggleKind::Cycle => xxmi_cycle::cycle(times).into_iter().flatten().any(|time| time != 0.0),
+        _ => times.parse::<f64>().is_ok_and(|time| time != 0.0),
+    };
+    key.glides = ["transition", "release_transition"].into_iter().filter_map(first).any(glides);
+    if key.kind == ToggleKind::Cycle {
+        let timed = ["transition", "release_transition", "transition_type", "release_transition_type"];
+        key.timed = timed.into_iter().filter_map(first).map(|times| xxmi_cycle::entries(times).len()).max().unwrap_or(0);
+    }
 }
 
 fn boolean(word: &str) -> Option<bool> {

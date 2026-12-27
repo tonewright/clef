@@ -22,6 +22,8 @@ impl Lowered {
     }
 }
 
+const QUESTIONS: usize = 1 << 20;
+
 /// The questions `programs`, read together under the framework's tags `under`, ask of what the game binds.
 pub fn foreseen(programs: &[Program], under: &Filters) -> Foreseen {
     let mut out = Foreseen::default();
@@ -59,12 +61,17 @@ pub fn foreseen(programs: &[Program], under: &Filters) -> Foreseen {
         false => BTreeSet::new(),
     };
     parts.insert((None, None));
+    let mut asked = 0;
     for &part in &parts {
         out.textures.extend(textures.iter().map(|&at| (part, at)));
         out.buffers.extend(buffers.iter().map(|&at| (part, at)));
         out.binds.extend(bound.iter().map(|&at| (part, at)));
         out.looks.extend(looked.iter().map(|&at| (part, at)));
         let hashes: BTreeSet<u64> = tagged.iter().filter(|tag| tag.reaches(part.0, part.1)).filter_map(|tag| tag.hash).collect();
+        asked += textures.len() * hashes.len();
+        if asked > QUESTIONS {
+            xxmi_logic::give_up();
+        }
         out.tagged.extend(textures.iter().flat_map(|&at| hashes.iter().map(move |&hash| (part, at, hash))));
         out.pictures.extend(pictures.iter().map(|&(at, dhash)| (part, at, dhash)));
     }

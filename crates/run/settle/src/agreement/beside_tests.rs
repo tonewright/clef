@@ -17,7 +17,7 @@ use crate::{settle_together, Settled};
 const NAMES: [&str; 3] = ["a", "b", "c"];
 
 fn owner(header: &str) -> usize {
-    match header.starts_with("[CommandList") || header.starts_with("[TextureOverride") || header.starts_with("[Present") {
+    match header.starts_with("[CommandList") || header.starts_with("[CustomShader") || header.starts_with("[TextureOverride") || header.starts_with("[Present") {
         true => header.bytes().fold(7usize, |all, byte| all.wrapping_mul(31).wrapping_add(usize::from(byte))) % NAMES.len(),
         false => 0,
     }
@@ -28,7 +28,7 @@ fn owner(header: &str) -> usize {
 // None nulls a resource, as no ini is told that another did.
 // An override starts what it writes afresh, as it would keep what another ini left for the first frames alone.
 fn named(line: &str, (at, header): (usize, &str)) -> String {
-    let (present, list) = (header == "[Present]", header.starts_with("[CommandList"));
+    let (present, list) = (header == "[Present]", header.starts_with("[CommandList") || header.starts_with("[CustomShader"));
     let writes = ["pre ", "post "].iter().fold(line, |line, phase| line.strip_prefix(phase).unwrap_or(line)).starts_with("$flag");
     let nulls = line.contains("Resource") && line.ends_with(" = null");
     if nulls || list && (writes || line.contains("Resource") && !line.starts_with("if") && !line.starts_with("else")) {
@@ -60,9 +60,15 @@ fn apart(sections: &[Section]) -> Vec<String> {
                 Some(flag) => NAMES.iter().flat_map(|name| ["", "own"].map(|own| format!("global $flag{}{name}{own}{}\n", &flag[..1], &flag[1..]))).collect(),
                 None => vec![format!("{line}\n")],
             }).collect(),
-            _ => body.lines().map(|line| named(line, (at, header))).collect(),
+            _ => {
+                let local = body.contains("local $tmp");
+                let lines = body.lines().filter(|line| local || !line.starts_with("$tmp ="));
+                lines.map(|line| named(line, (at, header))).map(|line| if local { line } else { line.replace("$tmp", "$\\a\\tmp") }).collect()
+            }
         };
         for (list, holds) in &lists {
+            let shader = format!("CustomShaderC{}", &list[1..]);
+            body = body.replace(&shader, &format!("CustomShader\\{}\\C{}", NAMES[owner(&format!("[{shader}]"))], &list[1..]));
             body = body.replace(&format!("CommandList{list}"), &format!("CommandList\\{}\\{list}", NAMES[*holds]));
         }
         if header.starts_with("[TextureOverridePart") {
@@ -148,6 +154,37 @@ fn missed(sections: &[Section]) -> Vec<String> {
     disagreements(&apart(sections), (24, false))
 }
 
+// The door keeps a run for the inis given what it was; nothing it answers may turn on that.
+fn kept(sections: &[Section]) -> Vec<String> {
+    let sources = apart(sections);
+    let named: Vec<(&str, &str)> = NAMES.iter().zip(&sources).map(|(name, source)| (*name, source.as_str())).collect();
+    let programs = Program::read_beside(&[], &named);
+    let inputs = inputs(&kinds(&LOADER, &programs.iter().collect::<Vec<_>>()), &Scene::at_rest(&LOADER));
+    let (worked, keeping) = (load_set::Worked::default(), load_set::Worked::keeping());
+    let (plain, kept) = (load_set::read(&LOADER, &programs, &inputs, &worked), load_set::read(&LOADER, &programs, &inputs, &keeping));
+    let mut out = Vec::new();
+    for (home, (one, two)) in plain.found.iter().zip(&kept.found).enumerate() {
+        if one.given_up() != two.given_up() {
+            out.push(format!("{} gives up {:?}, kept {:?}", NAMES[home], one.given_up(), two.given_up()));
+        }
+        for (_, section) in programs[home].overrides() {
+            for line in draws(&sources[home]) {
+                let said = |found: &Conditions| format!("{:?} {:?}", found.at(&section.name, line), found.runs(found.entry(&section.name), line));
+                if said(one) != said(two) {
+                    out.push(format!("{} of {} line {line}: {}, kept {}", section.name, NAMES[home], said(one), said(two)));
+                }
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn a_set_of_inis_is_answered_the_same_with_its_runs_kept() {
+    let found = wrong(0..200, &kept, &|sections| apart(sections).join("-----\n"));
+    assert!(found.is_empty(), "{}", found.join("\n"));
+}
+
 // What one ini cannot tell another is open there, so a set of inis may be said to draw in a state more than it does.
 #[test]
 fn inis_made_at_random_that_run_each_others_lists_miss_no_draw_and_few_are_said_to_draw_more() {
@@ -161,6 +198,7 @@ fn inis_made_at_random_that_run_each_others_lists_miss_no_draw_and_few_are_said_
 #[ignore = "as many as CLEF_INIS says"]
 fn as_many_sets_of_inis_as_asked_miss_no_draw() {
     let count = std::env::var("CLEF_INIS").ok().and_then(|n| n.parse().ok()).expect("set CLEF_INIS to a number");
-    let found = wrong(0..count, &missed, &|sections| apart(sections).join("-----\n"));
+    let mut found = wrong(0..count, &missed, &|sections| apart(sections).join("-----\n"));
+    found.extend(wrong(0..count, &kept, &|sections| apart(sections).join("-----\n")));
     assert!(found.is_empty(), "{}", found.join("\n"));
 }

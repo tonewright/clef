@@ -69,7 +69,6 @@ impl<V: Clone> Forks<V> {
                 return self.shape(nodes, left, cell, key) && self.shape(nodes, right, cell, key);
             }
             Node::Not(inner) => (u64::MAX, inner),
-            Node::Neg(inner) => (u64::MAX - 1, inner),
             Node::Unary(op, inner) => (op as u64, inner),
         };
         key.extend([3, tag]);

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::collections::HashMap;
+
 /// What the files loaded together declare, asked while a line is parsed.
 ///
 /// Names arrive as written; an implementation folds case and tries the file's namespace first.
@@ -12,6 +14,12 @@ pub trait Names {
     /// a `$name` written there is one of them before it is the name as written.
     fn namespace_globals(&self) -> Vec<String> {
         Vec::new()
+    }
+
+    /// Whether a name is said to exist with nothing known of it: `$poolside` is then a variable, where a set of files that
+    /// declares `[Poolside]` makes it that pool.
+    fn guesses(&self) -> bool {
+        false
     }
 }
 
@@ -51,18 +59,23 @@ impl Names for Optimistic {
     fn section(&self, _referent: Referent, _name: &[u8]) -> bool {
         true
     }
+
+    fn guesses(&self) -> bool {
+        true
+    }
 }
 
 /// The local variables in scope while a command list is read, innermost last.
 #[derive(Debug, Clone)]
 pub struct Scopes {
     locals: Vec<(usize, Box<[u8]>)>,
+    held: HashMap<Box<[u8]>, usize>,
     depth: usize,
 }
 
 impl Default for Scopes {
     fn default() -> Self {
-        Self { locals: Vec::new(), depth: 1 }
+        Self { locals: Vec::new(), held: HashMap::new(), depth: 1 }
     }
 }
 
@@ -74,13 +87,15 @@ impl Scopes {
 
     /// Whether a local of this name, in any case, is in scope.
     pub fn contains(&self, name: &[u8]) -> bool {
-        self.locals.iter().any(|(_, local)| local.eq_ignore_ascii_case(name))
+        !self.held.is_empty() && self.held.contains_key(name.to_ascii_lowercase().as_slice())
     }
 
     /// Declare a local in the innermost scope.
     pub fn declare(&mut self, name: &[u8]) {
         if self.depth > 0 {
-            self.locals.push((self.depth, name.into()));
+            let name: Box<[u8]> = name.to_ascii_lowercase().into();
+            *self.held.entry(name.clone()).or_default() += 1;
+            self.locals.push((self.depth, name));
         }
     }
 
@@ -91,8 +106,14 @@ impl Scopes {
 
     /// Forget the innermost scope's locals, as an `else` does.
     pub fn clear_innermost(&mut self) {
-        let depth = self.depth;
-        self.locals.retain(|(level, _)| *level != depth);
+        while let Some((_, name)) = self.locals.pop_if(|(level, _)| *level == self.depth) {
+            if let Some(times) = self.held.get_mut(&name) {
+                *times -= 1;
+                if *times == 0 {
+                    self.held.remove(&name);
+                }
+            }
+        }
     }
 
     /// Close the innermost scope, as an `endif` does.

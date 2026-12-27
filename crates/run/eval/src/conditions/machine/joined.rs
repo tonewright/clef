@@ -9,6 +9,14 @@ use xxmi_syntax::Register;
 use xxmi_logic::{symbolic::{decided, unknown, Leaf, Sym, Want}, forks::Fork};
 use super::{Arms, Machine, Path, Phase};
 
+type Wrote = Vec<(u32, Option<Sym>)>;
+
+#[derive(Debug, Clone, Default)]
+pub(super) struct Side {
+    value: Option<Sym>,
+    wrote: bool,
+}
+
 impl<'a> Machine<'a> {
     pub(super) fn branch(&mut self, arms: &'a Arms, phase: Phase, path: &Path, depth: usize) {
         let under = self.left.under();
@@ -43,7 +51,7 @@ impl<'a> Machine<'a> {
         self.under -= marked;
     }
 
-    pub(super) fn joined(&mut self, slot: u32, condition: &Sym, (a, b, before): (Option<Sym>, Option<Sym>, Option<Sym>), dressed: Option<(bool, bool)>) -> Option<Sym> {
+    pub(super) fn joined(&mut self, slot: u32, condition: &Sym, (a, b, before): (Option<Sym>, Option<Sym>, Option<Sym>), wrote: (bool, bool), dressed: Option<(bool, bool)>) -> Option<Sym> {
         if a == b {
             return a;
         }
@@ -73,8 +81,8 @@ impl<'a> Machine<'a> {
             let joined = self.memo.select(&unsighted, &self.resolved(slot, &a), &self.resolved(slot, &b));
             return Some(condition.map(|leaf| matches!(leaf, Leaf::Sighted(_))).select(&self.resolved(slot, &before), &joined));
         }
-        if sighted && bound && (a != before) != (b != before) && !condition.leaves().any(|leaf| *leaf == Leaf::Unknown) {
-            let written = if a != before { 1.0 } else { 0.0 };
+        if sighted && bound && wrote.0 != wrote.1 && !condition.leaves().any(|leaf| *leaf == Leaf::Unknown) {
+            let written = if wrote.0 { 1.0 } else { 0.0 };
             let told = condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Num(written) } else { *leaf });
             return Some(self.memo.select(&told, &self.resolved(slot, &a), &self.resolved(slot, &b)));
         }
@@ -83,7 +91,7 @@ impl<'a> Machine<'a> {
         if bound && condition.constant() == Some(&Leaf::Unknown) {
             // On game state no switch decides, a resource holds what the way that writes it gave it; two ways giving a
             // texture register different sheets leave it unknown, since which one the game binds is not in the ini.
-            return match (a != before, b != before && sheet) {
+            return match (wrote.0, wrote.1 && sheet) {
                 (true, true) => Some(unknown()),
                 (true, false) => a,
                 (false, _) => b,
@@ -91,7 +99,7 @@ impl<'a> Machine<'a> {
         }
         let (taken, passed) = (self.resolved(slot, &a), self.resolved(slot, &b));
         if bound && !sheet && condition.leaves().any(|leaf| *leaf == Leaf::Unknown) && (pass_wrote(&a) || pass_wrote(&b) || self.takes_written()) {
-            let written = if a != before { 1.0 } else { 0.0 };
+            let written = if wrote.0 { 1.0 } else { 0.0 };
             let told = condition.map(|leaf| if *leaf == Leaf::Unknown { Leaf::Num(written) } else { *leaf });
             return Some(self.memo.select(&told, &taken, &passed));
         }
@@ -124,12 +132,12 @@ impl<'a> Machine<'a> {
         let mark = self.journal.len();
         self.watching.window.split();
         self.left.parted();
-        again.iter().for_each(|(slot, taken, _)| self.assign(*slot, taken.clone()));
+        again.iter().for_each(|(slot, taken, _)| self.assign(*slot, taken.value.clone()));
         self.arm(marked, &arms[0].1, phase, &Path::within(path, condition, Want::Taken), depth);
         let taken = self.undo(mark);
         self.watching.window.next_arm();
         self.left.other_way();
-        again.iter().for_each(|(slot, _, passed)| self.assign(*slot, passed.clone()));
+        again.iter().for_each(|(slot, _, passed)| self.assign(*slot, passed.value.clone()));
         self.work.down();
         self.branch(&arms[1..], phase, &Path::within(path, condition, Want::Passed), depth);
         self.work.up();
@@ -137,17 +145,17 @@ impl<'a> Machine<'a> {
         self.watching.window.join();
         self.left.joined();
         let mut forks = key.as_ref().map(|_| Vec::new());
-        self.rejoin_keeping(condition, taken, passed, forks.as_mut());
+        self.rejoin_keeping(condition, (taken, passed), &again, forks.as_mut());
         if let (Some(key), Some(forks)) = (key, forks) {
             self.forks.keep(key, forks);
         }
     }
 
     pub(super) fn rejoin(&mut self, condition: &Sym, taken: Vec<(u32, Option<Sym>)>, passed: Vec<(u32, Option<Sym>)>) {
-        self.rejoin_keeping(condition, taken, passed, None);
+        self.rejoin_keeping(condition, (taken, passed), &[], None);
     }
 
-    fn rejoin_keeping(&mut self, condition: &Sym, mut taken: Vec<(u32, Option<Sym>)>, mut passed: Vec<(u32, Option<Sym>)>, mut forks: Option<&mut Vec<Fork<Option<Sym>>>>) {
+    fn rejoin_keeping(&mut self, condition: &Sym, (mut taken, mut passed): (Wrote, Wrote), again: &[(usize, Side, Side)], mut forks: Option<&mut Vec<Fork<Side>>>) {
         self.stamp += 1;
         let mut written = self.slots.pop().unwrap_or_default();
         written.extend(taken.iter().chain(&passed).map(|(slot, _)| *slot));
@@ -167,11 +175,18 @@ impl<'a> Machine<'a> {
             };
             let (a, b) = (find(&taken), find(&passed));
             let streams = (a != b && self.stream(slot)).then(|| *dressed.get_or_insert_with(|| (self.dresses(&taken), self.dresses(&passed))));
-            let sides = forks.is_some().then(|| (a.clone(), b.clone()));
-            let joined = if self.unread(slot as usize) { Some(unknown()) } else { self.joined(slot, condition, (a, b, before), streams).map(|joined| self.weigh(slot as usize, joined)) };
+            let begun = again.iter().find(|(cell, ..)| *cell == slot as usize);
+            let same = begun.is_some_and(|(_, taken, passed)| a == taken.value && b == passed.value);
+            let wrote = match begun {
+                Some((_, taken, passed)) => (taken.wrote || a != taken.value, passed.wrote || b != passed.value),
+                None => (a != before, b != before),
+            };
+            let sides = forks.is_some().then(|| (Side { value: a.clone(), wrote: wrote.0 }, Side { value: b.clone(), wrote: wrote.1 }));
+            let joined = if self.unread(slot as usize) { Some(unknown()) } else if same { before } else { self.joined(slot, condition, (a, b, before), wrote, streams).map(|joined| self.weigh(slot as usize, joined)) };
             self.flags.met(slot as usize, joined.as_ref());
             self.assign(slot as usize, joined);
-            if let Some((forks, sides)) = forks.as_deref_mut().zip(sides).filter(|_| self.values[slot as usize].as_ref().is_some_and(unknowable)) {
+            let apart = sides.as_ref().is_some_and(|(taken, passed)| taken.value != passed.value);
+            if let Some((forks, sides)) = forks.as_deref_mut().zip(sides).filter(|_| apart || self.values[slot as usize].as_ref().is_some_and(unknowable)) {
                 forks.push(self.forks.fork(slot as usize, sides));
             }
         }

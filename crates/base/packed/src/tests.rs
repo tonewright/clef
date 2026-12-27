@@ -72,3 +72,12 @@ fn a_part_that_holds_itself_is_refused() {
     struct Endless(#[allow(dead_code)] Option<Box<Endless>>);
     assert!(unpack::<Endless>(&[0, 1, 2, 1, 0, 0]).is_err());
 }
+
+#[test]
+fn few_bytes_that_say_one_thing_over_and_over_or_more_than_a_part_holds_are_refused() {
+    let endless = [&[0u8, 0][..], &[0xff, 0xff, 0xff, 0xff, 0x7f]].concat();
+    assert!(unpack::<Vec<()>>(&endless).is_err());
+    let name = pack(&Name("hat".into())).unwrap();
+    assert_eq!(name, [1, 3, b'h', b'a', b't', 1, 1, 0, 0]);
+    assert!(unpack::<Name>(&[1, 3, b'h', b'a', b't', 1, 2, 0, 0, 0]).is_err());
+}

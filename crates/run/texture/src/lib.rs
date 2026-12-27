@@ -50,10 +50,8 @@ pub mod spaces;
 pub use xxmi_program::Role;
 use xxmi_framework_table::Framework;
 
-/// Sort bindings into slots, keeping declaration order within each.
-///
-/// Ordered by key rather than by appearance so two reads of one mod agree, and
-/// so a caller pairing slots against a table walks them predictably.
+/// `bindings` by the slot each fills, the slots by key and each one's variants in the order the loader runs their
+/// sections: by priority, then by name as spelled, then as written (LOADER §10).
 pub fn slots(bindings: &[TextureBinding]) -> Vec<TextureSlot> {
     let mut by_key: BTreeMap<String, Vec<TextureBinding>> = BTreeMap::new();
     for binding in bindings {
@@ -65,7 +63,7 @@ pub fn slots(bindings: &[TextureBinding]) -> Vec<TextureSlot> {
 
     by_key
         .into_iter()
-        .map(|(key, variants)| {
+        .map(|(key, mut variants)| {
             let mut components: Vec<u32> = variants
                 .iter()
                 .flat_map(|v| v.components.iter().copied())
@@ -73,19 +71,26 @@ pub fn slots(bindings: &[TextureBinding]) -> Vec<TextureSlot> {
             components.sort_unstable();
             components.dedup();
 
+            let (hash, role) = (variants.iter().find_map(|v| v.hash.clone()), variants.iter().find_map(|v| v.role));
+            variants.sort_by(|a, b| run_order(a).cmp(&run_order(b)));
+
             TextureSlot {
                 key,
-                // First wins for both. Variants of one slot are the same thing
+                // First declared wins for both. Variants of one slot are the same thing
                 // drawn differently, so they agree on what it replaces and what
                 // it is for; where one variant states a role and another does
                 // not, the statement is the more informative of the two.
-                hash: variants.iter().find_map(|v| v.hash.clone()),
-                role: variants.iter().find_map(|v| v.role),
+                hash,
+                role,
                 components,
                 variants,
             }
         })
         .collect()
+}
+
+fn run_order(binding: &TextureBinding) -> (i32, &str) {
+    (binding.priority, xxmi_syntax::SectionKind::split(&binding.section).1)
 }
 
 /// Everything the mod puts somewhere, with the variables at these values.
@@ -142,7 +147,7 @@ pub fn placements(
         // variable its draws set reads as their last write, so each draw's own bind is what it wears.
         let live = match own(slot, statement).filter(|_| statement.condition.holds(state)) {
             Some(at) => Some(&slot.variants[at]),
-            None => slot.variants_of(&statement.resource).find(|(_, v)| v.condition.holds(state)).map(|(_, v)| v),
+            None => slot.variants_of(&statement.resource).rfind(|(_, v)| v.condition.holds(state)).map(|(_, v)| v),
         };
         let Some(live) = live else {
             continue;
@@ -290,10 +295,9 @@ fn unstated(slot: &TextureSlot, statement: &Statement, statements: &[Statement],
 /// placement holds where both do -- `Condition::and`, which absorbs as it goes
 /// and so survives the `elif` chains that make a naive product 2^48 clauses.
 ///
-/// Variants come back in declaration order, which is the order
-/// [`TextureSlot::live`] resolves them by: the first whose condition holds wins,
-/// so a caller laying these down in order must let the *earlier* one win where
-/// two hold at once.
+/// Variants come back with the one the loader runs last first, so a caller
+/// laying these down in order must let the *earlier* one win where two hold at
+/// once, as [`TextureSlot::live`] does.
 pub fn every_placement(grouped: &[TextureSlot], statements: &[Statement]) -> Vec<Guarded> {
     let where_it_is = reach(grouped);
     let slot_of = |resource: &str| where_it_is.get(resource).and_then(|at| at.first()).map(|s| s.key.clone());
@@ -311,7 +315,7 @@ pub fn every_placement(grouped: &[TextureSlot], statements: &[Statement]) -> Vec
         };
         let unstated = unstated(slot, statement, statements, &slot_of);
         let own = own(slot, statement);
-        for (variant_at, variant) in slot.variants_of(&statement.resource) {
+        for (variant_at, variant) in slot.variants_of(&statement.resource).rev() {
             let stated = match own {
                 Some(at) if at != variant_at => Condition::never(),
                 Some(_) => statement.condition.clone(),

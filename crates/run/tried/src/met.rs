@@ -72,7 +72,7 @@ fn reads(nodes: &[Node], at: usize, atoms: &[bool], known: &mut [Option<bool>]) 
     let mut of = |expr: Expr| reads(nodes, expr.0 as usize, atoms, known);
     let read = match nodes[at] {
         Node::Atom(slot) => atoms[slot as usize],
-        Node::Not(inner) | Node::Neg(inner) | Node::Unary(_, inner) => of(inner),
+        Node::Not(inner) | Node::Unary(_, inner) => of(inner),
         Node::Binary(_, left, right) => of(left) || of(right),
         Node::Num(_) | Node::Var(_) => false,
     };
@@ -88,7 +88,7 @@ fn answered(nodes: &[Node], expr: Expr, held: &dyn Fn(Expr) -> Option<Value>, ou
     };
     match nodes[expr.0 as usize] {
         Node::Atom(_) => out.extend(held(expr)),
-        Node::Not(of) | Node::Neg(of) | Node::Unary(_, of) => answered(nodes, of, held, out),
+        Node::Not(of) | Node::Unary(_, of) => answered(nodes, of, held, out),
         Node::Binary(op, left, right) => match compared(op, left, right) {
             Some(value) => out.push(value),
             None => [left, right].into_iter().for_each(|side| answered(nodes, side, held, out)),

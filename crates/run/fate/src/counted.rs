@@ -65,7 +65,7 @@ impl Counted {
                 let sides = same_of(&program.index.atoms[atom as usize]).into_iter().flat_map(|(left, right)| [left, right]);
                 sides.for_each(|side| if let Side::Variable(slot) = side { self.elsewhere(id(slot)) });
             }
-            Node::Not(inner) | Node::Neg(inner) | Node::Unary(_, inner) => self.tested(program, inner, id),
+            Node::Not(inner) | Node::Unary(_, inner) => self.tested(program, inner, id),
             Node::Binary(op, left, right) => {
                 let test = matches!(op, Op::Eq | Op::Ne | Op::Lt | Op::Le | Op::Gt | Op::Ge);
                 let against = |one: Expr, other: Expr| one.variable(nodes).zip(other.number(nodes)).filter(|_| test);

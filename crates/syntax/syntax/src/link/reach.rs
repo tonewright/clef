@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use super::resolve::Resolver;
 use super::LoadSet;
 use crate::document::Fate;
-use crate::statement;
+use crate::{statement, Context, Document, Kind, Nodes, SectionKind, Span};
 use xxmi_expr::names::{Names, Referent, Variable};
 
 /// The files a file's statements reach, by what they name there.
@@ -54,7 +54,29 @@ impl LoadSet<'_> {
             if section.fate == Fate::Kept {
                 statement::read(document, at as u32, &reaching);
             }
+            if section.fate == Fate::Kept && section.kind == SectionKind::Key {
+                tested(document, at as u32, &reaching);
+            }
         }
         reaching.reached.into_inner()
+    }
+}
+
+// A key tests its `condition`, and a cycle one for each of its values.
+fn tested(document: &Document, key: u32, names: &dyn Names) {
+    let context = Context { source: document.source(), names, locals: None };
+    for (_, line) in document.body(key) {
+        let Kind::Entry { key, value } = line.kind else { continue };
+        if !document.text(key).eq_ignore_ascii_case(b"condition") {
+            continue;
+        }
+        let mut from = value.from as usize;
+        for one in document.text(value).split(|&byte| byte == b',') {
+            let (start, end) = (one.iter().position(|b| !b.is_ascii_whitespace()), one.iter().rposition(|b| !b.is_ascii_whitespace()));
+            if let (Some(start), Some(end)) = (start, end) {
+                _ = xxmi_expr::parse(&context, Span::new(from + start, from + end + 1), &mut Nodes::default());
+            }
+            from += one.len() + 1;
+        }
     }
 }

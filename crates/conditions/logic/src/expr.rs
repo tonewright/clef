@@ -57,8 +57,7 @@ pub enum Node {
     /// slot its lowercased name was given, so a run asks the host once per name.
     Atom(u32),
     Not(Expr),
-    Neg(Expr),
-    /// Any other operator over one operand: `~`, `countbits` and the functions.
+    /// Any other operator over one operand: `-`, `~`, `countbits` and the functions.
     Unary(Unary, Expr),
     Binary(Op, Expr, Expr),
 }
@@ -68,7 +67,7 @@ impl Expr {
     pub fn number(self, nodes: &[Node]) -> Option<f64> {
         match nodes[self.0 as usize] {
             Node::Num(n) => Some(n),
-            Node::Neg(inner) => inner.number(nodes).map(|n| -n),
+            Node::Unary(Unary::Minus, inner) => inner.number(nodes).map(|n| -n),
             _ => None,
         }
     }
@@ -118,10 +117,6 @@ pub fn eval_named(nodes: &[Node], expr: Expr, look: &dyn Fn(usize) -> Value, (at
         Node::Not(inner) => match eval(inner).truth() {
             Some(t) => Value::of(!t),
             None => Value::Unknown,
-        },
-        Node::Neg(inner) => match eval(inner) {
-            Value::Num(n) => Value::Num(-n),
-            Value::Unknown => Value::Unknown,
         },
         Node::Unary(op, inner) => match eval(inner) {
             Value::Num(n) => unary(op, n),
@@ -178,7 +173,7 @@ pub fn comes_round(nodes: &[Node], expr: Expr, clock: usize) -> bool {
                 within
             }
             Node::Num(_) | Node::Var(_) | Node::Atom(_) => true,
-            Node::Not(inner) | Node::Neg(inner) | Node::Unary(_, inner) => read(nodes, inner, clock, (within, found)),
+            Node::Not(inner) | Node::Unary(_, inner) => read(nodes, inner, clock, (within, found)),
             Node::Binary(op, l, r) => read(nodes, l, clock, (within || op == Op::Rem, found)) && read(nodes, r, clock, (within, found)),
         }
     }
@@ -192,7 +187,7 @@ pub fn reads(nodes: &[Node], expr: Expr, slots: &mut Vec<usize>, atoms: &mut Vec
         Node::Num(_) => {}
         Node::Var(slot) => slots.push(slot as usize),
         Node::Atom(slot) => atoms.push(slot as usize),
-        Node::Not(inner) | Node::Neg(inner) | Node::Unary(_, inner) => reads(nodes, inner, slots, atoms),
+        Node::Not(inner) | Node::Unary(_, inner) => reads(nodes, inner, slots, atoms),
         Node::Binary(_, l, r) => {
             reads(nodes, l, slots, atoms);
             reads(nodes, r, slots, atoms);
@@ -204,7 +199,7 @@ pub fn reads(nodes: &[Node], expr: Expr, slots: &mut Vec<usize>, atoms: &mut Vec
 pub fn size(nodes: &[Node], expr: Expr) -> usize {
     1 + match nodes[expr.0 as usize] {
         Node::Num(_) | Node::Var(_) | Node::Atom(_) => 0,
-        Node::Not(inner) | Node::Neg(inner) | Node::Unary(_, inner) => size(nodes, inner),
+        Node::Not(inner) | Node::Unary(_, inner) => size(nodes, inner),
         Node::Binary(_, l, r) => size(nodes, l) + size(nodes, r),
     }
 }
@@ -212,7 +207,7 @@ pub fn size(nodes: &[Node], expr: Expr) -> usize {
 /// Whether two expressions of one arena are written alike: the same operators over the same names and numbers.
 pub fn same(nodes: &[Node], a: Expr, b: Expr) -> bool {
     match (nodes[a.0 as usize], nodes[b.0 as usize]) {
-        (Node::Not(x), Node::Not(y)) | (Node::Neg(x), Node::Neg(y)) => same(nodes, x, y),
+        (Node::Not(x), Node::Not(y)) => same(nodes, x, y),
         (Node::Unary(f, x), Node::Unary(g, y)) => f == g && same(nodes, x, y),
         (Node::Binary(o, l, r), Node::Binary(p, m, s)) => o == p && same(nodes, l, m) && same(nodes, r, s),
         (x, y) => x == y,
@@ -237,7 +232,7 @@ pub fn measures(nodes: &[Node], expr: Expr, slots: &mut Vec<usize>, atoms: &mut 
         Node::Num(_) | Node::Not(_) => {}
         Node::Var(slot) => slots.push(slot as usize),
         Node::Atom(slot) => atoms.push(slot as usize),
-        Node::Neg(inner) | Node::Unary(_, inner) => measures(nodes, inner, slots, atoms),
+        Node::Unary(_, inner) => measures(nodes, inner, slots, atoms),
         Node::Binary(Op::Lt | Op::Le | Op::Gt | Op::Ge | Op::Eq | Op::Ne | Op::Same | Op::NotSame | Op::And | Op::Or, ..) => {}
         Node::Binary(_, l, r) => {
             measures(nodes, l, slots, atoms);
@@ -271,7 +266,6 @@ mod tests {
             let at = nodes.len() as u32;
             nodes.extend(of.iter().map(|n| match *n {
                 Node::Not(e) => Node::Not(Expr(e.0 + at)),
-                Node::Neg(e) => Node::Neg(Expr(e.0 + at)),
                 Node::Unary(f, e) => Node::Unary(f, Expr(e.0 + at)),
                 Node::Binary(o, l, r) => Node::Binary(o, Expr(l.0 + at), Expr(r.0 + at)),
                 n => n,
@@ -279,7 +273,7 @@ mod tests {
             Expr(nodes.len() as u32 - 1)
         };
         let tree = |function: Unary, op: Op, one: f64, outer: fn(Expr) -> Node| {
-            [Node::Var(0), Node::Unary(function, Expr(0)), Node::Neg(Expr(1)), Node::Num(one), Node::Binary(op, Expr(2), Expr(3)), outer(Expr(4))]
+            [Node::Var(0), Node::Unary(function, Expr(0)), Node::Unary(Unary::Minus, Expr(1)), Node::Num(one), Node::Binary(op, Expr(2), Expr(3)), outer(Expr(4))]
         };
         let a = written(&tree(Unary::Abs, Op::Add, 1.0, Node::Not));
         let b = written(&tree(Unary::Abs, Op::Add, 1.0, Node::Not));
@@ -287,7 +281,7 @@ mod tests {
             written(&tree(Unary::Sin, Op::Add, 1.0, Node::Not)),
             written(&tree(Unary::Abs, Op::Sub, 1.0, Node::Not)),
             written(&tree(Unary::Abs, Op::Add, 2.0, Node::Not)),
-            written(&tree(Unary::Abs, Op::Add, 1.0, Node::Neg)),
+            written(&tree(Unary::Abs, Op::Add, 1.0, |of| Node::Unary(Unary::Minus, of))),
         ];
         assert!(same(&nodes, a, b));
         assert_eq!(others.map(|other| same(&nodes, a, other)), [false; 4]);

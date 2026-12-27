@@ -176,6 +176,12 @@ mod tests {
     }
 
     #[test]
+    fn whole_division_goes_down_and_a_half_rounds_away_from_zero() {
+        assert_eq!((binary(Binary::FloorDiv, -1.0, 2.0), binary(Binary::FloorDiv, 5.0, 2.0)), (-1.0, 2.0));
+        assert_eq!([2.5, -2.5, 0.5].map(|half| unary(Unary::Round, half)), [Some(3.0), Some(-3.0), Some(1.0)]);
+    }
+
+    #[test]
     fn identical_compares_bits_so_negative_zero_differs() {
         assert_eq!(binary(Binary::Same, -0.0, 0.0), 0.0);
         assert_eq!(binary(Binary::Eq, -0.0, 0.0), 1.0);

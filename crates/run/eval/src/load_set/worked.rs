@@ -93,14 +93,14 @@ impl Worked {
         let ((programs, hosts, reach), at) = (set, known.1);
         let Some(kept) = &self.0 else { return conditions_given(programs, hosts, reach, at, (inputs, given), None) };
         let near = Near::of(set, at);
-        run(kept, framework, &near, known, (&near.inputs(inputs), given)).0.found.get().expect("a run worked out").clone().renumbered(&near.at)
+        run(kept, framework, &near, known, (&near.inputs(inputs, given), given)).0.found.get().expect("a run worked out").clone().renumbered(&near.at)
     }
 
     pub(super) fn clicks(&self, framework: &Framework, set: Set<'_>, known: (&Known, usize), (inputs, given): (&Inputs, &Given), tables: &[Clicks]) -> Menu {
         let ((programs, hosts, reach), at) = (set, known.1);
         let Some(kept) = &self.0 else { return clicks_given((programs, hosts, reach), at, (inputs, given), tables, None) };
         let near = Near::of(set, at);
-        let (inputs, tables) = (near.inputs(inputs), near.at.iter().map(|&q| tables[q].clone()).collect::<Vec<_>>());
+        let (inputs, tables) = (near.inputs(inputs, given), near.at.iter().map(|&q| tables[q].clone()).collect::<Vec<_>>());
         let (run, joins) = run(kept, framework, &near, known, (&inputs, given));
         let had = |run: &Run| held(&run.menus).iter().find(|(had, _)| *had == tables).map(|(_, menu)| menu.clone());
         had(&run).unwrap_or_else(|| {
@@ -128,8 +128,10 @@ impl<'a> Near<'a> {
         Self { home: local(home), programs: at.iter().map(|&q| programs[q]).collect(), hosts: at.iter().map(|&q| hosts[q]).collect(), reach: at.iter().map(|&q| reach[q].within(local)).collect(), at }
     }
 
-    fn inputs(&self, inputs: &Inputs) -> Inputs {
-        let names: FxSet<&str> = self.programs.iter().flat_map(|program| program.index.names.iter().map(String::as_str)).chain([""]).collect();
+    // What the run is given may turn on a switch none of its own programs names.
+    fn inputs(&self, inputs: &Inputs, given: &Given) -> Inputs {
+        let turns = given.variables.values().flat_map(|value| value.support()).chain(given.held.values().flat_map(|held| held.support()));
+        let names: FxSet<&str> = self.programs.iter().flat_map(|program| program.index.names.iter().map(String::as_str)).chain([""]).chain(turns).collect();
         inputs.only(&names)
     }
 }

@@ -85,3 +85,15 @@ fn a_resource_only_one_run_binds_is_a_disagreement_either_way() {
     assert_eq!(said(Vec::new(), vec![vec![(at, Binding::Game)]]), ["concretely 0 ways, symbolically 1"]);
     assert_eq!(said(vec![vec![("ps-t0", Bound::Unknown)]], vec![vec![(at, Binding::Resource("resourceice"))]]), Vec::<String>::new());
 }
+
+#[test]
+fn a_minus_turns_the_sign_of_zero_and_rounds_to_a_float_in_either_run() {
+    let ini = |test: &str| format!("[Constants]\nglobal persist $hat = 0\n[KeyHat]\nkey = H\ntype = cycle\n$hat = 0,1,16777217\n[TextureOverridePart0]\nhash = 11111111\nmatch_first_index = 0\nmatch_index_count = 30\nif {test}\ndrawindexed = 3, 0, 0\nendif\n");
+    let drawn = |test: &str, hat: f64| {
+        let program = Program::read(&ini(test));
+        assert_eq!(disagreements(&LOADER, &ini(test), 24), Vec::<String>::new(), "{test}");
+        let line = ini(test).lines().position(|line| line.starts_with("drawindexed")).unwrap();
+        !crate::settle_drawn(&program, &Scene::drawing(&LOADER, &program), &std::collections::BTreeMap::from([(String::from("hat"), hat)])).drawn("textureoverridepart0", line).is_empty()
+    };
+    assert_eq!([drawn("-$hat === 0", 0.0), drawn("-$hat == 0", 0.0), drawn("1 / -$hat < 0", 0.0), drawn("-$hat == -16777216", 16_777_217.0)], [false, true, true, true]);
+}

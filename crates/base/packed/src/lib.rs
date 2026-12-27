@@ -51,8 +51,9 @@ pub fn pack<T: Serialize + ?Sized>(data: &T) -> Result<Vec<u8>, Unpacked> {
 ///
 /// # Errors
 ///
-/// Where they are not the bytes of a `T`, or nest newtypes more than 64 deep. Bytes cut short or changed are refused or read as another `T`, so a host that
-/// cannot trust its disk keeps a digest beside them.
+/// Where they are not the bytes of a `T`, nest newtypes more than 64 deep, or make more of what they share than any
+/// answer holds. Bytes cut short or changed are refused or read as another `T`, so a host that cannot trust its disk
+/// keeps a digest beside them.
 pub fn unpack<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, Unpacked> {
     read::unpacked(bytes)
 }

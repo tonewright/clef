@@ -227,7 +227,6 @@ impl<'a> Spelling<'a> {
                 let _ = write!(self.text, "#{}", self.program.index.atoms[slot as usize]);
             }
             Node::Not(inner) => self.unary("!", inner),
-            Node::Neg(inner) => self.unary("-", inner),
             Node::Unary(op, inner) => self.unary(&format!("{op:?}"), inner),
             Node::Binary(op, left, right) => {
                 let _ = write!(self.text, "({op:?} ");

@@ -368,7 +368,7 @@ struct Machine<'a> {
     values: Cells<Sym>,
     /// Every write, with what the slot held before, so a way through a branch can be taken back.
     journal: Vec<(u32, Option<Sym>)>,
-    forks: xxmi_logic::forks::Forks<Option<Sym>>,
+    forks: xxmi_logic::forks::Forks<joined::Side>,
     flags: xxmi_logic::flags::Flags,
     stamps: Vec<u32>,
     stamp: u32,

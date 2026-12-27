@@ -72,3 +72,25 @@ fn a_skip_of_the_draws_of_some_vertices_is_no_removal_of_the_whole_object() {
     let removed = |narrowed: &str| draws(&WWMI, &format!("[TextureOverrideGone]\nhash = 0a0b0c0e\n{narrowed}handling = skip\n")).removals.len();
     assert_eq!((removed(""), removed("match_vertex_count = 1234\n")), (1, 0));
 }
+
+#[test]
+fn the_texture_a_slot_shows_is_the_last_override_the_loader_runs_on_it() {
+    let shown = |a: &str, b: &str| {
+        let text = format!("[Constants]\nglobal persist $x = 0\n[KeyX]\nkey = X\ntype = cycle\n$x = 0,1\n[TextureOverrideA]\nhash = 11111111\n{a}\n[TextureOverrideB]\nhash = 11111111\n{b}\n[TextureOverrideComponent0]\nhash = 0a0b0c0d\nResource\\RabbitFX\\Diffuse = ref ResourceA\n{SHEETS}");
+        let read = draws(&WWMI, &text);
+        let grouped = xxmi_texture::slots(&read.textures);
+        let file = |x: i32| {
+            let state = std::collections::BTreeMap::from([(String::from("x"), x)]);
+            let live = grouped.iter().find(|slot| slot.hash.is_some()).and_then(|slot| slot.live(&state)).map(|live| live.file.clone());
+            let placed = xxmi_texture::placements(&grouped, &read.statements, &state).into_iter().map(|placed| placed.file).next();
+            let first = xxmi_texture::every_placement(&grouped, &read.statements).into_iter().find(|one| one.when.holds(&state)).map(|one| one.placement.file);
+            assert_eq!((&placed, &first), (&live, &live));
+            live.unwrap_or_default()
+        };
+        [file(0), file(1)]
+    };
+    let (a, b) = ("this = ResourceA", "this = ResourceB");
+    assert_eq!(shown(a, b), ["b.dds", "b.dds"]);
+    assert_eq!(shown(&format!("match_priority = 1\n{a}"), b), ["a.dds", "a.dds"]);
+    assert_eq!(shown(&format!("{a}\nif $x == 1\nthis = ResourceB\nendif"), "match_priority = -1"), ["a.dds", "b.dds"]);
+}

@@ -201,7 +201,7 @@ fn tested(nodes: &[Node], at: Expr, written: &mut [Written], tests: &mut Vec<(Ex
                 _ => slots.into_iter().for_each(|s| written[s].refused = true),
             }
         }
-        Node::Not(inner) | Node::Neg(inner) | Node::Unary(_, inner) => tested(nodes, inner, written, tests),
+        Node::Not(inner) | Node::Unary(_, inner) => tested(nodes, inner, written, tests),
         Node::Binary(_, l, r) => {
             tested(nodes, l, written, tests);
             tested(nodes, r, written, tests);
@@ -251,7 +251,7 @@ fn read(nodes: &[Node], at: Expr) -> Option<Expr> {
     match nodes[at.0 as usize] {
         Node::Var(_) => Some(at),
         Node::Num(_) | Node::Atom(_) => None,
-        Node::Not(inner) | Node::Neg(inner) | Node::Unary(_, inner) => read(nodes, inner),
+        Node::Not(inner) | Node::Unary(_, inner) => read(nodes, inner),
         Node::Binary(_, l, r) => read(nodes, l).or_else(|| read(nodes, r)),
     }
 }

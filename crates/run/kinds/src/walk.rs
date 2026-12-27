@@ -423,7 +423,7 @@ fn numbers(nodes: &[Node], expr: Expr, out: &mut Vec<f64>) {
     match nodes[expr.0 as usize] {
         Node::Num(n) => out.push(n),
         Node::Var(_) | Node::Atom(_) => {}
-        Node::Not(inner) | Node::Neg(inner) | Node::Unary(_, inner) => numbers(nodes, inner, out),
+        Node::Not(inner) | Node::Unary(_, inner) => numbers(nodes, inner, out),
         Node::Binary(_, l, r) => {
             numbers(nodes, l, out);
             numbers(nodes, r, out);

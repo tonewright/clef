@@ -391,7 +391,6 @@ pub fn eval_named(nodes: &[Node], expr: Expr, look: &dyn Fn(usize) -> Sym, (atom
             (None, Value::Unknown) => unknown(),
         },
         Node::Not(inner) => pairwise(&eval(inner), &memo.num(0.0), Op::Eq, domain, memo),
-        Node::Neg(inner) => pairwise(&memo.num(0.0), &eval(inner), Op::Sub, domain, memo),
         Node::Unary(op, inner) => lifted(&eval(inner), op, domain, memo),
         Node::Binary(op @ (Op::And | Op::Or), l, r) => {
             let left = eval(l);

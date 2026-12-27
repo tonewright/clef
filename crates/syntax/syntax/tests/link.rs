@@ -227,3 +227,21 @@ filename = a.dds
 
     assert_eq!(xxmi_syntax::link::shaders(&document), ["../Shaders/a.hlsl", "b.hlsl"]);
 }
+
+#[test]
+fn an_ini_that_includes_itself_by_a_path_that_grows_ends_where_windows_opens_none_longer() {
+    let read = paths(&disk(&[("d3dx.ini", "[Include]\ninclude = Mods\\a.ini\n"), ("Mods\\a.ini", "[IncludeX]\ninclude = .\\a.ini\n")]));
+    let longest = read.iter().map(String::len).max().unwrap_or_default();
+    assert!(read.len() > 100 && longest < 260, "{} files, the longest path {longest}", read.len());
+}
+
+#[test]
+fn a_name_declared_in_the_file_s_namespace_and_bare_is_the_namespace_s() {
+    let d = disk(&[
+        ("d3dx.ini", "[Include]\ninclude_recursive = Mods\n[CommandListX]\n[Constants]\nglobal $x = 0\n"),
+        ("Mods\\a.ini", "namespace = a\n[CommandListX]\n[Constants]\nglobal $x = 0\n[Present]\nrun = CommandListX\n$x = 1\n"),
+    ]);
+    let files = loaded(&d).0;
+    let reached = linked(&files).reaches(2);
+    assert_eq!((reached.sections, reached.globals), ([2].into(), [2].into()));
+}

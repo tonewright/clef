@@ -430,6 +430,12 @@ impl Conditions {
         &self.given_up
     }
 
+    pub(crate) fn give_up(&mut self, names: impl Iterator<Item = String>) {
+        self.given_up.extend(names);
+        self.given_up.sort();
+        self.given_up.dedup();
+    }
+
     /// Every number the input `name` was set to by a line the run reached, in a press where `pressed` and outside one
     /// otherwise. NaN stands for any value that is not a plain number.
     pub fn stood(&self, name: &str, pressed: bool) -> &[f64] {

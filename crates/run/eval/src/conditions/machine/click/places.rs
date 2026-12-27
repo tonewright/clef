@@ -156,7 +156,7 @@ impl Machine<'_> {
     fn scan(&mut self, expr: Expr) {
         let nodes = &self.here().nodes;
         match nodes[expr.0 as usize] {
-            Node::Not(inner) | Node::Neg(inner) | Node::Unary(_, inner) => self.scan(inner),
+            Node::Not(inner) | Node::Unary(_, inner) => self.scan(inner),
             Node::Binary(op, left, right) => {
                 self.scan(left);
                 self.scan(right);
@@ -231,7 +231,7 @@ impl Machine<'_> {
                 out.truncate(if out.len() > FORMS { 0 } else { FORMS });
                 out
             }
-            Node::Neg(inner) => self.forms(inner, needs).into_iter().map(|form| -form).collect(),
+            Node::Unary(xxmi_logic::expr::Unary::Minus, inner) => self.forms(inner, needs).into_iter().map(|form| -form).collect(),
             Node::Binary(op, left, right) => {
                 let (lefts, rights) = (self.forms(left, needs), self.forms(right, needs));
                 if lefts.len() * rights.len() > FORMS {

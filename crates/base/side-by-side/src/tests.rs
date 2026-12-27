@@ -55,7 +55,7 @@ fn a_job_begins_once_a_hand_is_given_back() {
             scope.spawn(|| {
                 hands.lend(|| {
                     assert_eq!(running.fetch_add(1, Ordering::SeqCst), 0);
-                    std::thread::yield_now();
+                    (0..200).for_each(|_| std::thread::yield_now());
                     running.fetch_sub(1, Ordering::SeqCst);
                 })
             });

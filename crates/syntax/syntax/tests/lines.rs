@@ -163,3 +163,8 @@ fn the_lines_tile_the_source() {
     }
     assert_eq!(at as usize, source.len());
 }
+
+#[test]
+fn a_preamble_condition_that_is_no_number_counts_as_true() {
+    assert_eq!(document("condition = 0 / 0\n[Constants]\n").stop(), None);
+}

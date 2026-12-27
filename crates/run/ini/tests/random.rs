@@ -70,12 +70,17 @@ fn against(source: &str) -> Vec<String> {
     out
 }
 
+// A draw into a target of the mod's own, or on the game's index buffer beside one of the mod's, is told apart from a part's draws.
+fn drawn(sections: &[Section]) -> String {
+    text(sections).lines().filter(|line| !["o0 = ", "ib = "].iter().any(|bind| line.contains(bind))).map(|line| format!("{line}\n")).collect()
+}
+
 fn shaded(sections: &[Section]) -> String {
-    text(sections).replace("CommandListL1", "CustomShaderL1").replace("[CustomShaderL1]", "[CustomShaderL1]\nps = a.hlsl\ncull = none")
+    drawn(sections).replace("CommandListL1", "CustomShaderL1").replace("[CustomShaderL1]", "[CustomShaderL1]\nps = a.hlsl\ncull = none")
 }
 
 fn unspaced(sections: &[Section]) -> String {
-    text(sections).replace("drawindexed = ", "drawindexed=")
+    drawn(sections).replace("drawindexed = ", "drawindexed=")
 }
 
 // An even seed's ini tests what only the game tells, which a reading leaves open and a run does not.

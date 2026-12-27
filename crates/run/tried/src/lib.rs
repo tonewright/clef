@@ -84,6 +84,9 @@ impl<'a> Part<'a> {
     }
 }
 
+// Past these, each register more leaves its tag as unknown as one the game alone tells, so what it decides may happen.
+const WAYS: usize = 1 << 10;
+
 /// What each part of `home` may be drawn under, by the order of its [`entry_sets`](xxmi_host::filters::entry_sets), the
 /// shader no tag names first: each shader that `near`, it and those it runs, tag and test, and each tag of a register the
 /// facts leave open.
@@ -104,6 +107,9 @@ pub fn choices(home: &Program, near: &[&Program], under: &Filters) -> Vec<Vec<Pi
             }
             open.extend(entry.map(|range| home.open_atoms(under, range)).unwrap_or_default());
             open.iter().fold(vec![Vec::new()], |sets: Vec<Pinned>, (name, values)| {
+                if sets.len() * values.len() > WAYS {
+                    return sets;
+                }
                 sets.iter().flat_map(|set| values.iter().map(move |&value| [set.clone(), vec![(name.clone(), Value::Num(value))]].concat())).collect()
             })
         })

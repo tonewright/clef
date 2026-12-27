@@ -177,3 +177,14 @@ fn a_probe_tests_the_original_constant_without_editing_the_source() {
     }).unwrap();
     assert_eq!(result, (Some(0.0), false, true));
 }
+
+#[test]
+fn a_key_asked_alone_is_guarded_by_what_another_ini_declares_as_beside_it() {
+    let hat = "namespace = m\n[KeyHat]\ncondition = $open == 1\nkey = H\ntype = cycle\n$hat = 0,1\n[Constants]\nglobal persist $hat = 0\n";
+    let open = "namespace = m\n[Constants]\nglobal persist $open = 0\n[KeyOpen]\nkey = O\ntype = cycle\n$open = 0,1\n";
+    let of = Mod::open(&WWMI, vec![Ini::own(BODY, hat), Ini::own(MENU, open)]).unwrap();
+    let read = |inis: &[&str]| of.ask(&Whole { inis }, &Silent).unwrap().said.keys;
+    let (together, alone) = (read(&[BODY, MENU]), read(&[BODY]));
+    assert!(together[0].contains_key("keyhat"));
+    assert_eq!(alone[0], together[0]);
+}

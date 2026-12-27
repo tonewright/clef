@@ -45,11 +45,26 @@ impl Writer {
     }
 
     fn number(&mut self, depth: usize) -> String {
+        if self.random.below(5) == 0 {
+            return self.reckoned(depth);
+        }
         match self.random.below(if depth == 0 { 4 } else { 6 }) {
             0 => self.random.below(4).to_string(),
             1..=3 => self.variable(),
             4 => format!("({} {} {})", self.number(depth - 1), self.pick(&["+", "-", "*"]), self.number(depth - 1)),
             _ => self.condition(depth - 1),
+        }
+    }
+
+    fn reckoned(&mut self, depth: usize) -> String {
+        let below = depth.saturating_sub(1);
+        match self.random.below(if depth == 0 { 3 } else { 7 }) {
+            0 => self.pick(&["0.5", "1.5", "-1", "-0", "1e3", "0x10", "2.0", ".5"]).to_string(),
+            1 | 2 => String::from("$tmp"),
+            3 => format!("({} {} {})", self.number(below), self.pick(&["/", "//", "%", "**", "&", "|", "^", "<<", ">>", "&&", "||", "===", "!=="]), self.number(below)),
+            4 => format!("{}({})", self.pick(&["floor", "ceil", "abs", "sign", "round", "sqrt", "saturate", "frac", "trunc", "countbits", "exp2"]), self.number(below)),
+            5 => format!("(-({}))", self.number(below)),
+            _ => format!("(!({}))", self.number(below)),
         }
     }
 
@@ -76,6 +91,16 @@ impl Writer {
 
     fn line(&mut self, list: usize) -> String {
         let phase = self.pick(&["", "", "", "", "", "pre ", "post "]);
+        if self.random.below(4) == 0 {
+            return match self.random.below(8) {
+                0 | 1 => format!("$tmp = {}", self.number(1)),
+                2 | 3 if list < LISTS => format!("{phase}run = CustomShaderC{}", list + self.random.below(LISTS - list)),
+                4 if !self.untold => format!("{phase}ps-t{} = {}ps-t{}", self.random.below(3), self.pick(&["", "ref ", "copy ", "copy unless_null "]), self.random.below(3)),
+                5 if !self.untold => format!("{phase}{} = {}", self.pick(&["vb0", "ib", "o0"]), self.pick(&["ResourceSheet0", "null", "ResourceSheet1", "ResourceKept"])),
+                6 if !self.untold => format!("{phase}ResourceKept = {}{}", self.pick(&["ref ", "copy ", "copy unless_null "]), self.pick(&["ResourceSheet0", "ResourceFilled", "null", "vb0"])),
+                _ => format!("{phase}$flag{} = {}", self.random.below(FLAGS), self.number(2)),
+            };
+        }
         match self.random.below(12) {
             0..=2 => format!("{phase}$flag{} = {}", self.random.below(FLAGS), self.number(2)),
             3 | 4 if list < LISTS => format!("{phase}run = CommandListL{}", list + self.random.below(LISTS - list)),
@@ -90,6 +115,15 @@ impl Writer {
                 format!("{phase}drawindexed = 3, {}, 0", self.draws * 3)
             }
         }
+    }
+
+    fn section(&mut self, header: String, (list, depth): (usize, usize)) -> Section {
+        let mut body = self.body(list, depth);
+        if self.random.below(2) == 0 {
+            let line = if self.random.below(4) == 0 { String::from("local $tmp") } else { format!("local $tmp = {}", self.number(1).replace("$tmp", "1")) };
+            body.insert(0, Node::Line(line));
+        }
+        Section { header, body }
     }
 
     fn body(&mut self, list: usize, depth: usize) -> Vec<Node> {
@@ -123,17 +157,17 @@ pub fn written(seed: u64) -> Vec<Section> {
     for at in 0..FLAGS {
         out[0].body.push(Node::Line(format!("global $flag{at} = {}", writer.random.below(3))));
     }
+    out[0].body.push(Node::Line(String::from("global $tmp = 1")));
     (0..3).for_each(|at| out.push(Section { header: format!("[ResourceSheet{at}]"), body: vec![Node::Line(format!("filename = {at}.dds"))] }));
     ["[ResourceKept]", "[ResourceFilled]\nfilename = filled.dds"].into_iter().for_each(|header| out.push(Section { header: header.to_string(), body: Vec::new() }));
-    let present = writer.body(0, 2);
-    out.push(Section { header: String::from("[Present]"), body: present });
+    out.push(writer.section(String::from("[Present]"), (0, 2)));
     for at in 0..LISTS {
-        let body = writer.body(at + 1, 2);
-        out.push(Section { header: format!("[CommandListL{at}]"), body });
+        out.push(writer.section(format!("[CommandListL{at}]"), (at + 1, 2)));
+        out.push(writer.section(format!("[CustomShaderC{at}]"), (at + 1, 1)));
     }
     for at in 0..PARTS {
-        let (hash, body) = ((at + 1).to_string().repeat(8), writer.body(0, 2));
-        out.push(Section { header: format!("[TextureOverridePart{at}]\nhash = {hash}\nmatch_first_index = 0\nmatch_index_count = 30"), body });
+        let hash = (at + 1).to_string().repeat(8);
+        out.push(writer.section(format!("[TextureOverridePart{at}]\nhash = {hash}\nmatch_first_index = 0\nmatch_index_count = 30"), (0, 2)));
     }
     for at in 0..if writer.untold { CHECKED } else { 0 } {
         let line = |writer: &mut Writer| match writer.random.below(3) {

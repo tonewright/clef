@@ -121,7 +121,7 @@ fn barred(nodes: &[Node], slots: usize, readable: &dyn Fn(&[Node], Expr) -> bool
         let operands: [(Option<Expr>, Option<Expr>); 2] = match *node {
             Node::Binary(expr::Op::Same | expr::Op::NotSame | expr::Op::Eq | expr::Op::Ne, left, right) => [(Some(left), Some(right)), (Some(right), Some(left))],
             Node::Binary(_, left, right) => [(Some(left), None), (Some(right), None)],
-            Node::Not(inner) | Node::Neg(inner) | Node::Unary(_, inner) => [(Some(inner), None), (None, None)],
+            Node::Not(inner) | Node::Unary(_, inner) => [(Some(inner), None), (None, None)],
             _ => continue,
         };
         for (operand, other) in operands {

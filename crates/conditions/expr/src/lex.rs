@@ -154,7 +154,8 @@ fn operand(context: &Context, at: usize, end: usize, nodes: &mut Nodes) -> Resul
     if remain[0] == b'$' {
         if remain.len() >= 6 && remain[..5].eq_ignore_ascii_case(b"$pool") {
             let len = target_end(remain, 1).ok_or(fail(at, Fault::Bracket))?;
-            if len > 0 && inside_list && target::target(context, span(len), true, true, nodes) {
+            let pool = len > 0 && (remain[len - 1] == b']' || !context.names.guesses());
+            if pool && inside_list && target::target(context, span(len), true, true, nodes) {
                 return Ok((len, Node::Target(span(len))));
             }
         }

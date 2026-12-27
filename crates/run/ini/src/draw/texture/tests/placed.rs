@@ -204,10 +204,8 @@ fn every_placement_filtered_is_what_was_live_all_along() {
     }
 }
 
-/// And it says nothing the live answer does not: one guard per branch, none of
-/// them reachable at two states that disagree about the file.
 #[test]
-fn a_slots_variants_come_back_in_the_order_they_are_resolved_by() {
+fn a_slots_placements_come_with_the_one_the_loader_runs_last_first() {
     let found = draws(SWITCHED);
     let every = every_placement(&slots(&found.textures), &found.statements);
     assert!(every.len() > 1, "the fixture switches");
@@ -218,8 +216,8 @@ fn a_slots_variants_come_back_in_the_order_they_are_resolved_by() {
         .map(|g| g.at)
         .collect();
     let ordered = mine.clone();
-    mine.sort_unstable();
-    assert_eq!(ordered, mine, "declaration order, which is what `live` reads");
+    mine.sort_unstable_by(|a, b| b.cmp(a));
+    assert_eq!(ordered, mine);
 }
 
 const BLACK: &str = "

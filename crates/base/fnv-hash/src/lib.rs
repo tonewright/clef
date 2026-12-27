@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! FNV-1a, 64-bit: a digest of bytes, or of whole words a word a step, that never changes between builds, so it may be
-//! written into a file and compared with what a later build makes. C++'s copy is
-//! `runtime/fundamental/src/d3d12/hash/fnv.h`, pinned to this one by both sides' tests.
+//! written into a file and compared with what a later build makes. C++'s copy
+//! is Fundamental's `include/fundamental/hash/fnv.h`, pinned to this one by both sides' tests.
 
 #[cfg(test)]
 mod tests;

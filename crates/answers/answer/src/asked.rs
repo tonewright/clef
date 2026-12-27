@@ -84,7 +84,10 @@ impl Weighs {
     /// The key the ini param's lane `param` weighs, where it weighs one.
     pub fn key(self, param: u32) -> Option<u32> {
         let past = param.checked_sub(self.first)?;
-        past.is_multiple_of(self.step).then(|| past / self.step)
+        match self.step {
+            0 => (past == 0).then_some(0),
+            step => past.is_multiple_of(step).then(|| past / step),
+        }
     }
 }
 

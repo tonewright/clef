@@ -8,6 +8,9 @@ use super::{registered_name, Files};
 use crate::document::{Document, Fate, Kind, Origin};
 use crate::section::SectionKind;
 
+// Windows opens no longer a path, so an ini that includes itself by one that grows (`.\a.ini`) ends there.
+const LONGEST: usize = 260;
+
 struct Disk<'a> {
     files: &'a dyn Files,
     root: &'a Path,
@@ -19,11 +22,11 @@ impl Disk<'_> {
     }
 
     fn read(&self, path: &str) -> Option<Vec<u8>> {
-        self.files.read(&self.at(path))
+        (path.len() < LONGEST).then(|| self.files.read(&self.at(path)))?
     }
 
     fn list(&self, path: &str) -> Option<Vec<(String, bool)>> {
-        self.files.list(&self.at(path))
+        (path.len() < LONGEST).then(|| self.files.list(&self.at(path)))?
     }
 }
 

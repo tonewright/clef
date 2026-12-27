@@ -118,8 +118,20 @@ fn either(a: &DrawCall, b: &DrawCall) -> Option<Vec<Bound>> {
     }
     Some(match out.iter().all(Bound::is_empty) {
         true => Vec::new(),
-        false => out,
+        false => dressed(out),
     })
+}
+
+// Two draws of one object in one state are two passes of the game's: it wears what the one that dresses it binds.
+fn dressed(mut ways: Vec<Bound>) -> Vec<Bound> {
+    if let Some(at) = ways.iter().position(Bound::is_empty) {
+        let others = ways.iter().filter(|way| !way.is_empty()).fold(Condition::never(), |all, way| all.or(&way.condition));
+        ways[at].condition = ways[at].condition.and(&others.not());
+        if ways[at].condition.is_never() {
+            ways.remove(at);
+        }
+    }
+    ways
 }
 
 fn alike(Walked { call: a, .. }: &Walked, Walked { call: b, handed, .. }: &Walked) -> bool {

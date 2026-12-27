@@ -212,7 +212,7 @@ pub fn inputs(variables: &[Variable], host: &dyn Host) -> Inputs {
         .filter(|v| host.framework().owns(&v.name))
         .map(|v| v.name.clone())
         .collect();
-    let resting = variables.iter().filter(|v| v.kind == Kind::Counter).map(|v| v.name.clone()).collect();
+    let resting = variables.iter().filter(|v| v.kind == Kind::Counter && v.reading != Read::AfterWrite).map(|v| v.name.clone()).collect();
     let framed = variables.iter().filter(|v| v.framed).map(|v| v.name.clone()).collect();
     let copies = variables.iter().filter_map(|v| Some((v.name.clone(), v.copy.clone()?))).collect();
     let scratch = variables

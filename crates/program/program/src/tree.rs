@@ -546,7 +546,10 @@ fn lower(nodes: &Nodes, root: xxmi_syntax::Expr, source: &[u8], namer: &mut Name
         Syntax::IniParam(span) | Syntax::Scissor(span) | Syntax::Shader(span) => Node::Atom(namer.atom(text(span)) as u32),
         Syntax::Unary(Unary::Plus, inner) => return lower(nodes, inner, source, namer, level + 1),
         Syntax::Unary(Unary::Not, inner) => Node::Not(lower(nodes, inner, source, namer, level + 1)),
-        Syntax::Unary(Unary::Minus, inner) => Node::Neg(lower(nodes, inner, source, namer, level + 1)),
+        Syntax::Unary(Unary::Minus, inner) => {
+            let inner = lower(nodes, inner, source, namer, level + 1);
+            inner.number(namer.nodes()).map_or(Node::Unary(Unary::Minus, inner), |n| Node::Num(-n))
+        }
         Syntax::Unary(op, inner) => Node::Unary(op, lower(nodes, inner, source, namer, level + 1)),
         Syntax::Binary(op @ (expr::Op::Same | expr::Op::NotSame | expr::Op::Eq | expr::Op::Ne), left, right) if let Some(sides) = super::same::resources(nodes, op, (left, right), source) => super::same::lowered(op, sides, namer),
         Syntax::Binary(op, left, right) => {

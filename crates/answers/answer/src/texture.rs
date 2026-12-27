@@ -32,15 +32,11 @@ pub struct TextureBinding {
     /// all**. Requiring one loses that last group entirely, and they are
     /// exactly the textures a converted mod depends on.
     pub hash: Option<String>,
-    /// `match_priority`, 0 where the section declares none.
-    ///
-    /// Two sections claiming one game texture is ordinary rather than odd:
-    /// 2,399 hashes in a real library are claimed twice inside a single ini,
-    /// and 1,958 sections declare a non-zero priority to settle it. Higher
-    /// wins; a tie is settled by declaration order, as 3DMigoto does.
+    /// `match_priority`, 0 where the section declares none. The loader runs every section matching one texture in rising
+    /// priority, so the highest wins.
     pub priority: i32,
     /// The `[TextureOverride*]` section that swaps it in, as its ini spells it; empty for a file no section swaps in.
-    /// The loader runs two sections of one priority on one texture in the order of their names.
+    /// The loader runs two sections of one priority on one texture in the order of their names, so the later name wins.
     pub section: String,
     /// The role its author declared, where one did.
     ///
@@ -100,26 +96,21 @@ pub struct TextureSlot {
     pub role: Option<Role>,
     /// Components any of its variants name, merged and sorted.
     pub components: Vec<u32>,
-    /// In the order the ini declares them. More than one means the mod draws
-    /// this part several ways; the conditions say which is which.
+    /// In the order the loader runs them, so the last whose condition holds is the one drawn.
     pub variants: Vec<TextureBinding>,
 }
 
 impl TextureSlot {
-    /// The variant live with the variables at these values, if any.
-    ///
-    /// The first whose condition holds, because 3DMigoto takes the first
-    /// override that matches and a mod's branches are written to be exclusive.
-    /// `None` when none of them do — a slot a toggle has switched off entirely,
-    /// which is a real state rather than a failure.
+    /// The variant drawn with the variables at these values: the last to hold, as each one run writes over the one
+    /// before. `None` where a toggle has switched the slot off.
     pub fn live(&self, state: &BTreeMap<String, i32>) -> Option<&TextureBinding> {
-        self.variants.iter().find(|v| v.condition.holds(state))
+        self.variants.iter().rfind(|v| v.condition.holds(state))
     }
 
     /// The variants a statement naming `resource` can place, with where each is in [`Self::variants`]: every one on a
     /// slot a hash keys, whose variants are one game texture's, and on any other only that resource's own, since such a
     /// slot merely gathers what the ini binds to one role of one component.
-    pub fn variants_of<'a>(&'a self, resource: &'a str) -> impl Iterator<Item = (usize, &'a TextureBinding)> + 'a {
+    pub fn variants_of<'a>(&'a self, resource: &'a str) -> impl DoubleEndedIterator<Item = (usize, &'a TextureBinding)> + 'a {
         self.variants.iter().enumerate().filter(move |(_, v)| self.hash.is_some() || v.resource == resource)
     }
 }

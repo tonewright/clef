@@ -14,7 +14,8 @@ use xxmi_host::{Host, Scene};
 mod worked;
 pub use worked::Worked;
 
-const ROUNDS: usize = 4;
+// A value one ini computes from another's reaches the next a round later, so a chain of inis takes one each.
+const ROUNDS: std::ops::RangeInclusive<usize> = 4..=16;
 
 type Set<'a> = (&'a [&'a Program], &'a [&'a dyn Host], &'a [Reach]);
 
@@ -133,7 +134,8 @@ fn settled(framework: &Framework, programs: &[Program], inputs: &Inputs, work: &
     };
     let mut read: Vec<Given> = from.map_or_else(|| (0..programs.len()).map(first).collect(), <[Given]>::to_vec);
     let mut found: Vec<Conditions> = side_by_side::side_by_side(&(0..programs.len()).collect::<Vec<_>>(), |&at| work(set, at, &read[at]));
-    for _ in 0..ROUNDS {
+    let rounds = programs.len().clamp(*ROUNDS.start(), *ROUNDS.end());
+    for round in 0..=rounds {
         let given = xxmi_given::agreed(found.iter().map(|one| &one.rest).chain([&fixed]));
         let held = xxmi_given::agreed(found.iter().map(|one| &one.held));
         let mut asked: Vec<(usize, Given)> = Vec::new();
@@ -161,6 +163,13 @@ fn settled(framework: &Framework, programs: &[Program], inputs: &Inputs, work: &
             }
         }
         if asked.is_empty() {
+            break;
+        }
+        if round == rounds {
+            for (at, mine) in &asked {
+                let moving = mine.variables.iter().filter(|(name, value)| read[*at].variables.get(*name) != Some(value)).map(|(name, _)| name.clone());
+                found[*at].give_up(moving);
+            }
             break;
         }
         let runs: Vec<Conditions> = side_by_side::side_by_side(&asked, |(at, mine)| work(set, *at, mine));

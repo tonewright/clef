@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::cell::Cell;
+
 use serde::de::{DeserializeOwned, DeserializeSeed, Deserializer, EnumAccess, Error, IntoDeserializer, MapAccess, SeqAccess, VariantAccess, Visitor};
 
 use crate::Unpacked;
@@ -8,9 +10,13 @@ use crate::Unpacked;
 // Newtypes within newtypes: far more than any type nests, and few enough that a part said to hold itself ends.
 const DEEP: usize = 64;
 
+// Parts and texts said over and over make much of few bytes: past this no answer goes.
+const MOST: u64 = 1 << 28;
+
 struct Tables<'d> {
     texts: Vec<&'d str>,
     parts: Vec<&'d [u8]>,
+    left: Cell<u64>,
 }
 
 struct Reader<'t, 'd> {
@@ -23,7 +29,7 @@ pub(crate) fn unpacked<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, Unpacked>
     let mut left = bytes;
     let texts = table(&mut left)?.into_iter().map(std::str::from_utf8).collect::<Result<_, _>>().map_err(Unpacked::custom)?;
     let parts = table(&mut left)?;
-    let tables = Tables { texts, parts };
+    let tables = Tables { texts, parts, left: Cell::new(MOST) };
     let mut reader = Reader { tables: &tables, deep: 0, left };
     let data = T::deserialize(&mut reader)?;
     match reader.left {
@@ -72,7 +78,15 @@ impl<'d> Reader<'_, 'd> {
 
     fn text(&mut self) -> Result<&'d str, Unpacked> {
         let at: usize = self.number()?;
-        self.tables.texts.get(at).copied().ok_or_else(|| Unpacked::custom("a text that is not there"))
+        let text = self.tables.texts.get(at).copied().ok_or_else(|| Unpacked::custom("a text that is not there"))?;
+        self.made(text.len() as u64)?;
+        Ok(text)
+    }
+
+    fn made(&self, much: u64) -> Result<(), Unpacked> {
+        let left = self.tables.left.get().checked_sub(much).ok_or_else(|| Unpacked::custom("more data than any answer holds"))?;
+        self.tables.left.set(left);
+        Ok(())
     }
 
     fn flag(&mut self) -> Result<bool, Unpacked> {
@@ -157,7 +171,9 @@ impl<'d> Deserializer<'d> for &mut Reader<'_, 'd> {
     fn deserialize_newtype_struct<V: Visitor<'d>>(self, _: &'static str, visitor: V) -> Result<V::Value, Unpacked> {
         let at: usize = self.number()?;
         let part = self.tables.parts.get(at).filter(|_| self.deep < DEEP).ok_or_else(|| Unpacked::custom("a part that is not there"))?;
-        visitor.visit_newtype_struct(&mut Reader { tables: self.tables, deep: self.deep + 1, left: part })
+        let mut within = Reader { tables: self.tables, deep: self.deep + 1, left: part };
+        let value = visitor.visit_newtype_struct(&mut within)?;
+        if within.left.is_empty() { Ok(value) } else { Err(Unpacked::custom("more bytes than the part")) }
     }
 
     fn deserialize_seq<V: Visitor<'d>>(self, visitor: V) -> Result<V::Value, Unpacked> {
@@ -198,6 +214,7 @@ impl<'d> SeqAccess<'d> for Each<'_, '_, 'd> {
     fn next_element_seed<T: DeserializeSeed<'d>>(&mut self, seed: T) -> Result<Option<T::Value>, Unpacked> {
         let Some(left) = self.left.checked_sub(1) else { return Ok(None) };
         self.left = left;
+        self.reader.made(1)?;
         seed.deserialize(&mut *self.reader).map(Some)
     }
 

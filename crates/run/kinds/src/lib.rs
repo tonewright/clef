@@ -270,7 +270,7 @@ fn kinds_beside(programs: &[&Program], host: &dyn Host, theirs: &BTreeSet<String
     let read = xxmi_fate::read_first(&LoadSet { programs, maps: &maps, reach: &reach }, programs.len(), names.len());
     facts.iter_mut().zip(read).for_each(|(facts, read)| facts.reading = read);
     let held = walk::held::held(programs, &maps, names.len());
-    let (cursor_locals, clicks) = walk::clicks::mark(programs, &maps, &mut facts);
+    let (cursor_locals, clicks) = walk::clicks::mark(programs, &reach, &maps, &mut facts);
     for (at, (((program, pressed), map), locals)) in programs.iter().zip(&pressed).zip(&maps).zip(cursor_locals).enumerate() {
         epochs = walk::Walk::new((at, program), (map, pressed, &held), locals, &mut facts, epochs, host).run();
     }

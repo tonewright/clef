@@ -140,3 +140,48 @@ $hat = 0, 1
     assert_eq!((clicks[1].hits.len(), clicks[1].writes.len(), clicks[1].atoms.len(), clicks[1].waits.len(), clicks[1].drags.len()), (1, 1, 0, 1, 1));
     assert!(clicks[2].is_empty() && clicks[2].writes.is_empty() && clicks[2].keys.is_empty() && clicks[2].waits.is_empty() && clicks[2].drags.is_empty());
 }
+
+#[test]
+fn a_click_is_followed_into_the_lists_another_ini_holds_by_a_line_or_a_key() {
+    let (programs, clicks) = of(&[
+        r"
+namespace = menu
+[Constants]
+global $over = 0
+
+[KeySlot]
+key = VK_LBUTTON
+run = CommandList\part\Slot
+
+[KeyPlain]
+key = VK_LBUTTON
+run = CommandList\part\Plain
+
+[Present]
+$over = 0
+if cursor_x > 0.5
+    $over = 1
+    run = CommandList\part\Turn
+endif
+",
+        r"
+namespace = part
+[Constants]
+global persist $top = 0
+global persist $hat = 0
+
+[CommandListSlot]
+if $\menu\over == 1
+    $top = 1 - $top
+endif
+
+[CommandListPlain]
+$top = 0
+
+[CommandListTurn]
+$hat = 1 - $hat
+",
+    ]);
+    assert_eq!(named(&programs[0], &clicks[0].keys), ["keyslot"]);
+    assert_eq!((clicks[1].hits.len(), clicks[1].writes.len()), (1, 2));
+}

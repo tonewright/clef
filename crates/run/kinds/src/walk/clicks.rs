@@ -5,7 +5,7 @@
 //! switches a click sets, and each program's clicks for a run that reads a menu's buttons.
 
 use fx_hash::{FxMap, FxSet};
-use xxmi_program::{is_local, Program, Stmt};
+use xxmi_program::{is_local, Program, Reach, Stmt};
 use xxmi_menu::Clicks;
 use xxmi_logic::expr::{self, Expr};
 
@@ -21,7 +21,7 @@ const NUMBER: u8 = 4;
 
 /// Marks `from_cursor`, `hit` and `clicked` on `facts`; returns, by program, the locals computed from the cursor and
 /// what of it is a click's.
-pub(in super::super) fn mark(programs: &[&Program], maps: &[Vec<u32>], facts: &mut [Facts]) -> (Vec<FxSet<usize>>, Vec<Clicks>) {
+pub(in super::super) fn mark(programs: &[&Program], reach: &[Reach], maps: &[Vec<u32>], facts: &mut [Facts]) -> (Vec<FxSet<usize>>, Vec<Clicks>) {
     let mut locals = vec![FxSet::default(); programs.len()];
     let mut found: Vec<Option<table::Found>> = Vec::with_capacity(programs.len());
     let cursors: Vec<Vec<bool>> = programs.iter().map(|p| p.index.atoms.iter().map(|a| is_cursor(a)).collect()).collect();
@@ -37,16 +37,20 @@ pub(in super::super) fn mark(programs: &[&Program], maps: &[Vec<u32>], facts: &m
             }
         }
     }
+    let mut read: Vec<bool> = cursors.iter().zip(maps).map(|(cursor, map)| cursor.contains(&true) || map.iter().any(|&id| id != u32::MAX && shared[id as usize])).collect();
+    for (at, reach) in reach.iter().enumerate() {
+        reach.reached().for_each(|to| (read[at], read[to]) = (true, true));
+    }
     let mut graph = Graph::new(facts);
+    let entries: Vec<Vec<(u32, u32)>> = programs.iter().zip(&read).map(|(program, &read)| program.sections.iter().filter(|_| read).map(|_| (graph.node(), graph.node())).collect()).collect();
     let mut local_nodes = Vec::new();
-    for ((program, map), cursor) in programs.iter().zip(maps).zip(&cursors) {
-        if !cursor.contains(&true) && !map.iter().any(|&id| id != u32::MAX && shared[id as usize]) {
+    for (at, ((program, map), cursor)) in programs.iter().zip(maps).zip(&cursors).enumerate() {
+        if !read[at] {
             local_nodes.push(FxMap::default());
             found.push(None);
             continue;
         }
-        let entries = program.sections.iter().map(|_| (graph.node(), graph.node())).collect();
-        let mut ini = Ini { graph: &mut graph, program, map, cursor, entries, locals: FxMap::default(), slots: Vec::new(), atoms: Vec::new(), section: usize::MAX, found: table::Found::default() };
+        let mut ini = Ini { graph: &mut graph, at, program, reach: &reach[at], map, cursor, entries: &entries, locals: FxMap::default(), slots: Vec::new(), atoms: Vec::new(), section: usize::MAX, found: table::Found::default() };
         ini.build();
         local_nodes.push(ini.locals);
         found.push(Some(ini.found));
@@ -75,13 +79,16 @@ pub(in super::super) fn mark(programs: &[&Program], maps: &[Vec<u32>], facts: &m
         locals.extend(nodes.into_iter().filter(|&(_, node)| graph.state[node as usize] != 0).map(|(slot, _)| slot));
     }
     let (mut waited, mut dragged): (FxSet<u32>, FxSet<u32>) = Default::default();
-    let read = |(found, program): (&Option<table::Found>, &&Program)| {
-        let (clicks, waits, drags) = found.as_ref()?.clicks(&graph, facts, program.sections.len());
-        waited.extend(waits);
-        dragged.extend(drags);
-        Some(clicks)
-    };
-    let mut clicks: Vec<Clicks> = found.iter().zip(programs).map(read).map(Option::unwrap_or_default).collect();
+    let mut told: Vec<Option<table::Told>> = found.iter().zip(programs).map(|(found, program)| Some(found.as_ref()?.told(&graph, facts, program.sections.len()))).collect();
+    table::through(&found, &mut told);
+    let mut clicks = Vec::with_capacity(programs.len());
+    for (at, one) in found.iter().enumerate() {
+        clicks.push(one.as_ref().map(|found| found.clicks(&graph, &told, at)).unwrap_or_default());
+    }
+    for told in told.iter().flatten() {
+        waited.extend(&told.waited);
+        dragged.extend(&told.dragged);
+    }
     for ((clicks, cursor), map) in clicks.iter_mut().zip(&cursors).zip(maps) {
         clicks.atoms = (0..cursor.len()).filter(|&atom| cursor[atom]).collect();
         let among = |set: &FxSet<u32>| (0..map.len()).filter(|&slot| map[slot] != u32::MAX && set.contains(&map[slot])).collect();
@@ -188,10 +195,12 @@ impl Graph {
 
 struct Ini<'a, 'g> {
     graph: &'g mut Graph,
+    at: usize,
     program: &'a Program,
+    reach: &'a Reach,
     map: &'a [u32],
     cursor: &'a [bool],
-    entries: Vec<(u32, u32)>,
+    entries: &'a [Vec<(u32, u32)>],
     locals: FxMap<usize, u32>,
     slots: Vec<usize>,
     atoms: Vec<usize>,
@@ -202,7 +211,7 @@ struct Ini<'a, 'g> {
 impl Ini<'_, '_> {
     fn build(&mut self) {
         let program = self.program;
-        for key in program.keys() {
+        for (k, key) in program.keys().iter().enumerate() {
             let start = self.graph.pool.len() as u32;
             let mut direct = false;
             for &condition in key.conditions.iter().flatten() {
@@ -213,12 +222,13 @@ impl Ini<'_, '_> {
             let reads = (start, self.graph.pool.len() as u32);
             let (pressed, none) = (self.graph.node(), self.graph.none);
             let sets = key.lists.iter().filter_map(|(slot, values)| Some((self.id(*slot)?, values))).flat_map(|(id, values)| values.iter().map(move |value| (id, value.to_bits()))).collect();
-            self.found.keys.push(table::Key { pressed, runs: key.runs.iter().flatten().copied().collect(), sets });
+            let runs: Vec<(usize, usize)> = (0..key.positions()).filter_map(|at| self.reach.key(self.at, (k, key), at)).collect();
             self.rule(reads, none, direct, Act::Click(pressed));
-            for &to in key.runs.iter().flatten() {
-                self.rule(reads, none, direct, Act::Or(self.entries[to].0));
-                self.rule(reads, none, direct, Act::Click(self.entries[to].1));
+            for &(q, to) in &runs {
+                self.rule(reads, none, direct, Act::Or(self.entries[q][to].0));
+                self.rule(reads, none, direct, Act::Click(self.entries[q][to].1));
             }
+            self.found.keys.push(table::Key { pressed, runs, sets });
             for &(slot, _) in &key.lists {
                 if let Some(id) = self.id(slot) {
                     self.graph.sets.push((pressed, id));
@@ -226,7 +236,7 @@ impl Ini<'_, '_> {
             }
         }
         for (at, section) in program.sections.iter().enumerate() {
-            let (under, clicked) = self.entries[at];
+            let (under, clicked) = self.entries[self.at][at];
             self.section = at;
             self.body(&section.body, under, clicked);
         }
@@ -316,9 +326,10 @@ impl Ini<'_, '_> {
                         self.graph.steps.push((clicked, step));
                     }
                 }
-                Stmt::Run { to: Some(to), .. } => {
-                    let (reads, entry) = (self.reads(None).0, self.entries[*to]);
-                    self.found.runs.push((self.section, *to));
+                Stmt::Run { to, id, .. } => {
+                    let Some((q, to)) = self.reach.run(self.at, *to, *id) else { continue };
+                    let (reads, entry) = (self.reads(None).0, self.entries[q][to]);
+                    self.found.runs.push((self.section, (q, to)));
                     self.rule(reads, under, false, Act::Or(entry.0));
                     self.rule(reads, clicked, false, Act::Click(entry.1));
                 }

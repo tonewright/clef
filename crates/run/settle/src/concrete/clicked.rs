@@ -3,7 +3,7 @@
 
 use fx_hash::FxMap;
 use xxmi_program::{Key, ToggleKind};
-use xxmi_cycle::{entry_at, step, Stepping};
+use xxmi_cycle::{entry_at, step};
 
 use super::*;
 
@@ -57,8 +57,7 @@ impl Machine<'_> {
     fn fire(&mut self, key: &Key, place: (usize, usize), keys: &mut Keys) -> Option<Vec<(usize, Option<Value>)>> {
         let at = match key.kind {
             ToggleKind::Cycle => {
-                let cycle = Stepping { positions: key.positions(), smart: key.smart, wrap: key.wrap };
-                let to = step(cycle, keys.at.get(&place).copied(), |at| self.stands(key, at), false).to?;
+                let to = step(key.stepping(), keys.at.get(&place).copied(), |at| self.stands(key, at), false).to?;
                 keys.at.insert(place, to);
                 to
             }
@@ -71,10 +70,8 @@ impl Machine<'_> {
             back.into_iter().for_each(|(gid, value)| self.put(gid, value));
             return None;
         }
-        let run = entry_at(&key.runs, at).flatten();
-        if let Some(to) = run {
-            self.part(to, Phase::Pre, 0);
-        }
+        let run = self.elsewhere[place.0].key(place.0, (place.1, key), at);
+        self.listed(run, Phase::Pre);
         let mut back = Vec::new();
         for (slot, values) in &key.lists {
             let Some(value) = entry_at(values, at) else { continue };
@@ -89,19 +86,22 @@ impl Machine<'_> {
         if key.kind == ToggleKind::Toggle {
             keys.kept.insert(place, back);
         }
-        if let Some(to) = run {
-            self.part(to, Phase::Post, 0);
-        }
+        self.listed(run, Phase::Post);
         None
+    }
+
+    fn listed(&mut self, run: Option<(usize, usize)>, phase: Phase) {
+        let Some((q, to)) = run else { return };
+        let home = std::mem::replace(&mut self.at, q);
+        self.part(to, phase, 0);
+        self.at = home;
     }
 
     fn release(&mut self, held: Held) {
         for (p, k, back) in held.into_iter().rev() {
             (self.home, self.at, self.set) = (p, p, 0);
             back.into_iter().rev().for_each(|(gid, value)| self.put(gid, value));
-            if let Some(to) = entry_at(&self.programs[p].keys()[k].runs, 0).flatten() {
-                self.part(to, Phase::Post, 0);
-            }
+            self.listed(self.elsewhere[p].key(p, (k, &self.programs[p].keys()[k]), 0), Phase::Post);
         }
     }
 

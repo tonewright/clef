@@ -94,8 +94,11 @@ impl Machine<'_> {
     }
 
     pub(super) fn ran(&self, home: usize, k: usize, at: usize) -> Option<(usize, usize)> {
-        let away = || self.beside.as_ref()?.reach[home].keys.get(&(k, at)).copied();
-        position_of(&self.program.keys()[k].runs, at).map(|to| (home, to)).or_else(away)
+        let key = &self.program.keys()[k];
+        match &self.beside {
+            Some(beside) => beside.reach[home].key(home, (k, key), at),
+            None => position_of(&key.runs, at).map(|to| (home, to)),
+        }
     }
 
     pub(super) fn list(&mut self, (program, at): (usize, usize), phase: Phase, fresh: bool) -> Vec<usize> {

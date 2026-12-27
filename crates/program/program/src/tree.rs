@@ -145,6 +145,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
             targets: &mut targets,
             persist: &mut persist,
             scratch: &mut scratch,
+            declared: Vec::new(),
             level: 0,
         };
         let matched = match kind {
@@ -152,7 +153,9 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
             kind => kind.is_override().then(|| crate::matched::matched(source, document, at, &list)),
         };
         let mut at = 0;
-        let body = lower.block(&mut at, list.flow.len());
+        let lines = lower.block(&mut at, list.flow.len());
+        let mut body = std::mem::take(&mut lower.declared);
+        body.extend(lines);
         let component = crate::geometry::component(&name);
         let geometry = component || Stmt::any(&body, &|s| matches!(s, Stmt::Line { draws: true, .. }));
         let shaped = component || Stmt::any(&body, &|s| matches!(s, Stmt::Line { ranged: true, .. }));
@@ -304,6 +307,8 @@ struct Lower<'a, 's> {
     persist: &'a mut FxMap<usize, bool>,
     /// Where a `[Constants]` initialiser is parsed, the loader having found it static.
     scratch: &'a mut Nodes,
+    /// The globals, which the loader declares before it runs a line, a repeat dropped.
+    declared: Vec<Stmt>,
     level: usize,
 }
 
@@ -323,7 +328,13 @@ impl<'s> Lower<'_, 's> {
                 Flow::Line(line) => {
                     body.extend(self.bind(line));
                     body.extend(self.pictured(line));
-                    body.extend(self.statement(line));
+                    match self.list.lines[line as usize].statement {
+                        Statement::Global { .. } => {
+                            let declared = self.statement(line);
+                            self.declared.extend(declared);
+                        }
+                        _ => body.extend(self.statement(line)),
+                    }
                 }
                 Flow::If { end: None, .. } | Flow::Split(_) | Flow::Else(_) => {}
                 Flow::If { head, then, otherwise, end: Some(end) } => body.push(self.branch(head, then, otherwise, end, at)),
@@ -385,7 +396,10 @@ impl<'s> Lower<'_, 's> {
             }
             Statement::Global { name, value, persist, .. } => {
                 let slot = self.variable(name);
-                *self.persist.entry(slot).or_default() |= persist;
+                if self.persist.contains_key(&slot) {
+                    return None;
+                }
+                self.persist.insert(slot, persist);
                 let value = Some(match value {
                     Some(span) => self.initialiser(span),
                     None => expr::number(self.namer, 0.0),

@@ -33,7 +33,7 @@ pub(crate) enum Entered {
 pub(crate) fn entered(reach: &[Reach], q: usize, stmt: &Stmt) -> Option<Entered> {
     match stmt {
         Stmt::Line { id, draws: true, .. } => Some(Entered::Draw(q, *id)),
-        Stmt::Run { to, id, .. } => to.map(|to| (q, to)).or_else(|| reach[q].runs.get(id).copied()).map(|(program, at)| Entered::Section(program, at)),
+        Stmt::Run { to, id, .. } => reach[q].run(q, *to, *id).map(|(program, at)| Entered::Section(program, at)),
         _ => None,
     }
 }

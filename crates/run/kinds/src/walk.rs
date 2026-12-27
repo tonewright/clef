@@ -245,13 +245,9 @@ impl<'a> Walk<'a> {
                 self.facts[id as usize].unchecked |= program.checks.elsewhere(slot);
             }
         }
-        if let Some(at) = program.section("constants") {
-            for stmt in &program.sections[at].body {
-                if let Stmt::Set { slot, value: Some(value), .. } = stmt {
-                    if let (Some(id), Some(n)) = (self.id(*slot), value.number(&program.nodes)) {
-                        self.facts[id as usize].default.get_or_insert(n);
-                    }
-                }
+        for (slot, number) in program.starts() {
+            if let Some(id) = self.id(slot) {
+                self.facts[id as usize].default.get_or_insert(number);
             }
         }
         self.epochs

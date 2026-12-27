@@ -59,19 +59,22 @@ fn a_shader_parameter_set_around_a_filters_draw_is_sent_and_not_taken_for_the_fi
 }
 
 #[test]
-fn a_variable_constants_declares_at_a_number_is_told_by_its_name_in_any_namespace() {
+fn a_variable_starts_where_constants_leaves_it_after_its_first_declaration_and_is_told_by_its_name_in_any_namespace() {
     let program = Program::read("namespace = m
 [Constants]
 global $a = 2
 global persist $b = 0.5
 global $c
 global $d = $a + 1
+$f = 5
+global $f = 1
+global $a = 9
 [Present]
 $e = 7
 ");
-    assert_eq!(["a", "b", "c", "d", "e"].map(|name| program.declared(name)), [Some(2.0), Some(0.5), Some(0.0), None, None]);
+    assert_eq!(["a", "b", "c", "d", "e", "f"].map(|name| program.declared(name)), [Some(2.0), Some(0.5), Some(0.0), None, None, Some(5.0)]);
     assert_eq!((program.declared(r"\m\a"), program.declared(r"\n\a")), (Some(2.0), None));
-    assert_eq!(program.constants().map(|(_, number)| number).collect::<Vec<_>>(), [2.0, 0.5, 0.0]);
+    assert_eq!(program.starts().into_iter().map(|(_, number)| number).collect::<Vec<_>>(), [2.0, 0.5, 0.0, 5.0]);
 }
 
 #[test]

@@ -491,3 +491,8 @@ endif
     assert!(rest(source, &[("top", 1.0), ("neck", 2.0)]).ran("textureoverridecomponent9", choker));
 }
 
+#[test]
+fn a_global_is_declared_before_any_line_of_constants_runs_and_a_repeat_of_it_is_dropped() {
+    let settled = rest("[Constants]\n$late = 5\nglobal $late = 1\nglobal $twice = 2\nglobal $twice = 3\nif $late == 5\n    $twice = $twice + 10\nendif\n", &[]);
+    assert_eq!(["late", "twice"].map(|name| settled.value(name)), [5.0, 12.0].map(Value::Num));
+}

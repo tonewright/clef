@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_program::Program;
+use xxmi_program::{Program, DEPTH};
 
 use super::{entered, key_shapes};
 
@@ -73,9 +73,9 @@ fn a_list_that_runs_itself_is_spelled_to_an_end() {
 }
 
 #[test]
-fn a_write_eight_lists_deep_is_spelled_and_one_nine_deep_is_not_followed() {
-    assert_ne!(spelled(&chain(8, "1"), "x"), spelled(&chain(8, "2"), "x"));
-    assert!(spelled(&chain(9, "1"), "x").is_empty());
+fn a_write_as_many_lists_deep_as_a_run_follows_is_spelled_and_one_deeper_is_not() {
+    assert_ne!(spelled(&chain(DEPTH, "1"), "x"), spelled(&chain(DEPTH, "2"), "x"));
+    assert!(spelled(&chain(DEPTH + 1, "1"), "x").is_empty());
 }
 
 #[test]
@@ -89,7 +89,7 @@ fn a_list_that_writes_nothing_of_a_variable_is_left_out_of_its_spelling_however_
     let alone = spelled("[TextureOverrideA]\nhash = aaaa0000\n$x = 0\n", "x");
     let other = "[TextureOverrideA]\nhash = aaaa0000\n$x = 0\nrun = CommandListOther\n\n[CommandListOther]\n$y = 1\n";
     let looping = "[TextureOverrideA]\nhash = aaaa0000\n$x = 0\nrun = CommandListLoop\n\n[CommandListLoop]\n$y = 1\nrun = CommandListLoop\n";
-    let deep = chain(9, "1").replacen("run = CommandList1", "$x = 0\nrun = CommandList1", 1);
+    let deep = chain(DEPTH + 1, "1").replacen("run = CommandList1", "$x = 0\nrun = CommandList1", 1);
     assert_eq!(spelled(other, "x"), alone);
     assert_eq!(spelled(looping, "x"), alone);
     assert_eq!(spelled(&deep, "x"), alone);

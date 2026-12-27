@@ -17,7 +17,7 @@ use xxmi_syntax::Work;
 pub struct Stated {
     /// The namespace it declares, as the loader keys it.
     pub namespace: Option<String>,
-    /// Each variable `[Constants]` declares at a number, in file order.
+    /// Each variable `[Constants]` starts at a number, once, in file order.
     pub starts: Vec<(String, f64)>,
     /// Every `[Key*]` section, in file order.
     pub keys: Vec<KeySection>,
@@ -74,7 +74,7 @@ impl Stated {
         let named = |slot: usize| program.index.names[slot].clone();
         Self {
             namespace: program.namespace().map(str::to_string),
-            starts: program.constants().map(|(slot, number)| (named(slot), number)).collect(),
+            starts: program.starts().into_iter().map(|(slot, number)| (named(slot), number)).collect(),
             keys: program.keys().iter().map(|key| KeySection::of(program, key)).collect(),
             textures_read: program.textures_read(),
             buffers_read: program.buffers_read(),
@@ -87,7 +87,7 @@ impl Stated {
         }
     }
 
-    /// The number `[Constants]` declares a variable at, by its name in any namespace.
+    /// The number `[Constants]` starts a variable at, by its name in any namespace.
     pub fn declared(&self, name: &str) -> Option<f64> {
         xxmi_program::declared_among(self.starts.iter().map(|(declared, number)| (declared.as_str(), *number)), name)
     }

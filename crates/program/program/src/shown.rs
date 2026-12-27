@@ -9,8 +9,7 @@ use xxmi_logic::expr::{eval, Expr, Value};
 
 use crate::program::{Program, Stmt};
 use crate::tree::presence;
-
-const DEPTH: usize = 8;
+use crate::DEPTH;
 
 impl Program {
     /// The hashes, lowercased, of the game textures every override of which binds a file only where the ini's own

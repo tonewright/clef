@@ -3,7 +3,7 @@
 
 use std::fmt::Write as _;
 
-use xxmi_program::{Program, Stmt};
+use xxmi_program::{Program, Stmt, DEPTH};
 use xxmi_cycle::entry_at;
 use xxmi_logic::{expr::{Expr, Node}, Spent};
 
@@ -20,8 +20,6 @@ pub(crate) struct Entered {
     pub(crate) whole: String,
     pub(crate) shape: Shape,
 }
-
-const DEPTH: usize = 8;
 
 // What a word spelled weighs beside one read, as all that is spelled is held at once.
 const SPELLED: usize = 512;

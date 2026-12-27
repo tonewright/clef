@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use xxmi_logic::expr::{Expr, Names, Node};
 use super::filters::Tags;
+use xxmi_cycle::Stepping;
 use xxmi_facts::Facts;
 use super::names::{is_parameter, Namer, PARAMETER};
 use xxmi_syntax::{link::run_target, Register, SectionKind};
@@ -403,6 +404,11 @@ impl Key {
         let lists = self.lists.iter().map(|(_, values)| values.len());
         lists.chain([self.conditions.len(), self.runs.len(), 1]).max().unwrap_or(1)
     }
+
+    /// How a cycle goes from one of its positions to the next.
+    pub fn stepping(&self) -> Stepping {
+        Stepping { positions: self.positions(), smart: self.smart, wrap: self.wrap }
+    }
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -430,6 +436,25 @@ impl ToggleKind {
     }
 }
 
+/// What `body`, `[Constants]` as it is lowered, leaves each variable at that a line of its own sets to a number: the last
+/// such line's, a declaration standing before every other line.
+pub(crate) fn started(body: &[Stmt], nodes: &[Node]) -> Vec<(usize, f64)> {
+    let mut out: Vec<(usize, f64)> = Vec::new();
+    let mut at: FxMap<usize, usize> = FxMap::default();
+    for stmt in body {
+        let Stmt::Set { slot, value: Some(value), .. } = stmt else { continue };
+        let Some(number) = value.number(nodes) else { continue };
+        match at.get(slot) {
+            Some(&at) => out[at].1 = number,
+            None => {
+                at.insert(*slot, out.len());
+                out.push((*slot, number));
+            }
+        }
+    }
+    out
+}
+
 /// The number of the first of `starts` called `name`, in any namespace.
 pub fn declared_among<'a>(mut starts: impl Iterator<Item = (&'a str, f64)>, name: &str) -> Option<f64> {
     starts.find(|(declared, _)| *declared == name || xxmi_syntax::namespace::bare(declared) == name).map(|(_, number)| number)
@@ -441,18 +466,14 @@ impl Program {
         self.index.sections.get(name).copied()
     }
 
-    /// The number `[Constants]` declares a variable at, by its name in any namespace.
+    /// The number `[Constants]` starts a variable at, by its name in any namespace.
     pub fn declared(&self, name: &str) -> Option<f64> {
-        declared_among(self.constants().map(|(slot, number)| (self.index.names[slot].as_str(), number)), name)
+        declared_among(self.starts().into_iter().map(|(slot, number)| (self.index.names[slot].as_str(), number)), name)
     }
 
-    /// Each variable `[Constants]` declares at a number, by slot, with the number.
-    pub fn constants(&self) -> impl Iterator<Item = (usize, f64)> + '_ {
-        let body = self.section("constants").map_or(&[][..], |at| &self.sections[at].body[..]);
-        body.iter().filter_map(|stmt| match stmt {
-            Stmt::Set { slot, value: Some(value), .. } => Some((*slot, value.number(&self.nodes)?)),
-            _ => None,
-        })
+    /// Each variable `[Constants]` starts at a number, once, by slot, with the number, in file order.
+    pub fn starts(&self) -> Vec<(usize, f64)> {
+        started(self.section("constants").map_or(&[][..], |at| &self.sections[at].body[..]), &self.nodes)
     }
 
     /// Every variable `[Constants]` declares, by its name in the program, and whether it is `persist`.

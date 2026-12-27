@@ -7,6 +7,7 @@
 //! is read as that test of `ps` and the sections' writes are dropped: it is never a switch, and every pass answers it as
 //! it answers `ps` ([`crate::filters`]).
 
+use fx_hash::FxMap;
 use xxmi_syntax::{Document, Fate, SectionKind};
 
 use xxmi_logic::expr::{Expr, Names, Node, Op};
@@ -75,18 +76,13 @@ fn carriers(program: &Program, namer: &Namer, tagged: &[(usize, f64)]) -> Vec<Ca
         key.lists.iter().for_each(|(slot, _)| written[*slot].elsewhere = true);
     }
     let constants = program.sections.iter().find(|s| s.name == "constants");
-    let declared = |slot: usize| {
-        constants?.body.iter().find_map(|stmt| match stmt {
-            Stmt::Set { slot: at, value: Some(value), post: false, .. } if *at == slot => value.number(&namer.nodes),
-            _ => None,
-        })
-    };
+    let starts: FxMap<usize, f64> = constants.map(|s| crate::program::started(&s.body, &namer.nodes)).into_iter().flatten().collect();
     let mut out = Vec::new();
     for (slot, of) in written.iter().enumerate() {
         let Some(&(_, set, reset)) = of.sets.first() else { continue };
         let name = &namer.names[slot];
         let plain = !is_local(name) && !is_parameter(name);
-        if of.elsewhere || !plain || set == reset || declared(slot) != Some(reset) || of.sets.iter().any(|&(_, s, r)| (s, r) != (set, reset)) {
+        if of.elsewhere || !plain || set == reset || starts.get(&slot) != Some(&reset) || of.sets.iter().any(|&(_, s, r)| (s, r) != (set, reset)) {
             continue;
         }
         let mut filters: Vec<f64> = of.sets.iter().filter_map(|(at, _, _)| tagged.iter().find(|(t, _)| t == at).map(|(_, value)| *value)).collect();

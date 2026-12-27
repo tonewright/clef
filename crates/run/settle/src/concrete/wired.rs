@@ -39,12 +39,12 @@ pub(crate) fn clicking(programs: &[&Program]) -> Wired {
 }
 
 pub(crate) fn replaying(programs: &[&Program], reach: &[xxmi_program::Reach]) -> Wired {
-    let elsewhere = if programs.len() > 1 { reach.to_vec() } else { Vec::new() };
+    let elsewhere = if programs.len() > 1 { reach.to_vec() } else { xxmi_program::reaching(programs) };
     Wired { parameters: programs.iter().map(|program| program.index.parameters()).collect(), ..reached(programs, true, elsewhere) }
 }
 
 pub(crate) fn wired(programs: &[&Program], record: bool) -> Wired {
-    reached(programs, record, if programs.len() > 1 { xxmi_program::reaching(programs) } else { Vec::new() })
+    reached(programs, record, xxmi_program::reaching(programs))
 }
 
 fn reached(programs: &[&Program], record: bool, elsewhere: Vec<xxmi_program::Reach>) -> Wired {

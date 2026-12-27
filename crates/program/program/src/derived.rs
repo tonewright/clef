@@ -54,10 +54,8 @@ pub fn shader_derived(mut programs: Vec<Program>) -> Vec<Program> {
     }
     let mut rest: Vec<Vec<Option<f64>>> = derived.iter().map(|of| vec![None; of.len()]).collect();
     for (p, program) in programs.iter().enumerate() {
-        for stmt in program.sections.iter().filter(|section| section.name == "constants").flat_map(|section| &section.body) {
-            let Stmt::Set { slot, value: Some(value), .. } = stmt else { continue };
-            let Some(number) = value.number(&program.nodes).filter(|_| derived[p][*slot]) else { continue };
-            same(&programs, p, *slot).into_iter().for_each(|(q, at)| rest[q][at] = Some(number));
+        for (slot, number) in program.starts().into_iter().filter(|(slot, _)| derived[p][*slot]) {
+            same(&programs, p, slot).into_iter().for_each(|(q, at)| rest[q][at] = Some(number));
         }
     }
     let memo = Memo::new(Vec::new());

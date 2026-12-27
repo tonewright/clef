@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use key_chord::{named, Key};
 use xxmi_eval::Taken;
 use xxmi_program::ToggleKind;
-use xxmi_cycle::{step, Stepping};
+use xxmi_cycle::step;
 
 use super::{fired, fires, order, Fit, Ini};
 
@@ -69,15 +69,13 @@ pub fn pressed(inis: &[Ini], taken: &[&BTreeMap<String, Vec<Taken>>], chord: Key
         let Some(back) = firing(key, chord, key.kind == ToggleKind::Hold) else { continue };
         let forward = !back;
         let lists = inis[i].program.key_lists(key);
-        let n = lists.iter().map(|(_, values)| values.len()).max().unwrap_or(0);
         let positions = taken[i].get(&key.section).map_or(&[][..], Vec::as_slice);
         let place = (i, key.section.clone());
         let mine = &now.values[i];
         let value = |list: &[f64], p: usize| list[p.min(list.len() - 1)];
         let stands = |p: usize| lists.iter().all(|(name, list)| mine.get(&name.to_ascii_lowercase()) == Some(&value(list, p)));
-        let cycle = Stepping { positions: n.max(1), smart: key.smart, wrap: key.wrap };
         let to = match key.kind {
-            ToggleKind::Cycle => step(cycle, now.at.get(&place).copied(), stands, !forward).to,
+            ToggleKind::Cycle => step(key.stepping(), now.at.get(&place).copied(), stands, !forward).to,
             _ => Some(0),
         };
         let Some(to) = to else { continue };

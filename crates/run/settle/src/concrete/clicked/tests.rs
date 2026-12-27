@@ -97,3 +97,16 @@ fn a_toggle_two_clicks_press_puts_back_a_cycle_steps_on_from_where_its_values_st
     assert_eq!(before, [1.0, 1.0, 0.0, 2.0].map(Value::Num));
     assert_eq!(after, [0.0, 1.0, 0.0, 0.0].map(Value::Num));
 }
+
+#[test]
+fn a_key_runs_the_list_another_ini_holds_around_its_own_values_and_its_post_lines_where_a_held_one_is_let_go() {
+    let menu = "namespace = menu\n[Constants]\nglobal $to = 0\n[KeyRun]\nkey = VK_LBUTTON\n$to = 7\nrun = CommandList\\part\\Turn\n[KeyHold]\nkey = VK_LBUTTON\ntype = hold\nrun = CommandList\\part\\Let\n";
+    let part = "namespace = part\n[Constants]\nglobal $top = 0\nglobal $after = 0\nglobal $held = 0\nglobal $let = 0\n[CommandListTurn]\n$top = 1 - $top\npost $after = $\\menu\\to\n[CommandListLet]\n$held = 1\npost $let = 1\n";
+    let programs = [menu, part].map(Program::read);
+    let programs: Vec<&Program> = programs.iter().collect();
+    let scenes: Vec<Scene> = programs.iter().map(|program| Scene::drawing(&LOADER, program)).collect();
+    let hosts: Vec<&dyn Host> = scenes.iter().map(|scene| scene as &dyn Host).collect();
+    let mut out = clicked(&programs, &hosts, &[vec![0, 1], Vec::new()], &[Click { pinned: &BTreeMap::new(), places: &[(0.5, 0.5)] }]);
+    let [_, after] = out.remove(0).expect("at rest");
+    assert_eq!(["top", "after", "held", "let"].map(|name| after[1][&format!(r"\part\{name}")]), [1.0, 7.0, 1.0, 1.0].map(Value::Num));
+}

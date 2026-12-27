@@ -30,9 +30,11 @@ fn hair(start: u32) -> String {
 }
 
 #[test]
-fn each_ini_steps_its_own_copy_once_from_its_own_declaration_and_a_namespaced_variable_is_one_for_all() {
+fn each_ini_steps_its_own_copy_once_through_its_longest_list_from_its_own_declaration_and_a_namespaced_variable_is_one_for_all() {
     let none = BTreeMap::new();
     assert_eq!(pressed_times(&[&hair(0), &hair(1)], &none, "hair", 1), (vec![1.0, 2.0], 2));
+    let runs = "[Constants]\n\n[KeyBow]\nkey = 1\ntype = cycle\n$bow = 0,1\nrun = CommandListA,CommandListB,CommandListC\n[CommandListA]\n[CommandListB]\n[CommandListC]\n";
+    assert_eq!([2, 3].map(|times| pressed_times(&[runs], &none, "bow", times).0), [[1.0], [0.0]]);
     let shared = "[Constants]\n\n[KeyTail]\nkey = 1\ntype = cycle\n$\\x\\tail = 0,1\n";
     assert_eq!(pressed_times(&[shared, shared], &none, "\\x\\tail", 1), (vec![0.0, 0.0], 2));
 }

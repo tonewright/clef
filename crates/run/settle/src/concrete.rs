@@ -353,7 +353,7 @@ impl Machine<'_> {
                     if depth >= DEPTH {
                         continue;
                     }
-                    let target = to.map(|at| (self.at, at)).or_else(|| self.elsewhere.get(self.at).and_then(|reach| reach.runs.get(id)).copied());
+                    let target = self.elsewhere[self.at].run(self.at, *to, *id);
                     if let Some((q, at)) = target {
                         let back = std::mem::replace(&mut self.at, q);
                         match stmt.half(phase == Phase::Post) {

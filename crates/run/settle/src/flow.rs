@@ -70,7 +70,7 @@ impl Flow {
                     guards.truncate(held);
                 }
                 Stmt::Run { to, id, .. } => {
-                    let there = to.map(|to| (p, to)).or_else(|| inis.reach.get(p)?.runs.get(id).copied());
+                    let there = inis.reach[p].run(p, *to, *id);
                     if let Some(there) = there {
                         self.led(section, guards, self.section(there));
                     }

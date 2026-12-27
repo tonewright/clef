@@ -4,7 +4,7 @@
 use fx_hash::{FxMap, FxSet};
 use xxmi_logic::symbolic::{num, unknown, Leaf, Sym};
 use xxmi_logic::{Compare, Diagram};
-use xxmi_program::{declared, Program};
+use xxmi_program::{declared, Program, Stmt};
 
 use super::Inputs;
 
@@ -76,11 +76,11 @@ pub fn fixed(programs: &[&Program], inputs: &Inputs) -> FxMap<String, Sym> {
         let name = |slot: usize| program.index.names[slot].as_str();
         written.extend((0..program.index.names.len()).filter(|&slot| program.written_past_constants[slot]).map(name));
         written.extend(program.keys().iter().flat_map(|key| &key.unread).map(|&slot| name(slot)));
-        let mut sets: FxMap<usize, i32> = FxMap::default();
-        program.constants().for_each(|(slot, _)| *sets.entry(slot).or_default() -= 1);
         let body = program.section("constants").map_or(&[][..], |at| &program.sections[at].body[..]);
-        xxmi_program::written(body, &mut |slot| *sets.entry(slot).or_default() += 1);
-        written.extend(sets.into_iter().filter(|(_, unnumbered)| *unnumbered > 0).map(|(slot, _)| name(slot)));
+        let numbered = |stmt: &Stmt| matches!(stmt, Stmt::Set { value: Some(value), .. } if value.number(&program.nodes).is_some());
+        for stmt in body.iter().filter(|stmt| !numbered(stmt)) {
+            xxmi_program::written(std::slice::from_ref(stmt), &mut |slot| _ = written.insert(name(slot)));
+        }
     }
     let told = |name: &str| !inputs.values.contains_key(name) && [&inputs.hosted, &inputs.theirs, &inputs.watching].iter().all(|set| !set.contains(name));
     declared(programs).into_iter().filter(|(name, _)| !written.contains(name) && told(name)).map(|(name, number)| (name.to_string(), num(number))).collect()

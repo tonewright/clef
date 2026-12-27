@@ -7,30 +7,50 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use xxmi_eval::{Host, Program, Scene, Taken};
 use xxmi_press::{Ini, Loaded};
-use crate::{Click, Framework, Key, KeySection, Named, State};
+use crate::{Asked, Click, Framework, Key, KeySection, Named};
+use serde::{Deserialize, Serialize};
+
+/// What a mod's keys left.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct State {
+    /// What each variable the keys move holds.
+    pub values: BTreeMap<String, f64>,
+    /// How many key sections the last press stepped each variable it wrote with.
+    pub stepped: BTreeMap<String, usize>,
+}
+
+impl State {
+    pub(crate) fn of(loaded: &Loaded) -> State {
+        State { values: loaded.held(), stepped: loaded.stepped.clone() }
+    }
+}
+
+/// What clicks and presses are asked of, kept from a [`Whole`] with the questions it rests on.
+#[derive(Debug)]
+pub(crate) struct Kept {
+    pub(crate) programs: Vec<Program>,
+    pub(crate) keys: Vec<BTreeMap<String, Vec<Taken>>>,
+    pub(crate) asked: Asked,
+}
 
 /// A handle to one ini's interactions. It remains valid after its session is forgotten.
 #[derive(Clone, Debug)]
 pub struct Control {
-    pub(crate) set: Arc<crate::asks::Kept>,
+    pub(crate) set: Arc<Kept>,
     pub(crate) at: usize,
 }
 
 impl Control {
     fn program(&self) -> &Program { &self.set.programs[self.at] }
 
-    /// The controls of an isolated text. Returns none when the reading exceeds Clef's work limit.
-    pub fn isolated(text: &str) -> Option<Self> {
+    /// Key declarations from one text without executing its commands. None if over budget.
+    pub fn declarations(text: &str) -> Option<Vec<KeySection>> {
         xxmi_gathered::bounded(|| {
-            let set = crate::asks::Kept { programs: vec![Program::read(text)], keys: vec![BTreeMap::new()], asked: Default::default() };
-            Self { set: Arc::new(set), at: 0 }
+            let program = Program::read(text);
+            program.keys().iter().map(|k| KeySection::of(&program, k)).collect()
         })
     }
 
-    /// The key sections in declaration order, including quiet keys.
-    pub fn keys(&self) -> Vec<KeySection> {
-        self.program().keys().iter().map(|key| KeySection::of(self.program(), key)).collect()
-    }
 }
 
 /// One participating ini, with its load name and the spelling of its variables in the joint selection.
@@ -43,8 +63,8 @@ pub struct Participant<'a> {
 /// A run of key presses, shared across every selected ini.
 #[derive(Clone)]
 pub struct Sequence<'a> {
-    inis: Vec<Ini<'a>>,
-    taken: Vec<&'a BTreeMap<String, Vec<Taken>>>,
+    inis: Arc<[Ini<'a>]>,
+    taken: Arc<[&'a BTreeMap<String, Vec<Taken>>]>,
     now: Loaded,
 }
 
@@ -54,7 +74,7 @@ impl<'a> Sequence<'a> {
         let inis: Vec<_> = parts.iter().map(|p| Ini { loaded: p.loaded, path: p.path, program: p.control.program() }).collect();
         let taken: Vec<_> = parts.iter().map(|p| &p.control.set.keys[p.control.at]).collect();
         let now = Loaded::declared(&inis, &taken);
-        Self { inis, taken, now }
+        Self { inis: inis.into(), taken: taken.into(), now }
     }
 
     /// Values and counts of writes at the current step.

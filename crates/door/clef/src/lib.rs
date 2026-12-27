@@ -27,7 +27,7 @@ mod replay;
 mod probe;
 pub use probe::Probe;
 
-pub use replay::{clicks, Control, Participant, Sequence};
+pub use replay::{clicks, Control, Participant, Sequence, State};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
@@ -36,7 +36,7 @@ use serde::{Deserialize, Serialize};
 use xxmi_eval::load_set::Worked;
 use xxmi_gathered::{bounded, Gathered};
 
-pub use asks::{Clicked, Draws, Held, Pressed, Presses, Shape, State, Whole};
+pub use asks::{Clicked, Draws, Held, Pressed, Presses, Shape, Whole};
 pub use xxmi_facts::{Bound, Range, Seen, Texture};
 pub use xxmi_framework_table::Framework;
 pub use xxmi_gathered::{Ini, Wanted, Whose};
@@ -60,7 +60,7 @@ pub mod answer {
 pub struct Mod {
     gathered: Gathered,
     worked: Worked,
-    wholes: Mutex<BTreeMap<Vec<usize>, Arc<asks::Kept>>>,
+    wholes: Mutex<BTreeMap<Vec<usize>, Arc<replay::Kept>>>,
     digest: kept::Digest,
 }
 

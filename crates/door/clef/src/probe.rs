@@ -16,11 +16,11 @@ pub struct Probe {
 
 impl Mod {
     /// Resolve declaration probes together, in request order. Unknown paths or excessive work fail the selection.
-    pub fn probes(&self, paths: &[&str]) -> Result<Vec<Probe>, Refused> {
+    pub fn with_probes<T: Send>(&self, paths: &[&str], run: impl FnOnce(&[Probe]) -> T + Send) -> Result<T, Refused> {
         let places = self.places(paths)?;
         let framework = self.gathered.framework();
         xxmi_gathered::bounded(|| {
-            self.gathered.programs(&places).into_iter().zip(places).map(|(program, at)| {
+            let probes: Vec<_> = self.gathered.programs(&places).into_iter().zip(places).map(|(program, at)| {
                 let text = &self.gathered.inis()[at].text;
                 let numbers = xxmi_ini::draw_line_numbers(text);
                 let shape = xxmi_ini::shape(framework, text);
@@ -33,7 +33,8 @@ impl Mod {
                     }
                 }
                 Probe { program, framework, lines, any: !shape.calls.is_empty() }
-            }).collect()
+            }).collect();
+            run(&probes)
         }).ok_or(Refused::TooLarge)
     }
 }
@@ -46,12 +47,9 @@ impl Probe {
     pub fn declared(&self, name: &str) -> Option<f64> { self.program.declared(name) }
 
     /// Whether any nonempty numbered component runs with an optional constant held.
-    /// Returns none if settlement exceeds the work limit.
-    pub fn draws(&self, held: Option<(&str, i32)>) -> Option<bool> {
-        xxmi_gathered::bounded(|| {
-            let pinned = held.map(|(name, value)| (name.to_owned(), f64::from(value))).into_iter().collect();
-            let settled = xxmi_settle::settle(&self.program, &Scene::drawing(self.framework, &self.program), &pinned);
-            self.lines.iter().any(|(section, line)| settled.ran(section, *line))
-        })
+    pub fn draws(&self, held: Option<(&str, i32)>) -> bool {
+        let pinned = held.map(|(name, value)| (name.to_owned(), f64::from(value))).into_iter().collect();
+        let settled = xxmi_settle::settle(&self.program, &Scene::drawing(self.framework, &self.program), &pinned);
+        self.lines.iter().any(|(section, line)| settled.ran(section, *line))
     }
 }

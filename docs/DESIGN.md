@@ -156,7 +156,7 @@ being answered by `Stated`, `Clicked` and `Pressed` instead is the rest of it.
 A host can join independently opened folders later. Mod::interactive returns the Whole answer and one opaque
 Control per selected ini. Sequence applies keys in the combined loader order. clicks tries menu paths from rest.
 The programs stay private to Clef. A stored Whole needs only linking for replay. A cold read shares its programs.
-Mod::probes tests numbered component sections under held constants using names from the original selection.
+Mod::with_probes tests numbered component sections under held constants using names from the original selection.
 This differs from Held, which follows any matching section of one ini. Neither API changes stored answer bytes.
 
 ## Source analysis

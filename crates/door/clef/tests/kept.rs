@@ -90,7 +90,7 @@ fn a_lookup_asks_the_world_each_question_once_whether_or_not_it_finds() {
             *asked.lock().unwrap().entry(question.clone()).or_default() += 1;
             clef::World::reply(&drawn_with(format), question)
         });
-        open(INI).ask_kept(&Whole { inis: &[AT] }, &world, &store).unwrap();
+        open(INI).interactive(&Whole { inis: &[AT] }, &world, Some(&store)).unwrap();
         assert!(asked.into_inner().unwrap().values().all(|times| *times == 1), "{read}");
     }
 }

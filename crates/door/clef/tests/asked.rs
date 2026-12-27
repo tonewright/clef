@@ -168,7 +168,9 @@ fn on_hands<T>(count: usize, read: impl FnOnce() -> T) -> T {
 fn a_probe_tests_the_original_constant_without_editing_the_source() {
     let source = "[Constants]\nglobal $gate = 0\n[TextureOverrideComponent0]\nhash = 12345678\nif $gate == 1\ndrawindexed = 3, 0, 0\nendif\n";
     let opened = Mod::open(&WWMI, vec![Ini::own(BODY, source)]).unwrap();
-    let probe = opened.probes(&[BODY]).unwrap().remove(0);
-    assert_eq!(probe.declared("gate"), Some(0.0));
-    assert_eq!((probe.draws(None), probe.draws(Some(("gate", 1)))), (Some(false), Some(true)));
+    let result = opened.with_probes(&[BODY], |probes| {
+        let probe = &probes[0];
+        (probe.declared("gate"), probe.draws(None), probe.draws(Some(("gate", 1))))
+    }).unwrap();
+    assert_eq!(result, (Some(0.0), false, true));
 }

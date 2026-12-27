@@ -7,10 +7,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, PoisonError};
 
 use key_chord::Key;
-use xxmi_eval::{Program, Scene, Taken};
-use xxmi_press::Loaded;
+use xxmi_eval::{Program, Scene};
+use crate::replay::{Kept, State};
 use xxmi_settle::{Click, Named};
-use xxmi_world::{Asked, Asking};
+use xxmi_world::Asking;
 
 use serde::{Deserialize, Serialize};
 
@@ -84,29 +84,6 @@ pub struct Presses {
     pub start: State,
     /// By run, what each press left.
     pub runs: Vec<Vec<State>>,
-}
-
-/// What a mod's keys left.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct State {
-    /// What each variable the keys move holds.
-    pub values: BTreeMap<String, f64>,
-    /// How many key sections the last press stepped each variable it wrote with.
-    pub stepped: BTreeMap<String, usize>,
-}
-
-impl State {
-    pub(crate) fn of(loaded: &Loaded) -> State {
-        State { values: loaded.held(), stepped: loaded.stepped.clone() }
-    }
-}
-
-/// What clicks and presses are asked of, kept from a [`Whole`] with the questions it rests on.
-#[derive(Debug)]
-pub(crate) struct Kept {
-    pub(crate) programs: Vec<Program>,
-    pub(crate) keys: Vec<BTreeMap<String, Vec<Taken>>>,
-    pub(crate) asked: Asked,
 }
 
 impl Mod {
@@ -277,7 +254,9 @@ impl Mod {
         let set = match saved.filter(|s| s.asked == answer.asked) {
             Some(set) => set,
             None => {
-                let programs = xxmi_gathered::bounded(|| self.gathered.linked(&places, &Asking::new(world))).ok_or(Refused::TooLarge)?;
+                let replay = Asking::new(world);
+                replay.keep(answer.asked.clone());
+                let programs = xxmi_gathered::bounded(|| self.gathered.linked(&places, &replay)).ok_or(Refused::TooLarge)?;
                 self.keep(places, Kept { programs, keys: answer.said.keys.clone(), asked: answer.asked.clone() })
             }
         };

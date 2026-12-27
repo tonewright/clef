@@ -69,7 +69,14 @@ fn states(program: &Program, inputs: &Inputs, host: &dyn Host, at_most: usize) -
         true => Vec::new(),
         false => checked_slots(program).into_iter().map(|at| xxmi_program::identity(&program.index.bindings[at as usize])).collect(),
     };
-    let mut steps: Vec<(&str, &[f64])> = inputs.values.iter().filter(|(name, values)| !values.is_empty() && !inputs.hosted.contains(name.as_str())).map(|(name, values)| (name.as_str(), values.as_slice())).collect();
+    let pressed = |of: &str| -> Vec<f64> { program.keys().iter().flat_map(|key| program.key_lists(key)).filter(|(name, _)| name.eq_ignore_ascii_case(of)).flat_map(|(_, list)| list.iter().copied()).collect() };
+    let held: Vec<(&str, Vec<f64>)> = inputs.values.iter().filter(|(name, values)| !values.is_empty() && !inputs.hosted.contains(name.as_str())).map(|(name, values)| {
+        let mut values: Vec<f64> = values.iter().copied().chain(pressed(name)).collect();
+        values.sort_by(f64::total_cmp);
+        values.dedup();
+        (name.as_str(), values)
+    }).collect();
+    let mut steps: Vec<(&str, &[f64])> = held.iter().map(|(name, values)| (*name, values.as_slice())).collect();
     steps.sort_unstable_by_key(|(name, _)| *name);
     steps.extend(free(program, inputs, host).into_iter().map(|name| (name, &EITHER[..])));
     steps.extend(checked.iter().map(|name| (name.as_str(), named.as_slice())));

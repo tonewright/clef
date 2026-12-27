@@ -56,3 +56,23 @@ fn a_list_s_rows_go_by_the_counter_within_each_page() {
     let order: Vec<String> = rows(&[at(1.0, 1.0), at(2.0, 1.0), at(1.0, 3.0), at(1.0, 2.0), at(1.0, 2.0)]).into_iter().map(|row: Row| row.switch).collect();
     assert_eq!(order, ["s11", "s12", "s13", "s21"]);
 }
+
+#[test]
+fn rows_some_of_which_stand_on_no_page_have_one_order_however_they_are_found() {
+    let at = |equal: &[(&str, f64)]| Icon {
+        resource: String::new(),
+        slot: String::from("ps-t100"),
+        equal: equal.iter().map(|(name, at)| (named(&[*name]), *at)).chain([(named(&["state"]), 1.0)]).collect(),
+        beside: Vec::new(),
+        apart: Vec::new(),
+        reads: Vec::new(),
+        stands: vec![Stands { state: String::from("state"), switch: equal.iter().map(|(name, at)| format!("{name}{at}")).collect(), at: 1.0 }],
+    };
+    let icons: Vec<Icon> = (0..30).map(|n| if n % 3 == 0 { at(&[("row", f64::from(n))]) } else { at(&[("page", f64::from(n * 7 % 5)), ("row", f64::from(n * 11 % 30))]) }).collect();
+    let order = |icons: &[Icon]| rows(icons).into_iter().map(|row| row.switch).collect::<Vec<_>>();
+    let found = order(&icons);
+    assert_eq!((found.len(), &found[..2]), (30, &[String::from("row0"), String::from("row3")][..]));
+    for by in 1..30 {
+        assert_eq!(order(&[&icons[by..], &icons[..by]].concat()), found);
+    }
+}

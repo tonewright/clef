@@ -117,14 +117,26 @@ fn what_a_disk_spoiled_is_worked_out_again() {
 
 #[test]
 fn an_answer_that_moved_or_is_spelled_otherwise_is_read_by_another_number() {
-    let store = Kept::default();
     let menu = "[Constants]\nglobal persist $open = 0\nglobal persist $row = 1\n[KeyClick]\nkey = VK_LBUTTON\ncondition = $open == 1 && cursor_x > 0.2 && cursor_x < 0.4\ntype = cycle\n$row = 1,2\n\
         [Present]\nif $open == 1\n    run = CustomShaderIcon\nendif\n[CustomShaderIcon]\nps = icon.hlsl\nps-t100 = ResourceIcon\ndraw = 4,0\n[ResourceIcon]\nfilename = icon.dds\n\
         [TextureOverrideComponent1]\nhash = 0a0b0c0d\nmatch_first_index = 900\nmatch_index_count = 300\nif $row == 2\n    drawindexed = 300, 900, 0\nendif\n";
     let own = Mod::open(&xxmi_frameworks::WWMI, vec![Ini::own(AT, INI), Ini::own(r"Mods\A\menu.ini", menu)]).unwrap();
-    own.ask_kept(&Whole { inis: &[AT, r"Mods\A\menu.ini"] }, &drawn_with(98), &store).unwrap();
-    let bytes: Vec<u8> = store.held.lock().unwrap().values().flatten().copied().collect();
-    assert_eq!((READING, fnv_hash::bytes(&bytes)), (8, 5537951723932797111), "raise READING, and pin both here");
+    let inis = [AT, r"Mods\A\menu.ini"];
+    let digest = |ask: &dyn Fn(&Kept)| {
+        let store = Kept::default();
+        ask(&store);
+        let bytes: Vec<u8> = store.held.lock().unwrap().values().flatten().copied().collect();
+        fnv_hash::bytes(&bytes)
+    };
+    let (states, runs, guarding) = ([BTreeMap::from([(String::from("hat"), 0.0)])], [vec![of_vk('H'); 3]], BTreeSet::new());
+    let clicks = [Click { pinned: &BTreeMap::from([(String::from("open"), 1.0)]), places: &[(0.3, 0.5)] }];
+    let found = [
+        digest(&|store| _ = own.ask_kept(&Whole { inis: &inis }, &drawn_with(98), store).unwrap()),
+        digest(&|store| _ = own.ask_kept(&Held { ini: AT, states: &states }, &drawn_with(98), store).unwrap()),
+        digest(&|store| _ = own.ask_kept(&Clicked { inis: &inis, clicks: &clicks }, &drawn_with(98), store).unwrap()),
+        digest(&|store| _ = own.ask_kept(&Pressed { inis: &inis, runs: &runs, guarding: &guarding }, &drawn_with(98), store).unwrap()),
+    ];
+    assert_eq!((READING, found), (9, [2318342291937914997, 15885920482568787270, 5568106139551049416, 15321176570187708649]), "raise READING, and pin both here");
 }
 
 #[test]
@@ -133,8 +145,8 @@ fn controls_reopened_from_a_stored_answer_follow_the_same_keys() {
     let replay = || {
         let session = open(INI);
         let (answer, controls) = session.interactive(&Whole { inis: &[AT] }, &drawn_with(98), Some(&store)).unwrap();
-        let mut sequence = clef::Sequence::start(&[clef::Participant { loaded: AT, path: "mod", control: &controls[0] }]);
-        let states = ['H', 'C', 'H', 'C'].map(|k| sequence.press(of_vk(k), &BTreeSet::new()));
+        let mut sequence = clef::Sequence::start(&[&controls[0]]).unwrap();
+        let states = ['H', 'C', 'H', 'C'].map(|k| sequence.press(of_vk(k), &BTreeSet::new()).cloned().unwrap());
         (answer, states)
     };
     let cold = replay();

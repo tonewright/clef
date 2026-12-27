@@ -35,7 +35,7 @@ struct Writer {
 }
 
 impl Writer {
-    fn pick<'a>(&mut self, of: &[&'a str]) -> &'a str {
+    fn pick<T: Copy>(&mut self, of: &[T]) -> T {
         of[self.random.below(of.len())]
     }
 
@@ -118,8 +118,8 @@ pub(super) fn written(seed: u64) -> Vec<Section> {
     let mut out = vec![Section { header: String::from("[Constants]"), body: Vec::new() }];
     for at in 0..SWITCHES {
         out[0].body.push(Node::Line(format!("global persist $switch{at} = {}", writer.random.below(3))));
-        let cycle = writer.pick(&["0,1", "0,1,2", "1,3"]);
-        out.push(Section { header: format!("[KeySwitch{at}]\nkey = {at}\ntype = cycle\n$switch{at} = {cycle}"), body: Vec::new() });
+        let (kind, list) = writer.pick(&[("cycle", "0,1"), ("cycle", "0,1,2"), ("cycle", "1,3"), ("toggle", "3")]);
+        out.push(Section { header: format!("[KeySwitch{at}]\nkey = {at}\ntype = {kind}\n$switch{at} = {list}"), body: Vec::new() });
     }
     for at in 0..FLAGS {
         out[0].body.push(Node::Line(format!("global $flag{at} = {}", writer.random.below(3))));

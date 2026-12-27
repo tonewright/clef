@@ -10,6 +10,7 @@ pub mod agreement;
 mod concrete;
 mod flow;
 mod lanes;
+mod pressing;
 mod rest;
 mod sighted;
 mod weights;
@@ -17,12 +18,12 @@ mod weights;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use serde::Serialize;
 use xxmi_host::Host;
 use xxmi_program::{Index, Program};
 use xxmi_logic::expr::Value;
 
 pub use lanes::{Lane, Replayed, Replays};
+pub use pressing::{clicked, Click, Fired, Named, Pressing, Stood};
 pub use rest::at_rest;
 pub use weights::weights;
 
@@ -194,54 +195,6 @@ pub fn settle_together(programs: &[&Program], hosts: &[&dyn Host], pinned: &[&BT
     let wired = concrete::wired(programs, true);
     let columns: Vec<concrete::Column> = programs.iter().zip(hosts).map(|(program, host)| concrete::column(programs, program, *host)).collect();
     settle_columns((&wired, &columns.iter().collect::<Vec<_>>()), programs, hosts, pinned)
-}
-
-/// What each ini of a load set holds, by variable name.
-pub type Named = Vec<BTreeMap<String, Value>>;
-
-/// A click of a mod's own menu: what holds while its inis come to rest, and the places clicked in turn.
-#[derive(Debug, Clone, Copy, Serialize)]
-pub struct Click<'a> {
-    pub pinned: &'a BTreeMap<String, f64>,
-    pub places: &'a [(f64, f64)],
-}
-
-/// Each of `clicks` taken as the loader takes one: the mod's inis run to rest with the
-/// cursor off the window and the click's `pinned` held, but what a key `pressed` writes, then at each of its places the
-/// cursor at rest there for a frame, each ini's `[Key*]` sections `pressed` pressed, one frame more and a held key let
-/// go. What each ini's variables hold before the last place's click and after it, by name; `None` where the inis never
-/// come to rest.
-pub fn clicked(programs: &[&Program], hosts: &[&dyn Host], pressed: &[Vec<usize>], clicks: &[Click]) -> Vec<Option<[Named; 2]>> {
-    let wired = concrete::clicking(programs);
-    let columns: Vec<concrete::Column> = programs.iter().zip(hosts).map(|(program, host)| concrete::column(programs, program, *host)).collect();
-    let placed = |at: (f64, f64)| -> Vec<concrete::Column> { columns.iter().zip(programs).zip(hosts).map(|((column, program), host)| cursor(column, (program, *host), at)).collect() };
-    let away = placed(AWAY);
-    let away: Vec<&concrete::Column> = away.iter().collect();
-    let written: Vec<&str> = pressed.iter().zip(programs).flat_map(|(keys, program)| keys.iter().flat_map(|&k| &program.keys()[k].lists).map(|(slot, _)| program.index.names[*slot].as_str())).collect();
-    let named = |values: Vec<Vec<Option<Value>>>| programs.iter().zip(values).map(|(program, values)| program.index.names.iter().zip(values).filter_map(|(name, value)| Some((name.clone(), value?))).collect()).collect();
-    clicks
-        .iter()
-        .map(|click| {
-            let places: Vec<Vec<concrete::Column>> = click.places.iter().map(|&at| placed(at)).collect();
-            let places: Vec<Vec<&concrete::Column>> = places.iter().map(|columns| columns.iter().collect()).collect();
-            let pinned: BTreeMap<String, f64> = click.pinned.iter().filter(|(name, _)| !written.iter().any(|w| w.eq_ignore_ascii_case(name))).map(|(name, value)| (name.clone(), *value)).collect();
-            let [before, after] = concrete::clicked((&wired, &away), &places, programs, hosts, &pinned, pressed)?;
-            Some([named(before), named(after)])
-        })
-        .collect()
-}
-
-const AWAY: (f64, f64) = (-1.0, -1.0);
-
-fn cursor(column: &concrete::Column, (program, host): (&Program, &dyn Host), at: (f64, f64)) -> concrete::Column {
-    let window = ["window_width", "window_height"].map(|name| host.atom(name));
-    let mut out = column.clone();
-    for (slot, name) in program.index.atoms.iter().enumerate() {
-        let Some((axis, across)) = xxmi_host::cursor_axis(name, window) else { continue };
-        let value = Value::Num([at.0, at.1][axis] * across);
-        out.iter_mut().flatten().filter_map(|set| set.get_mut(slot)).for_each(|held| *held = value);
-    }
-    out
 }
 
 pub(crate) fn settle_columns(wired: (&concrete::Wired, &[&concrete::Column]), programs: &[&Program], hosts: &[&dyn Host], pinned: &[&BTreeMap<String, f64>]) -> Vec<Settled> {

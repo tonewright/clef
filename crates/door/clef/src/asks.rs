@@ -4,10 +4,10 @@
 //! Each thing a mod is asked, and how it is answered.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, PoisonError};
+use std::sync::{Arc, OnceLock, PoisonError};
 
 use key_chord::Key;
-use crate::replay::{Kept, State};
+use crate::replay::{Control, Kept, Sequence, State};
 use xxmi_host::Scene;
 use xxmi_program::Program;
 use xxmi_settle::{Click, Named};
@@ -69,7 +69,7 @@ pub struct Clicked<'a> {
     pub clicks: &'a [Click<'a>],
 }
 
-/// What each run of key presses leaves after each press, every run from the mod as declared.
+/// What each run of key presses leaves after each press, every run from the mod at rest with the model drawn.
 #[derive(Debug, Serialize)]
 pub struct Pressed<'a> {
     pub inis: &'a [&'a str],
@@ -81,7 +81,7 @@ pub struct Pressed<'a> {
 /// What [`Pressed`] is answered.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Presses {
-    /// The mod as declared, before any press.
+    /// The mod at rest, before any press.
     pub start: State,
     /// By run, what each press left.
     pub runs: Vec<Vec<State>>,
@@ -116,14 +116,15 @@ impl Mod {
             return Ok(kept);
         }
         let trial = asking.trial();
-        let (Read { keys, .. }, programs) = self.whole(inis, &trial)?;
+        let (_, programs) = self.whole(inis, &trial)?;
         let asked = trial.asked();
         asking.keep(asked.clone());
-        Ok(self.keep(places, Kept { programs, keys, asked }))
+        Ok(self.keep(places, programs, asked))
     }
 
-    fn keep(&self, places: Vec<usize>, kept: Kept) -> Arc<Kept> {
-        let kept = Arc::new(kept);
+    fn keep(&self, places: Vec<usize>, programs: Vec<Program>, asked: crate::Asked) -> Arc<Kept> {
+        let loaded = places.iter().map(|&at| self.gathered.inis()[at].path.clone()).collect();
+        let kept = Arc::new(Kept { framework: self.gathered.framework(), loaded, programs, others: OnceLock::new(), asked });
         self.wholes.lock().unwrap_or_else(PoisonError::into_inner).insert(places, Arc::clone(&kept));
         kept
     }
@@ -143,7 +144,7 @@ impl Ask for Whole<'_> {
         let (read, programs) = of.whole(self.inis, &trial)?;
         let asked = trial.asked();
         asking.keep(asked.clone());
-        of.keep(of.places(self.inis)?, Kept { programs, keys: read.keys.clone(), asked });
+        of.keep(of.places(self.inis)?, programs, asked);
         Ok(read)
     }
 }
@@ -218,9 +219,8 @@ impl Ask for Clicked<'_> {
     type Said = Vec<Option<[Named; 2]>>;
 
     fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, Refused> {
-        let kept = of.kept(self.inis, asking)?;
-        let programs: Vec<&Program> = kept.programs.iter().collect();
-        Ok(crate::replay::clicked(of.gathered.framework(), &programs, self.clicks))
+        let controls = of.controls_for(self.inis, asking)?;
+        crate::replay::clicks(&controls.iter().collect::<Vec<_>>(), self.clicks).ok_or(Refused::TooLarge)
     }
 }
 
@@ -234,24 +234,22 @@ impl Ask for Pressed<'_> {
     type Said = Presses;
 
     fn said(&self, Call { of, asking }: Call<'_>) -> Result<Self::Said, Refused> {
-        let places = of.places(self.inis)?;
         let controls = of.controls_for(self.inis, asking)?;
-        let parts: Vec<_> = places.iter().zip(&controls).map(|(&at, control)| crate::Participant {
-            loaded: &of.gathered.inis()[at].path, path: of.gathered.under(at), control,
-        }).collect();
-        let start = crate::Sequence::start(&parts);
-        let run = |chords: &Vec<Key>| {
-            let mut now = start.clone();
-            chords.iter().map(|&key| now.press(key, self.guarding)).collect()
+        let Some(start) = Sequence::start(&controls.iter().collect::<Vec<&Control>>()) else {
+            return if controls.is_empty() { Ok(Presses { start: State::default(), runs: self.runs.iter().map(|run| vec![State::default(); run.len()]).collect() }) } else { Err(Refused::TooLarge) };
         };
-        Ok(Presses { start: start.state(), runs: self.runs.iter().map(run).collect() })
+        let run = |chords: &Vec<Key>| -> Option<Vec<State>> {
+            let mut now = start.clone();
+            chords.iter().map(|&key| now.press(key, self.guarding).cloned()).collect()
+        };
+        Ok(Presses { start: start.state().clone(), runs: self.runs.iter().map(run).collect::<Option<_>>().ok_or(Refused::TooLarge)? })
     }
 }
 
 impl Mod {
     /// Return the whole answer and controls from the same world, reusing stored answers without running the draws.
     /// Fails for paths outside this mod or when reading the selection exceeds its work limit.
-    pub fn interactive(&self, whole: &Whole<'_>, world: &dyn crate::World, store: Option<&dyn crate::Store>) -> Result<(crate::Answer<Read>, Vec<crate::Control>), Refused> {
+    pub fn interactive(&self, whole: &Whole<'_>, world: &dyn crate::World, store: Option<&dyn crate::Store>) -> Result<(crate::Answer<Read>, Vec<Control>), Refused> {
         let answer = match store {
             Some(store) => self.ask_kept(whole, world, store)?,
             None => self.ask(whole, world)?,
@@ -264,15 +262,21 @@ impl Mod {
                 let replay = Asking::new(world);
                 replay.keep(answer.asked.clone());
                 let programs = xxmi_gathered::bounded(|| self.gathered.linked(&places, &replay)).ok_or(Refused::TooLarge)?;
-                self.keep(places, Kept { programs, keys: answer.said.keys.clone(), asked: answer.asked.clone() })
+                self.keep(places.clone(), programs, answer.asked.clone())
             }
         };
-        let controls = (0..set.programs.len()).map(|at| crate::Control { set: set.clone(), at }).collect();
-        Ok((answer, controls))
+        Ok((answer, self.controls(&places, &set)?))
     }
 
-    fn controls_for(&self, inis: &[&str], asking: &Asking<'_>) -> Result<Vec<crate::Control>, Refused> {
-        let set = self.kept(inis, asking)?;
-        Ok((0..inis.len()).map(|at| crate::Control { set: set.clone(), at }).collect())
+    fn controls(&self, places: &[usize], set: &Arc<Kept>) -> Result<Vec<Control>, Refused> {
+        if set.others.get().is_none() {
+            let others = xxmi_gathered::bounded(|| self.gathered.others(places)).ok_or(Refused::TooLarge)?;
+            set.others.get_or_init(|| others);
+        }
+        Ok((0..places.len()).map(|at| Control { set: Arc::clone(set), at }).collect())
+    }
+
+    fn controls_for(&self, inis: &[&str], asking: &Asking<'_>) -> Result<Vec<Control>, Refused> {
+        self.controls(&self.places(inis)?, &self.kept(inis, asking)?)
     }
 }

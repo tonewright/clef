@@ -209,7 +209,7 @@ pub(super) fn decide(names: Vec<String>, mut facts: Vec<Facts>, (namespaces, pro
             let kind = kinds[id].unwrap_or(Kind::Derived);
             let default = f.default.unwrap_or(0.0);
             let mut values: Vec<f64> = match kind {
-                Kind::Key => f.key_values.clone(),
+                Kind::Key => f.key_values.iter().chain(&f.constants).copied().collect(),
                 Kind::Menu | Kind::Detected => f.constants.clone(),
                 _ => Vec::new(),
             };
@@ -230,7 +230,7 @@ pub(super) fn decide(names: Vec<String>, mut facts: Vec<Facts>, (namespaces, pro
             values.sort_by(f64::total_cmp);
             values.dedup();
             let numbered = f.classes & !(Class::Constants as u8 | Class::Key as u8) == 0 && !f.computed && !f.open;
-            let closed = kind == Kind::Key && numbered && f.constants.iter().all(|c| values.contains(c));
+            let closed = kind == Kind::Key && numbered;
             let range = (kind == Kind::Slider && !f.clamps.is_empty()).then(|| {
                 let low = f.clamps.iter().copied().fold(f64::INFINITY, f64::min);
                 let high = f.clamps.iter().copied().fold(f64::NEG_INFINITY, f64::max);

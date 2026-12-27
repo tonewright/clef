@@ -2,19 +2,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! A mod's `[Key*]` sections as the loader keeps them: which of its inis' variables are one, the order a
-//! press runs its sections in, how a cycle steps, and what each writes.
+//! press runs its sections in, and what each writes.
 
 mod classes;
 mod key;
-mod loaded;
 mod order;
 mod shape;
 mod written;
 
 pub use classes::{apart, class_path, rerooted, Classes};
 pub use key::{fired, fires, Fit};
-pub use loaded::{clicked, pressed, Loaded};
-pub use order::order;
+pub use order::pressed;
 pub use written::{only_steps, read, writes_less, written, Written};
 
 /// One ini of a mod, as the loader loads it.

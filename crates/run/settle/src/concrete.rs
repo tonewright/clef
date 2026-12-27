@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use fx_hash::FxMap;
@@ -18,13 +18,12 @@ type Crossed = Vec<(usize, usize, usize, bool)>;
 type Values = Vec<Option<Value>>;
 
 mod checked;
-mod clicked;
 mod lanes;
 mod pictured;
+pub(crate) mod pressing;
 mod steady;
 mod wired;
 
-pub(crate) use clicked::clicked;
 pub(crate) use lanes::{replayed, warmed, Frame, Heard, Ran, Slot, Warm};
 use wired::atoms_of;
 pub(crate) use wired::{clicking, column, replaying, wired, Column, Wired};
@@ -44,13 +43,9 @@ fn present(programs: &[&Program], sections: &[(usize, usize, bool)]) -> usize {
     sections.len() - programs.iter().filter(|program| program.section("present").is_some()).count()
 }
 
-fn start<'a>((wired, columns): (&'a Wired, &[&'a Column]), programs: &'a [&'a Program], hosts: &[&dyn Host], pinned: &[&BTreeMap<String, f64>]) -> Machine<'a> {
-    let Wired { elsewhere, lines, together, map, count, word, words, unbound, cells, own, engine, pictured, record, parameters } = wired;
-    let (together, count, words, record) = (*together, *count, *words, *record);
-    let mut fallback: Vec<Option<Value>> = vec![None; count];
-    let mut zero = vec![false; count];
-    let mut held = vec![false; count];
-    let mut values = vec![None; count];
+pub(crate) fn fallbacks(wired: &Wired, programs: &[&Program], hosts: &[&dyn Host]) -> Vec<Value> {
+    let Wired { map, count, .. } = wired;
+    let (mut fallback, mut zero): (Vec<Option<Value>>, Vec<bool>) = (vec![None; *count], vec![false; *count]);
     for (p, program) in programs.iter().enumerate() {
         for (slot, name) in program.index.names.iter().enumerate() {
             let gid = map[p][slot];
@@ -61,24 +56,45 @@ fn start<'a>((wired, columns): (&'a Wired, &[&'a Column]), programs: &'a [&'a Pr
                 had => had.or(Some(said)),
             };
         }
+    }
+    fallback.into_iter().zip(&zero).map(|(f, &zero)| if zero { Value::Num(0.0) } else { f.unwrap_or(Value::Unknown) }).collect()
+}
+
+fn start<'a>((wired, columns): (&'a Wired, &[&'a Column]), programs: &'a [&'a Program], hosts: &[&dyn Host], pinned: &[&BTreeMap<String, f64>]) -> Machine<'a> {
+    let mut machine = still((wired, columns), programs, fallbacks(wired, programs, hosts));
+    for (p, program) in programs.iter().enumerate() {
         for (name, value) in pinned[p] {
             if let Some(&slot) = program.index.slots.get(name) {
-                held[map[p][slot]] = true;
-                values[map[p][slot]] = Some(Value::Num(*value));
+                machine.held[wired.map[p][slot]] = true;
+                machine.values[wired.map[p][slot]] = Some(Value::Num(*value));
             }
         }
     }
-    let mut machine = Machine {
+    machine.felt.clone_from(&machine.values);
+    machine.identities = pinned.iter().map(|pinned| pinned.iter().filter(|(name, _)| xxmi_program::is_identity(name)).map(|(name, value)| (name.clone(), *value as u32)).collect()).collect();
+    for (p, program) in programs.iter().enumerate() {
+        if let Some(at) = program.section("constants") {
+            (machine.home, machine.at, machine.row) = (p, p, program.index.entries[at].unwrap_or(0));
+            machine.call(at, 0);
+        }
+    }
+    machine
+}
+
+fn still<'a>((wired, columns): (&'a Wired, &[&'a Column]), programs: &'a [&'a Program], fallback: Vec<Value>) -> Machine<'a> {
+    let Wired { elsewhere, lines, together, map, count, word, words, unbound, cells, own, engine, pictured, record, parameters } = wired;
+    let (together, count, words, record) = (*together, *count, *words, *record);
+    Machine {
         programs,
         parameters,
         elsewhere,
         lines,
         together,
         map,
-        held,
-        fallback: fallback.into_iter().zip(&zero).map(|(f, &zero)| if zero { Value::Num(0.0) } else { f.unwrap_or(Value::Unknown) }).collect(),
-        felt: values.clone(),
-        values,
+        held: vec![false; count],
+        fallback,
+        felt: vec![None; count],
+        values: vec![None; count],
         atoms: atoms_of(columns, programs.len()),
         set: 0,
         bound: vec![None; if record { unbound.len() } else { 0 }],
@@ -96,25 +112,19 @@ fn start<'a>((wired, columns): (&'a Wired, &[&'a Column]), programs: &'a [&'a Pr
         log: Vec::new(),
         stamp: Vec::new(),
         epoch: 0,
-        pressing: false,
+        pressing: None,
+        wrote: BTreeSet::new(),
         home: 0,
         at: 0,
         row: 0,
         doubt: 0,
         heard: Heard::default(),
-        identities: pinned.iter().map(|pinned| pinned.iter().filter(|(name, _)| xxmi_program::is_identity(name)).map(|(name, value)| (name.clone(), *value as u32)).collect()).collect(),
+        identities: vec![FxMap::default(); programs.len()],
         entry: None,
         checking: 0,
         this: None,
         spent: Spent::default(),
-    };
-    for (p, program) in programs.iter().enumerate() {
-        if let Some(at) = program.section("constants") {
-            (machine.home, machine.at, machine.row) = (p, p, program.index.entries[at].unwrap_or(0));
-            machine.call(at, 0);
-        }
     }
-    machine
 }
 
 impl Machine<'_> {
@@ -190,7 +200,9 @@ struct Machine<'a> {
     log: Vec<(usize, Option<Value>)>,
     stamp: Vec<u32>,
     epoch: u32,
-    pressing: bool,
+    /// The `[Key*]` section a press runs now, by its program and place, and each variable the presses of a frame wrote with it.
+    pressing: Option<(usize, usize)>,
+    wrote: BTreeSet<(usize, (usize, usize))>,
     home: usize,
     at: usize,
     row: usize,
@@ -341,8 +353,9 @@ impl Machine<'_> {
                     }
                     let value = value.as_ref().map_or(Value::Unknown, |v| self.eval(*v));
                     let gid = self.gid(*slot);
-                    if self.pressing {
+                    if let Some(place) = self.pressing {
                         self.held[gid] = false;
+                        self.wrote.insert((gid, place));
                     }
                     if !self.held[gid] {
                         self.put(gid, Some(value));

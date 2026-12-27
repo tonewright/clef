@@ -11,7 +11,7 @@ pub(crate) struct Wired {
     pub(crate) elsewhere: Vec<xxmi_program::Reach>,
     pub(super) lines: Vec<Vec<usize>>,
     pub(super) together: bool,
-    pub(super) map: Vec<Vec<usize>>,
+    pub(crate) map: Vec<Vec<usize>>,
     pub(super) count: usize,
     pub(super) word: Vec<usize>,
     pub(super) words: usize,

@@ -8,7 +8,11 @@ use xxmi_host::{Host, Scene};
 use xxmi_program::Program;
 use xxmi_logic::expr::Value;
 
-use crate::{clicked, Click};
+use crate::{clicked, Click, Fired};
+
+fn forward(keys: &[(usize, usize)]) -> Vec<Fired> {
+    keys.iter().map(|&(ini, key)| Fired { ini, key, back: false }).collect()
+}
 
 const MENU: &str = "[Constants]
 global persist $top = 0
@@ -79,7 +83,7 @@ fn click(text: &str, pinned: &[(&str, f64)], pressed: Vec<usize>, places: &[(f64
     let program = Program::read(text);
     let scene = Scene::drawing(&LOADER, &program);
     let pinned: BTreeMap<String, f64> = pinned.iter().map(|(name, value)| (name.to_string(), *value)).collect();
-    let mut out = clicked(&[&program], &[&scene as &dyn Host], &[pressed], &[Click { pinned: &pinned, places }]);
+    let mut out = clicked(&[&program], &[&scene as &dyn Host], &forward(&pressed.iter().map(|&key| (0, key)).collect::<Vec<_>>()), &[Click { pinned: &pinned, places }]);
     let [before, after] = out.remove(0).expect("at rest");
     [&before[0], &after[0]].map(|values| names.iter().map(|name| values[*name]).collect())
 }
@@ -106,7 +110,7 @@ fn a_key_runs_the_list_another_ini_holds_around_its_own_values_and_its_post_line
     let programs: Vec<&Program> = programs.iter().collect();
     let scenes: Vec<Scene> = programs.iter().map(|program| Scene::drawing(&LOADER, program)).collect();
     let hosts: Vec<&dyn Host> = scenes.iter().map(|scene| scene as &dyn Host).collect();
-    let mut out = clicked(&programs, &hosts, &[vec![0, 1], Vec::new()], &[Click { pinned: &BTreeMap::new(), places: &[(0.5, 0.5)] }]);
+    let mut out = clicked(&programs, &hosts, &forward(&[(0, 0), (0, 1)]), &[Click { pinned: &BTreeMap::new(), places: &[(0.5, 0.5)] }]);
     let [_, after] = out.remove(0).expect("at rest");
     assert_eq!(["top", "after", "held", "let"].map(|name| after[1][&format!(r"\part\{name}")]), [1.0, 7.0, 1.0, 1.0].map(Value::Num));
 }

@@ -89,14 +89,15 @@ pub fn rows(icons: &[Icon]) -> Vec<Row> {
         }
     }
     let counter = numbers.iter().max_by_key(|(_, each)| each.len()).map(|(name, _)| name.to_string()).unwrap_or_default();
-    let key = |row: &Row| {
-        let of = |name: &str| row.place.iter().find(|(had, _)| had == name).map(|(_, at)| *at);
-        let mut key: Vec<Option<f64>> = row.place.iter().filter(|(name, _)| *name != counter).map(|(_, at)| Some(*at)).collect();
-        key.push(of(&counter));
-        key
+    type Place = Vec<(String, f64)>;
+    let split = |row: &Row| -> (Place, Place) { row.place.iter().cloned().partition(|(name, _)| *name != counter) };
+    let ordered = |a: &Place, b: &Place| {
+        let differs = a.iter().zip(b).map(|((a, x), (b, y))| a.cmp(b).then(x.total_cmp(y))).find(|order| order.is_ne());
+        differs.unwrap_or_else(|| a.len().cmp(&b.len()))
     };
-    out.sort_by(|a, b| key(a).iter().zip(&key(b)).map(|(x, y)| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal)).find(|o| o.is_ne()).unwrap_or(std::cmp::Ordering::Equal));
-    out
+    let mut keyed: Vec<_> = out.into_iter().map(|row| (split(&row), row)).collect();
+    keyed.sort_by(|((a, at), _), ((b, by), _)| ordered(a, b).then_with(|| ordered(at, by)));
+    keyed.into_iter().map(|(_, row)| row).collect()
 }
 
 /// A page of a menu: the cells it is turned to by, each with its value, and the clicks that turn it there.

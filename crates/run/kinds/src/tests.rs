@@ -74,12 +74,16 @@ fn a_key_list_makes_a_key_with_the_values_it_steps_through() {
 }
 
 #[test]
-fn a_key_holds_its_list_alone_where_only_keys_and_constants_write_it_numbers_in_it() {
+fn a_key_s_variable_holds_every_number_a_press_leaves_and_those_alone_where_only_keys_and_constants_write_it() {
     let closed = |ini: &str| named(&of(&[ini]), "swapvar_hair").closed;
+    let values = |ini: &str| named(&of(&[ini]), "swapvar_hair").values.clone();
     let pressed = |write: &str| EXPORTER.replace("[Present]", &format!("[KeyReset]\nkey = VK_F2\nrun = CommandListReset\n\n[CommandListReset]\n{write}\n\n[Present]"));
     assert!(closed(EXPORTER));
     assert!(closed(&pressed("$swapvar_hair = 0")));
-    assert!(!closed(&pressed("$swapvar_hair = 2")));
+    assert!(closed(&pressed("$swapvar_hair = 2")));
+    assert_eq!(values(&pressed("$swapvar_hair = 2")), [0.0, 1.0, 2.0]);
+    let toggled = EXPORTER.replace("[Present]", "[KeyOnce]\nkey = VK_F3\ntype = toggle\n$swapvar_hair = 3\n\n[Present]");
+    assert_eq!((values(&toggled), closed(&toggled)), (vec![0.0, 1.0, 3.0], true));
     assert!(!closed(&pressed("$swapvar_hair = $mod_id")));
     assert!(!closed(&EXPORTER.replace("[CommandListToggles]\n", "[CommandListToggles]\n$swapvar_hair = 0\n")));
     assert!(!closed(&EXPORTER.replace("[Present]", "[CommandListElsewhere]\n$swapvar_hair = 0\n\n[Present]")));

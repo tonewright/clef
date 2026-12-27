@@ -41,6 +41,13 @@ impl Gathered {
         of.as_asked(read)
     }
 
+    /// The inis these are read beside, by their paths, as the programs the loader runs with nothing known of the game.
+    pub fn others(&self, places: &[usize]) -> Vec<(String, Program)> {
+        let around = self.around(places);
+        let programs = self.linked(&around, &Asking::new(&xxmi_world::Silent));
+        around.iter().map(|&at| self.inis[at].path.clone()).zip(programs).collect()
+    }
+
     /// The programs the loader runs, each variable called what the mod calls it.
     pub fn programs(&self, places: &[usize]) -> Vec<Program> {
         let of = self.reading(places);

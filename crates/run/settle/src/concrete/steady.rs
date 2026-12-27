@@ -45,12 +45,16 @@ impl Machine<'_> {
     // Unknown covers every value a count comes to, and an unknown condition takes both ways, so a frame that then changes
     // nothing holds for every later one: a number left is at rest however long the count runs.
     pub(super) fn resting(mut self, last: &[(Values, Values)], (sections, present): (&[(usize, usize, bool)], usize)) -> Option<Rests> {
+        self.blur(last);
+        self.rest(sections, present).ok().map(|()| Rests { values: self.values, felt: self.felt })
+    }
+
+    pub(super) fn blur(&mut self, last: &[(Values, Values)]) {
         for (_, value) in self.values.iter_mut().enumerate().filter(|(cell, value)| last.iter().any(|(had, _)| had[*cell] != **value)) {
             *value = Some(Value::Unknown);
         }
         for (_, value) in self.bound.iter_mut().enumerate().filter(|(cell, value)| last.iter().any(|(_, had)| had[*cell] != **value)) {
             *value = Some(Value::Unknown);
         }
-        self.rest(sections, present).ok().map(|()| Rests { values: self.values, felt: self.felt })
     }
 }

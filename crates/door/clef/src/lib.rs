@@ -27,7 +27,7 @@ mod replay;
 mod probe;
 pub use probe::Probe;
 
-pub use replay::{clicks, Control, Participant, Sequence, State};
+pub use replay::{clicks, Control, Sequence, State};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};

@@ -82,7 +82,7 @@ fn a_click_and_a_run_of_presses_say_what_they_leave() {
     let clicks = [Click { pinned: &BTreeMap::new(), places: &[(0.15, 0.5)] }, Click { pinned: &BTreeMap::new(), places: &[(0.5, 0.5)] }];
     let clicked = of.ask(&Clicked { inis: &inis, clicks: &clicks }, &Silent).unwrap().said;
     let parts: Vec<_> = inis.iter().map(|ini| of.interactive(&clef::Whole { inis: &[*ini] }, &Silent, None).unwrap().1.remove(0)).collect();
-    let joined = clef::clicks(&WWMI, &parts.iter().collect::<Vec<_>>(), &clicks).unwrap();
+    let joined = clef::clicks(&parts.iter().collect::<Vec<_>>(), &clicks).unwrap();
     assert_eq!(joined, clicked);
     let top = |[before, after]: &[Vec<BTreeMap<String, xxmi_logic::expr::Value>>; 2]| [before, after].map(|at| at[0].iter().find(|(name, _)| name.ends_with("top")).map(|(_, value)| *value));
     let number = |n: f64| Some(xxmi_logic::expr::Value::Num(n));

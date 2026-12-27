@@ -88,6 +88,12 @@ pub struct Presses {
 }
 
 impl Mod {
+    /// The original inputs selected by an ask, in request order and with the loader's path spelling.
+    /// Fails for a missing or borrowed path, exactly as a whole read does.
+    pub fn sources(&self, paths: &[&str]) -> Result<Vec<&crate::Ini>, Refused> {
+        Ok(self.places(paths)?.into_iter().map(|at| &self.gathered.inis()[at]).collect())
+    }
+
     pub(crate) fn places(&self, inis: &[&str]) -> Result<Vec<usize>, Refused> {
         let own = |path: &&str| self.gathered.place(path).filter(|&at| self.gathered.inis()[at].whose == Whose::Own);
         inis.iter().map(|path| own(path).ok_or_else(|| Refused::NotHere(path.to_string()))).collect()

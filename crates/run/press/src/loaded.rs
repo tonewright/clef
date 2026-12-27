@@ -29,7 +29,9 @@ impl Loaded {
     pub fn declared(inis: &[Ini], taken: &[&BTreeMap<String, Vec<Taken>>]) -> Self {
         let mut moved = Vec::new();
         let mut own: Vec<BTreeMap<String, f64>> = Vec::new();
-        let programs: Vec<_> = inis.iter().map(|ini| ini.program).collect();
+        let mut ordered: Vec<_> = inis.iter().collect();
+        ordered.sort_by_cached_key(|ini| xxmi_syntax::link::walked(ini.loaded));
+        let programs: Vec<_> = ordered.iter().map(|ini| ini.program).collect();
         let across = xxmi_program::declared(&programs);
         for (ini, taken) in inis.iter().zip(taken) {
             let listed = || ini.program.keys().iter().flat_map(|k| ini.program.key_lists(k));

@@ -155,7 +155,9 @@ selection. Independent test oracles still compare programs directly. The host wr
 ## Interactions across selections
 
 A host can join independently opened folders later. Mod::interactive returns the Whole answer and one opaque
-Control per selected ini. Sequence applies keys in the combined loader order. clicks tries menu paths from rest.
+Control per selected ini. Mod::sources resolves the same paths for source facts beside a kept answer.
+The first declaration and last assignment of a shared constant follow loader order, even when requested
+backwards. Sequence applies keys by their registered names. clicks tries menu paths from rest.
 The programs stay private to Clef. A stored Whole needs only linking for replay. A cold read shares its programs.
 Mod::with_probes tests numbered component sections under held constants using names from the original selection.
 This differs from Held, which follows any matching section of one ini. Neither API changes stored answer bytes.

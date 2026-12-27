@@ -126,3 +126,15 @@ fn a_click_fires_every_section_bound_to_the_bare_left_button_a_held_one_too() {
     let program = Program::read("[KeyHold]\nkey = no_ctrl VK_LBUTTON\ntype = hold\n$hold = 1\n[KeyMenu]\nkey = alt k\ntype = cycle\n$menu = 0,1\n[KeyShift]\nkey = shift VK_LBUTTON\n$a = 1\n[KeyBack]\nkey = k\nback = VK_LBUTTON\ntype = cycle\n$b = 0,1\n[KeyClick]\nkey = VK_LBUTTON\nkey = VK_RBUTTON\n$c = 1\n");
     assert_eq!(clicked(&program), [0, 4]);
 }
+
+#[test]
+fn shared_constants_start_in_loader_order_even_when_the_folder_was_asked_backwards() {
+    let a = Program::read("namespace = x\n[Constants]\nglobal $tail = 0\n$tail = 1\n[KeyTail]\nkey = 1\ntype = cycle\n$tail = 0,1,2\n");
+    let b = Program::read("[Constants]\n$\\x\\tail = 2\n");
+    let a = Ini { loaded: r"Mods\One\a.ini", path: "a.ini", program: &a };
+    let b = Ini { loaded: r"Mods\One\B.ini", path: "B.ini", program: &b };
+    let none = BTreeMap::new();
+    let start = |inis: &[Ini]| Loaded::declared(inis, &[&none, &none]).held()[r"\x\tail"];
+    assert_eq!(start(&[a, b]), 2.0);
+    assert_eq!(start(&[b, a]), 2.0);
+}

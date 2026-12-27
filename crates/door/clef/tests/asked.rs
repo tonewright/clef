@@ -55,6 +55,8 @@ fn inis_asked_together_answer_in_the_order_asked_and_one_asked_alone_is_read_bes
     assert_eq!(whole.menus.iter().map(|menu| menu.buttons.len()).collect::<Vec<_>>(), [0, 1]);
     let alone = of.ask(&Whole { inis: &[BODY] }, &Silent).unwrap().said;
     assert_eq!(alone.draws, [whole.draws[0].clone()]);
+    let sources = of.sources(&[BODY, &MENU.to_lowercase(), BODY]).unwrap();
+    assert_eq!(sources.iter().map(|ini| ini.path.as_str()).collect::<Vec<_>>(), [BODY, MENU, BODY]);
     let twice = of.ask(&Draws { inis: &[BODY, MENU, BODY] }, &Silent).unwrap().said;
     assert_eq!(twice, [&whole.draws[0], &whole.draws[1], &whole.draws[0]].map(Clone::clone));
     assert_eq!(of.ask(&Draws { inis: &[BODY] }, &Silent).unwrap().said, alone.draws);
@@ -63,6 +65,7 @@ fn inis_asked_together_answer_in_the_order_asked_and_one_asked_alone_is_read_bes
 #[test]
 fn an_ask_naming_an_ini_that_is_not_the_mod_s_own_is_refused_by_its_path() {
     let of = Mod::open(&WWMI, vec![Ini::own(BODY, PART), Ini::lent(MENU, CLICKS)]).unwrap();
+    assert_eq!(of.sources(&[BODY, MENU]).unwrap_err(), Refused::NotHere(String::from(MENU)));
     assert_eq!(of.ask(&Whole { inis: &[BODY, MENU] }, &Silent).unwrap_err(), Refused::NotHere(String::from(MENU)));
 }
 

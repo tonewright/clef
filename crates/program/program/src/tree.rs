@@ -10,7 +10,7 @@ use xxmi_syntax::{statement::{self, Draw, Part, Phase, Statement}, Document, Fat
 
 use xxmi_logic::expr::{self, Expr, Names as _, Node};
 use super::names::{plain, Namer};
-use super::program::{finish, Index, Key, Program, Section, Source, Stmt};
+use super::program::{finish, Index, Key, Lowered, Program, Section, Source, Stmt};
 use crate::{ToggleKind, NESTED};
 
 mod pictured;
@@ -106,7 +106,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
     }
     namer.declared.extend(names.namespace_globals());
 
-    let mut program = Program { declared: document.declared_namespace().map(|value| String::from_utf8_lossy(value).into_owned()), ..Program::default() };
+    let mut program = Lowered { declared: document.declared_namespace().map(|value| String::from_utf8_lossy(value).into_owned()), ..Lowered::default() };
     let mut index = Index { lines: vec![u32::MAX; document.lines().len()], spelled, ..Index::default() };
     let mut targets: Vec<Option<String>> = Vec::new();
     let mut persist: FxMap<usize, bool> = FxMap::default();
@@ -156,7 +156,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
         let lines = lower.block(&mut at, list.flow.len());
         let mut body = std::mem::take(&mut lower.declared);
         body.extend(lines);
-        let component = crate::geometry::component(&name);
+        let component = xxmi_syntax::numbered_part(&name).is_some();
         let geometry = component || Stmt::any(&body, &|s| matches!(s, Stmt::Line { draws: true, .. }));
         let shaped = component || Stmt::any(&body, &|s| matches!(s, Stmt::Line { ranged: true, .. }));
         let shows = geometry || Stmt::any(&body, &|s| matches!(s, Stmt::Line { shows: true, .. }));
@@ -228,7 +228,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
     crate::gated::gated(&mut program, &namer);
     crate::latched::latched(&mut program, &mut namer);
     program.tags = crate::filters::Tags::of(source, document);
-    let empty = |name: &str| xxmi_syntax::Resource::named(document, name).is_some_and(|declared| declared == xxmi_syntax::Resource::default());
+    let empty = |name: &str| xxmi_syntax::resource_named(document, name).is_some_and(|declared| declared == xxmi_syntax::Resource::default());
     let mut program = finish(program, index, namer, &targets, persist, &empty);
     crate::instance::pooled(&mut program, document);
     crate::passes::read(&mut program);
@@ -238,7 +238,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
     program.pictures = crate::pictures::read(source, document, &program);
     program.tags.tested = crate::filters::tested(&program.nodes, &program.index.atoms);
     program.checks = crate::checked::checks(&program);
-    program
+    program.into()
 }
 
 fn sets_presence(source: &str, document: &Document) -> bool {

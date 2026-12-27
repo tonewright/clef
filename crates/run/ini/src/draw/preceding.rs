@@ -54,7 +54,7 @@ impl<'s> Sections<'s> {
                     if kind == SectionKind::TextureOverride {
                         out.settings.insert(name.clone(), super::overrides::Settings::of(document, no));
                     }
-                    if let Some(file) = document.section_at(no as u32).filter(|_| kind == SectionKind::Resource).and_then(|at| xxmi_syntax::Resource::declared(document, at).file) {
+                    if let Some(file) = document.section_at(no as u32).filter(|_| kind == SectionKind::Resource).and_then(|at| xxmi_syntax::resource_at(document, at).file) {
                         out.files.insert(name.clone(), file);
                     }
                     out.order.push(name.clone());

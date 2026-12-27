@@ -7,9 +7,9 @@
 
 use xxmi_syntax::SectionKind;
 
-use crate::{Index, Program, Section, Stmt};
+use crate::{Index, Lowered, Section, Stmt};
 
-pub(crate) fn follows(program: &Program) -> Vec<(usize, usize)> {
+pub(crate) fn follows(program: &Lowered) -> Vec<(usize, usize)> {
     let draws = |section: &Section| {
         let mut any = false;
         Stmt::each(&section.body, &mut |stmt| any |= matches!(stmt, Stmt::Line { draws: true, .. }));

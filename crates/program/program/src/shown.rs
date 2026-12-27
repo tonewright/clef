@@ -7,11 +7,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_logic::expr::{eval, Expr, Value};
 
-use crate::program::{Program, Stmt};
+use crate::program::{Lowered, Stmt};
 use crate::tree::presence;
 use crate::DEPTH;
 
-impl Program {
+impl Lowered {
     /// The hashes, lowercased, of the game textures every override of which binds a file only where the ini's own
     /// presence flag is set, the flag set by its draws alone and cleared each frame: what the loader swaps only in a
     /// frame one of the ini's own draws has set it in.

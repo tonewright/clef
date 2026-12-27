@@ -4,23 +4,33 @@
 //! A click on a mod's own menu, read as a `[Key*]` press is: what one program's clicks are, and
 //! each button a click reaches; the icons it draws and the rows they show.
 
-use serde::{Deserialize, Serialize};
-
 use fx_hash::FxSet;
 use xxmi_program::Program;
 
-use xxmi_logic::Diagram;
-use xxmi_pieces::Piece;
-
 mod form;
 mod icons;
+/// The icons `program` binds under a test reading what the hit tests read, a number a button keeps or a variable a
+/// button writes: those the menu draws, never a character's. With no button read, those of its rows (`Icon::stands`).
+pub fn icons(menu: &Menu, program: &Program) -> Vec<Icon> {
+    if menu.buttons.is_empty() && menu.waits.is_empty() {
+        return Vec::new();
+    }
+    let mut icons = icons::all(program);
+    icons.retain(|icon| icon.reads.iter().any(|name| menu.reads(name)));
+    if menu.buttons.is_empty() {
+        let places: Vec<Vec<(String, f64)>> = rows(&icons).into_iter().map(|row| row.place).collect();
+        icons.retain(|icon| !icon.stands.is_empty() || places.contains(&icon.place(None)));
+    }
+    icons
+}
+
 #[cfg(test)]
 mod icons_tests;
 
 pub use form::Form;
-pub use icons::{icons, Icon, Stands};
+pub use icons::{Icon, Stands};
+pub use xxmi_answer::menu::{Press, Button, Menu};
 
-type When = Diagram<bool>;
 
 /// What of one program is a click's, as `xxmi-kinds` settles it over every ini of the mod: nothing here reads the
 /// cursor again.
@@ -51,94 +61,6 @@ impl Clicks {
     /// Whether the program holds nothing a click reaches.
     pub fn is_empty(&self) -> bool {
         self.hits.is_empty()
-    }
-}
-
-/// One click: the key it presses and its position, where a key's own `condition` or list reads the cursor (`None`
-/// where the frame alone makes the click), and where the cursor rests, as `cursor_x` and `cursor_y` read.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Press {
-    pub key: Option<(String, usize)>,
-    pub at: (f64, f64),
-}
-
-/// One button of a menu: a place of the cursor, and the function a click there applies to the mod's inputs.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Button {
-    /// The click: the first of the places that click alike.
-    pub press: Press,
-    /// The inputs the place was worked out from, each with the value it was held at: elsewhere the button is.
-    pub held: Vec<(String, f64)>,
-    /// Where the press is taken, over the inputs: always for a click no key's `condition` guards.
-    pub guard: When,
-    /// What the click writes, as a key's position's `groups`.
-    pub groups: Vec<Vec<Piece>>,
-    /// What it writes that no piece can say.
-    pub unsaid: Vec<String>,
-    /// The clicks that turn the menu to the page the button is on, in order: none on the page it opens at.
-    pub through: Vec<Press>,
-    /// What the click leaves in the variables that are no input, by name, where the place decides it: the number a
-    /// menu keeps of the button clicked.
-    pub slots: Vec<(String, f64)>,
-}
-
-/// One ini's menu as read: its buttons, or none and `over` where it is past what a menu of buttons is and was
-/// given up whole.
-#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Menu {
-    pub buttons: Vec<Button>,
-    pub over: bool,
-    /// The variables its hit tests read, as the ini spells them, such as where it is open and the page it is on.
-    pub waits: Vec<String>,
-    /// The values its reading gave up, past the budget or never at rest, as the ini spells them.
-    pub given_up: Vec<String>,
-}
-
-impl Menu {
-    /// The icons `program` binds under a test reading what the hit tests read, a number a button keeps or a variable a
-    /// button writes: those the menu draws, never a character's. With no button read, those of its rows (`Icon::stands`).
-    pub fn icons(&self, program: &Program) -> Vec<Icon> {
-        if self.buttons.is_empty() && self.waits.is_empty() {
-            return Vec::new();
-        }
-        let mut icons = icons(program);
-        icons.retain(|icon| icon.reads.iter().any(|name| self.reads(name)));
-        if self.buttons.is_empty() {
-            let places: Vec<Vec<(String, f64)>> = rows(&icons).into_iter().map(|row| row.place).collect();
-            icons.retain(|icon| !icon.stands.is_empty() || places.contains(&icon.place(None)));
-        }
-        icons
-    }
-
-    /// The resources of `icons` bound where `button` leaves a number it keeps, what is tested beside it and any arm
-    /// passed over by a variable that is not the menu's place at the number the ini `starts` it at: those drawn for
-    /// that button, each once.
-    pub fn drawn<'a>(&self, button: &Button, icons: &'a [Icon], starts: &dyn Fn(&str) -> Option<f64>) -> Vec<&'a str> {
-        let left = |names: &[String]| button.slots.iter().find(|(slot, _)| names.iter().any(|name| name.eq_ignore_ascii_case(slot))).map(|(_, at)| *at);
-        let starts = |names: &[String]| starts(&names[0]);
-        let counted = |icon: &Icon| icon.equal.iter().any(|(names, value)| left(names) == Some(*value));
-        let beside = |icon: &Icon| icon.beside.iter().all(|(names, value)| left(names).or_else(|| starts(names)).is_none_or(|at| at == *value));
-        let passed = |icon: &Icon| icon.apart.iter().all(|(names, value)| left(names).is_some() || self.places(&names[0], icons) || starts(names) != Some(*value));
-        let mut out: Vec<&str> = icons.iter().filter(|icon| counted(icon) && beside(icon) && passed(icon)).map(|icon| icon.resource.as_str()).collect();
-        out.sort_unstable();
-        out.dedup();
-        out
-    }
-
-    fn reads(&self, name: &str) -> bool {
-        let writes = || self.buttons.iter().flat_map(|b| b.groups.iter().flatten()).flat_map(|piece| &piece.sets).any(|(set, _)| set.eq_ignore_ascii_case(name));
-        self.waits.iter().any(|wait| wait.eq_ignore_ascii_case(name)) || self.counts(name) || writes()
-    }
-
-    /// Whether `name` holds where the menu is, as a page or its being open: one its hit tests read that no button
-    /// keeps a number in, and none of `icons` tests beside another.
-    pub fn places(&self, name: &str, icons: &[Icon]) -> bool {
-        let beside = icons.iter().flat_map(|icon| &icon.beside).any(|(names, _)| names[0].eq_ignore_ascii_case(name));
-        self.waits.iter().any(|wait| wait.eq_ignore_ascii_case(name)) && !self.counts(name) && !beside
-    }
-
-    fn counts(&self, name: &str) -> bool {
-        self.buttons.iter().flat_map(|b| &b.slots).any(|(slot, _)| slot.eq_ignore_ascii_case(name))
     }
 }
 

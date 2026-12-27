@@ -10,7 +10,7 @@
 use fx_hash::FxSet;
 
 use xxmi_logic::expr;
-use crate::{Program, Stmt, DEPTH};
+use crate::{Lowered, Stmt, DEPTH};
 
 #[derive(Default)]
 pub(crate) struct Decided {
@@ -19,7 +19,7 @@ pub(crate) struct Decided {
     pub(crate) drawn: Vec<bool>,
 }
 
-pub(crate) fn decided(program: &Program, sections: &[usize]) -> Decided {
+pub(crate) fn decided(program: &Lowered, sections: &[usize]) -> Decided {
     let slots = program.index.names.len();
     let mut elsewhere = vec![false; slots];
     if sections.is_empty() {
@@ -72,27 +72,27 @@ pub(crate) fn decided(program: &Program, sections: &[usize]) -> Decided {
     Decided { own, elsewhere, drawn }
 }
 
-fn pressed(program: &Program, out: &mut [bool]) {
+fn pressed(program: &Lowered, out: &mut [bool]) {
     for key in program.keys() {
         key.conditions.iter().flatten().for_each(|condition| read(program, *condition, out));
         key.lists.iter().map(|(slot, _)| slot).chain(&key.unread).for_each(|slot| out[*slot] = true);
     }
 }
 
-fn numbered(program: &Program, body: &[Stmt], out: &mut dyn FnMut(usize, f64)) {
+fn numbered(program: &Lowered, body: &[Stmt], out: &mut dyn FnMut(usize, f64)) {
     Stmt::each(body, &mut |stmt| if let Stmt::Set { slot, value: Some(value), .. } = stmt {
         value.number(&program.nodes).into_iter().for_each(|number| out(*slot, number));
     });
 }
 
-fn calculated(program: &Program, body: &[Stmt], out: &mut [bool]) {
+fn calculated(program: &Lowered, body: &[Stmt], out: &mut [bool]) {
     Stmt::each(body, &mut |stmt| match stmt {
         Stmt::Set { slot, value, .. } if value.is_none_or(|value| value.number(&program.nodes).is_none()) => out[*slot] = true,
         _ => {}
     });
 }
 
-fn checks(program: &Program, body: &[Stmt], depth: usize) -> bool {
+fn checks(program: &Lowered, body: &[Stmt], depth: usize) -> bool {
     body.iter().any(|stmt| match stmt {
         Stmt::If(arms) => arms.iter().any(|(_, inner)| checks(program, inner, depth)),
         Stmt::Check { .. } => true,
@@ -101,7 +101,7 @@ fn checks(program: &Program, body: &[Stmt], depth: usize) -> bool {
     })
 }
 
-fn reach(program: &Program, at: usize, seen: &mut [bool], depth: usize) {
+fn reach(program: &Lowered, at: usize, seen: &mut [bool], depth: usize) {
     if seen[at] || depth > DEPTH {
         return;
     }
@@ -109,7 +109,7 @@ fn reach(program: &Program, at: usize, seen: &mut [bool], depth: usize) {
     calls(program, &program.sections[at].body, seen, depth);
 }
 
-fn calls(program: &Program, body: &[Stmt], seen: &mut [bool], depth: usize) {
+fn calls(program: &Lowered, body: &[Stmt], seen: &mut [bool], depth: usize) {
     for stmt in body {
         match stmt {
             Stmt::If(arms) => arms.iter().for_each(|(_, inner)| calls(program, inner, seen, depth)),
@@ -123,7 +123,7 @@ fn writes(body: &[Stmt], out: &mut [bool]) {
     written(body, &mut |slot| out[slot] = true);
 }
 
-fn reads(program: &Program, body: &[Stmt], out: &mut [bool]) {
+fn reads(program: &Lowered, body: &[Stmt], out: &mut [bool]) {
     for stmt in body {
         match stmt {
             Stmt::If(arms) => {
@@ -140,7 +140,7 @@ fn reads(program: &Program, body: &[Stmt], out: &mut [bool]) {
     }
 }
 
-fn read(program: &Program, at: expr::Expr, out: &mut [bool]) {
+fn read(program: &Lowered, at: expr::Expr, out: &mut [bool]) {
     for slot in read_by(program, at) {
         if let Some(read) = out.get_mut(slot) {
             *read = true;
@@ -148,14 +148,14 @@ fn read(program: &Program, at: expr::Expr, out: &mut [bool]) {
     }
 }
 
-fn read_by(program: &Program, at: expr::Expr) -> Vec<usize> {
+fn read_by(program: &Lowered, at: expr::Expr) -> Vec<usize> {
     let (mut slots, mut atoms) = (Vec::new(), Vec::new());
     expr::reads(&program.nodes, at, &mut slots, &mut atoms);
     slots
 }
 
 /// Whether `body` binds `this`, in it or in a list it runs, under a test of a variable `of` holds.
-pub(crate) fn swaps_under(program: &Program, body: &[Stmt], of: &dyn Fn(usize) -> bool, (under, depth): (bool, usize)) -> bool {
+pub(crate) fn swaps_under(program: &Lowered, body: &[Stmt], of: &dyn Fn(usize) -> bool, (under, depth): (bool, usize)) -> bool {
     body.iter().any(|stmt| match stmt {
         Stmt::If(arms) => {
             let mut under = under;

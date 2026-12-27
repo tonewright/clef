@@ -16,8 +16,8 @@ name = "all"
 path = "tests/main.rs"
 
 [dependencies]
-# What a kept answer writes and reads back.
-serde = { workspace = true }
+# What it answers with, as plain data.
+xxmi-answer = { workspace = true }
 # The expressions and targets a line holds, and the bytes and slots they are read by.
 xxmi-expr.workspace = true
 # A section's name hashed, folded to lower case.

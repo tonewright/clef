@@ -3,32 +3,10 @@
 
 //! What the ways to a draw give, folded into rows over the ways: a render's inputs and parameters and a layer's sheet registers alike.
 
-use serde::{Deserialize, Serialize};
-
 use std::collections::BTreeMap;
 
 use xxmi_logic::{Condition, Diagram, Rows};
-
-/// Why a register or a parameter the ini sets is left out of a render's statement.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Left {
-    /// The loader model cannot read what it holds at some way to the pass.
-    Unread,
-    /// It holds what the game bound, which a render made off the game never has.
-    Game,
-    /// It holds what a compute pass of the mod writes.
-    Computed,
-    /// It holds a texture another pass of the mod draws into.
-    Picture,
-    /// It holds a buffer, which a render binds none of.
-    Buffer,
-    /// Two ways to the pass meet at a state with different values.
-    Differs,
-    /// It holds a resource of the framework the mod is written for.
-    Library,
-    /// It is an ini parameter the mod sets, but not on every way to the pass, where it holds its last value.
-    Unset,
-}
+pub use xxmi_answer::shaded::Left;
 
 /// One way to a draw: where it runs, and the value it gives each key.
 pub type Way<T> = (Diagram<bool>, Vec<(String, T)>);

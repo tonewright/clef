@@ -87,7 +87,7 @@ impl Conditions {
     /// Each pass [`Self::computes`] gives, with every slot it writes and what the slot held on any way it ran, once.
     pub fn written_by(&self, entry: Option<usize>) -> impl Iterator<Item = (&str, BTreeSet<(&str, &str)>)> {
         self.own().filter_map(move |(id, pass)| {
-            let shots = self.shots.get(&(entry? * self.index.statements.max(1) + id, HOME, STATE))?;
+            let shots = self.shots.get(&(self.index.record(entry?, id), HOME, STATE))?;
             let mut out = BTreeSet::new();
             self.any_way(shots, &|slot| self.passes.slots.runs.reaches(id, slot), &mut |slot, held| {
                 if let Binding::Resource(name) = held {
@@ -106,7 +106,7 @@ impl Conditions {
         let Some(row) = entry else { return Vec::new() };
         self.own()
             .filter_map(|(id, pass)| {
-                let shots = self.shots.get(&(row * self.index.statements.max(1) + id, HOME, kind))?;
+                let shots = self.shots.get(&(self.index.record(row, id), HOME, kind))?;
                 let mut ways = Vec::new();
                 self.ways(shots, &mut ways);
                 let held = ways.iter().flat_map(|run| self.held_by(run));
@@ -135,7 +135,7 @@ impl Conditions {
         let known = |slot: u32, by: usize| register(slot) == Some(Register::Vertex) && self.passes.known.contains_key(&by);
         let mut read: BTreeMap<usize, When> = BTreeMap::new();
         let mut met: FxSet<(&When, &Sym, bool)> = FxSet::default();
-        let shots = draws.iter().filter_map(|&(entry, line)| self.shots.get(&(entry? * self.index.statements + self.id(line)?, HOME, HOME)));
+        let shots = draws.iter().filter_map(|&(entry, line)| self.shots.get(&(self.index.record(entry?, self.id(line)?), HOME, HOME)));
         for (path, bound) in shots.flatten() {
             let wrote = |slot: u32, leaf: &Leaf| matches!(self.swaps.otherwise(*leaf), Leaf::Num(n) if super::writer(n).is_some_and(|by| !known(slot, by)));
             for (slot, value) in bound.iter().filter(|(slot, value)| read_at(*slot) && value.leaves().any(|leaf| wrote(*slot, leaf))) {
@@ -191,7 +191,7 @@ impl Conditions {
         let unknown = self.passes.runs.iter().filter(|(id, ..)| !self.passes.known.contains_key(id));
         let mut out = BTreeSet::new();
         for id in unknown.map(|&(id, ..)| id) {
-            let shots = (0..=self.index.rows).filter_map(|row| self.shots.get(&(row * self.index.statements.max(1) + id, HOME, HOME)));
+            let shots = (0..=self.index.rows).filter_map(|row| self.shots.get(&(self.index.record(row, id), HOME, HOME)));
             shots.for_each(|shots| self.ever_held(shots, &|slot| self.passes.slots.runs.reaches(id, slot), &mut out));
         }
         self.away.iter().for_each(|(&(_, q, section), shots)| self.ever_held(shots, &|slot| self.passes.slots.away(q, section, slot), &mut out));

@@ -424,7 +424,7 @@ impl Machine<'_> {
                 Some((slot, bound))
             })
             .collect();
-        let at = self.row * self.programs[p].index.statements + id;
+        let at = self.programs[p].index.record(self.row, id);
         let had = self.drawn[p].entry(at).or_default();
         if !had.contains(&way) {
             had.push(way);
@@ -435,7 +435,7 @@ impl Machine<'_> {
         if self.at != self.home || self.checking > 0 {
             return;
         }
-        let at = self.row * self.programs[self.at].index.statements + id;
+        let at = self.programs[self.at].index.record(self.row, id);
         let word = self.word[self.at] + at / 64;
         self.seen[word] |= 1 << (at % 64);
         if self.doubt == 0 {

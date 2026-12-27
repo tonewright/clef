@@ -184,7 +184,7 @@ impl<'a> Machine<'a> {
         }
         let back = self.at;
         if self.home() && !self.pressing {
-            self.left.went(self.row * self.program.index.statements + self.top, back);
+            self.left.went(self.program.index.record(self.row, self.top), back);
         }
         self.at = program;
         self.call_away(at, path, depth, part);
@@ -234,8 +234,8 @@ impl<'a> Machine<'a> {
 
     pub(super) fn shot_at(&self, id: usize) -> (usize, u32, u32) {
         match &self.beside {
-            Some(b) if b.home != self.at => (self.row * self.program.index.statements + self.top, self.at as u32, b.lines[self.at][id] as u32),
-            _ => (self.row * self.program.index.statements + id, HOME, HOME),
+            Some(b) if b.home != self.at => (self.program.index.record(self.row, self.top), self.at as u32, b.lines[self.at][id] as u32),
+            _ => (self.program.index.record(self.row, id), HOME, HOME),
         }
     }
 

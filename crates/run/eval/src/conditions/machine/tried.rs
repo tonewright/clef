@@ -26,7 +26,7 @@ impl Machine<'_> {
                 self.composed(taken.into_iter(), &mut ran);
                 let mut drew: Vec<Took> = parts.iter().map(|_| Took::default()).collect();
                 for (at, when) in ran {
-                    part_of[at / self.program.index.statements].iter().for_each(|&part: &usize| _ = drew[part].ran.insert(at, when.clone()));
+                    part_of[self.program.index.recorded(at).0].iter().for_each(|&part: &usize| _ = drew[part].ran.insert(at, when.clone()));
                 }
                 for (part, drew) in drew.into_iter().enumerate() {
                     runs.iter().for_each(|&run| of[part][run].push(took.len()));

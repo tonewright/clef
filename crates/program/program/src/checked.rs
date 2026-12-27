@@ -8,7 +8,7 @@ use xxmi_syntax::SectionKind;
 use crate::decided::{decided, swaps_under, Decided};
 use fx_hash::FxSet;
 
-use crate::{Program, Section, Source, Stmt};
+use crate::{Lowered, Section, Source, Stmt};
 use xxmi_facts::Range;
 
 /// The texture-hash sections a check runs, and the hashes they name.
@@ -29,7 +29,7 @@ pub struct Checks {
 impl Checks {
     /// The sections a check runs where the draw being entered is `entry`'s, by identity, each identity once in the order
     /// its first section runs.
-    pub fn admitted(&self, program: &Program, entry: Option<Range>) -> Vec<(u32, Vec<usize>)> {
+    pub fn admitted(&self, program: &Lowered, entry: Option<Range>) -> Vec<(u32, Vec<usize>)> {
         let admitted = |sections: &Vec<usize>| -> Vec<usize> { sections.iter().copied().filter(|&at| crate::filters::admits(program.sections[at].range, entry)).collect() };
         self.groups.iter().map(|(identity, sections)| (*identity, admitted(sections))).filter(|(_, sections)| !sections.is_empty()).collect()
     }
@@ -93,7 +93,7 @@ impl Checks {
     }
 }
 
-fn textures<'p>(program: &'p Program, objects: &'p FxSet<&str>) -> impl Iterator<Item = (usize, u32, &'p Section)> {
+fn textures<'p>(program: &'p Lowered, objects: &'p FxSet<&str>) -> impl Iterator<Item = (usize, u32, &'p Section)> {
     let sections = program.sections.iter().enumerate().filter(|(_, section)| section.kind == SectionKind::TextureOverride);
     sections.filter_map(|(at, section)| {
         let hash = section.hash().filter(|hash| hash.len() == 8 && !objects.contains(hash))?;
@@ -101,7 +101,7 @@ fn textures<'p>(program: &'p Program, objects: &'p FxSet<&str>) -> impl Iterator
     })
 }
 
-pub(crate) fn checks(program: &Program) -> Checks {
+pub(crate) fn checks(program: &Lowered) -> Checks {
     let objects = program.geometry_hashes();
     let runnable = textures(program, &objects).filter(|(.., section)| !section.geometry).map(|(at, ..)| at).collect();
     if !program.sections.iter().any(|section| checks_here(&section.body)) {
@@ -149,7 +149,7 @@ pub(crate) fn checks(program: &Program) -> Checks {
     Checks { named, groups, own, elsewhere, drawn: told, swapped, checked, rebound: rebound(program), held: held(program), runnable }
 }
 
-fn drawn(program: &Program, found: &[(i64, &str, u32, usize)], gated: &[(i64, &str, u32, usize)]) -> Vec<usize> {
+fn drawn(program: &Lowered, found: &[(i64, &str, u32, usize)], gated: &[(i64, &str, u32, usize)]) -> Vec<usize> {
     if gated.is_empty() {
         return Vec::new();
     }
@@ -159,7 +159,7 @@ fn drawn(program: &Program, found: &[(i64, &str, u32, usize)], gated: &[(i64, &s
     out
 }
 
-fn held(program: &Program) -> Vec<u32> {
+fn held(program: &Lowered) -> Vec<u32> {
     let mut out: Vec<u32> = Vec::new();
     for section in &program.sections {
         Stmt::each(&section.body, &mut |stmt| {
@@ -175,7 +175,7 @@ fn held(program: &Program) -> Vec<u32> {
     out
 }
 
-fn rebound(program: &Program) -> Vec<u32> {
+fn rebound(program: &Lowered) -> Vec<u32> {
     let mut out: Vec<u32> = Vec::new();
     for section in &program.sections {
         Stmt::each(&section.body, &mut |stmt| {
@@ -189,7 +189,7 @@ fn rebound(program: &Program) -> Vec<u32> {
     out
 }
 
-fn swapped(program: &Program) -> (Vec<(u32, u32)>, Vec<u32>) {
+fn swapped(program: &Lowered) -> (Vec<(u32, u32)>, Vec<u32>) {
     let (mut swapped, mut checked): (Vec<(u32, u32)>, Vec<u32>) = (Vec::new(), Vec::new());
     if let Some(this) = program.index.this {
         for section in program.sections.iter().filter(|s| s.kind == SectionKind::TextureOverride) {
@@ -205,7 +205,7 @@ fn swapped(program: &Program) -> (Vec<(u32, u32)>, Vec<u32>) {
     (swapped, checked)
 }
 
-fn handed(program: &Program, body: &[Stmt], this: u32, depth: usize, out: &mut dyn FnMut(u32)) {
+fn handed(program: &Lowered, body: &[Stmt], this: u32, depth: usize, out: &mut dyn FnMut(u32)) {
     for stmt in body {
         match stmt {
             Stmt::If(arms) => arms.iter().for_each(|(_, inner)| handed(program, inner, this, depth, out)),
@@ -224,7 +224,7 @@ fn checks_here(body: &[Stmt]) -> bool {
     Stmt::any(body, &|stmt| matches!(stmt, Stmt::Check { .. }))
 }
 
-fn enters(body: &[Stmt], program: &Program, set: &dyn Fn(usize) -> bool, depth: usize) -> bool {
+fn enters(body: &[Stmt], program: &Lowered, set: &dyn Fn(usize) -> bool, depth: usize) -> bool {
     body.iter().any(|stmt| match stmt {
         Stmt::If(arms) => arms.iter().any(|(_, inner)| enters(inner, program, set, depth)),
         Stmt::Set { slot, .. } => set(*slot),
@@ -234,7 +234,7 @@ fn enters(body: &[Stmt], program: &Program, set: &dyn Fn(usize) -> bool, depth: 
     })
 }
 
-impl Program {
+impl Lowered {
     /// Whether a binding is a resource of the mod's own, which a checked section's write to enters the draw: a library's
     /// role resource lies in its namespace (`resource\rabbitfx\diffuse`) and is a statement about the texture instead.
     pub fn own_resource(&self, binding: &str) -> bool {

@@ -6,7 +6,7 @@
 
 use xxmi_facts::atoms::{held, Held};
 use xxmi_logic::{expr::{reads, Expr, Node}};
-use crate::{Program, Source, Stmt};
+use crate::{Lowered, Source, Stmt};
 use xxmi_syntax::{slot, Register, Stage};
 
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -15,7 +15,7 @@ pub(crate) struct Fed {
     flags: Vec<usize>,
 }
 
-impl Program {
+impl Lowered {
     /// Whether a line binds resource `binding` at a pixel constant buffer, itself or through another resource.
     pub fn feeds(&self, binding: u32) -> bool {
         self.fed.resources.contains(&binding)
@@ -28,7 +28,7 @@ impl Program {
     }
 }
 
-pub(crate) fn read(program: &mut Program) {
+pub(crate) fn read(program: &mut Lowered) {
     let resources = resources(program);
     let mut flags = Vec::new();
     if !resources.is_empty() {
@@ -57,7 +57,7 @@ fn buffer_tested(body: &[Stmt], tested: &dyn Fn(Expr) -> bool, out: &mut Vec<usi
     }
 }
 
-fn resources(program: &Program) -> Vec<u32> {
+fn resources(program: &Lowered) -> Vec<u32> {
     let bindings = &program.index.bindings;
     let mut into: Vec<bool> = bindings.iter().map(|name| matches!(slot(name), Some((Register::Constants(Stage::Pixel), _)))).collect();
     if !into.contains(&true) {

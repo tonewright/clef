@@ -4,6 +4,7 @@
 use fx_hash::FxMap;
 
 use xxmi_logic::symbolic::{Leaf, Sym};
+use xxmi_bound::resource;
 use xxmi_program::{shared_binding, Program};
 
 use super::Holds;
@@ -24,12 +25,12 @@ pub fn given(fallback: &mut [Sym], slots: usize, (program, theirs): (&Program, &
     }
     let mut number: FxMap<&str, f64> = FxMap::default();
     for (at, name) in places.iter().enumerate().rev() {
-        number.insert(name, at as f64 + 2.0);
+        number.insert(name, resource(at));
     }
     for name in read.iter().flat_map(|(_, holds)| holds.leaves()) {
         if !number.contains_key(name.as_str()) {
             outside.push(name.clone());
-            number.insert(name, (places.len() + outside.len() - 1) as f64 + 2.0);
+            number.insert(name, resource(places.len() + outside.len() - 1));
         }
     }
     for (at, holds) in read {

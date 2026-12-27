@@ -32,8 +32,8 @@ fn settled(programs: &[&Program], hosts: &[&dyn Host], reach: &[Reach], at: usiz
     // Pinned at all, a run holds an atom set for each part.
     let base: Vec<Pinned> = choices.iter().map(|of| of[0].clone()).collect();
     let (named, mut tried) = machine::tried(home, (inputs, given), beside(Some(&base)), Under { pins: Some(&base), tries: &choices, joins });
-    let (unread, statements) = (unread_sets(programs[at], inputs), named.index.statements.max(1));
-    tried.trials.iter_mut().for_each(|trial| trial.ran.retain(|at, _| !unread.contains(&(at % statements))));
+    let unread = unread_sets(programs[at], inputs);
+    tried.trials.iter_mut().for_each(|trial| trial.ran.retain(|at, _| !unread.contains(&(named.index.recorded(*at).1))));
     let (ranges, places, asked) = (programs[at].ranges(), places(&named), RefCell::new(Vec::new()));
     let pick = |part: usize| {
         let (made, of) = tried.parts(part)?;
@@ -82,7 +82,7 @@ fn sheet<'a>(found: &'a Conditions, value: &Sym) -> Option<Option<&'a str>> {
         return row[1..].iter().chain(&row[..1]).find_map(|&leaf| named(found.held_at(*at, leaf))).map(Some);
     }
     match leaf {
-        Leaf::Num(n) if n >= 2.0 => Some(named(found.binding(leaf))),
+        Leaf::Num(n) if xxmi_bound::standing(n).is_some() => Some(named(found.binding(leaf))),
         _ => None,
     }
 }

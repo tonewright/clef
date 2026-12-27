@@ -26,7 +26,6 @@ pub struct Merged<'a> {
 impl Conditions {
     pub(crate) fn classified(mut self, host: &dyn Host) -> Self {
         let framework = host.framework();
-        let statements = self.index.statements.max(1);
         let mut known = FxMap::default();
         let mut by_binding = Vec::new();
         for (id, target, _) in &self.passes.runs {
@@ -37,7 +36,7 @@ impl Conditions {
             if framework.importer_pass(target).is_some() {
                 continue;
             }
-            let shots = || (0..=self.index.rows).filter_map(|row| self.shots.get(&(row * statements + id, HOME, HOME)));
+            let shots = || (0..=self.index.rows).filter_map(|row| self.shots.get(&(self.index.record(row, *id), HOME, HOME)));
             let mut bound = FxSet::default();
             shots().for_each(|shots| self.bound_names(shots, &mut bound));
             let ranged = |at: usize| shots().any(|shots| self.ever_ranged(shots, at));
@@ -96,7 +95,7 @@ impl Conditions {
         let (Some(row), Some(at)) = (entry, self.passes.merger_at) else { return Vec::new() };
         let mut out: Vec<Run<'_>> = Vec::new();
         for (id, ..) in self.known_as(|known| known == Known::Merger) {
-            if let Some(shots) = self.shots.get(&(row * self.index.statements + id, HOME, HOME)) {
+            if let Some(shots) = self.shots.get(&(self.index.record(row, id), HOME, HOME)) {
                 self.ways(shots, &mut out);
             }
         }
@@ -115,8 +114,7 @@ impl Conditions {
     }
 
     fn shots_of(&self, id: usize) -> impl Iterator<Item = &[Shot]> {
-        let statements = self.index.statements.max(1);
-        (0..=self.index.rows).filter_map(move |row| self.shots.get(&(row * statements + id, HOME, HOME))).map(Vec::as_slice)
+        (0..=self.index.rows).filter_map(move |row| self.shots.get(&(self.index.record(row, id), HOME, HOME))).map(Vec::as_slice)
     }
 
     fn merged_into(&self, known: &FxMap<usize, (Known, bool)>, writes: u32) -> FxSet<&str> {

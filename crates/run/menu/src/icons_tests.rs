@@ -3,7 +3,8 @@
 
 use xxmi_program::Program;
 
-use crate::{icons, rows, Icon, Row, Stands};
+use crate::icons::all;
+use crate::{rows, Icon, Row, Stands};
 
 fn named(names: &[&str]) -> Vec<String> {
     names.iter().map(|name| name.to_string()).collect()
@@ -22,7 +23,7 @@ fn an_icon_is_a_resource_bound_to_a_texture_slot_once_with_every_test_it_is_boun
     let top = Icon { resource: String::from("MenuTop"), slot: String::from("ps-t100"), equal: [vec![(named(&["open"]), 1.0)], beside.clone()].concat(), beside, apart: Vec::new(), reads: named(&["count", "open", "hair"]), stands: Vec::new() };
     let bra = Icon { resource: String::from("MenuBra"), slot: String::from("ps-t100"), equal: vec![(named(&["lang"]), 1.0)], beside: Vec::new(), apart: Vec::new(), reads: named(&["lang"]), stands: Vec::new() };
     let english = Icon { resource: String::from("MenuBraEn"), slot: String::from("ps-t101"), equal: Vec::new(), beside: Vec::new(), apart: vec![(named(&["lang"]), 1.0)], reads: named(&["lang"]), stands: Vec::new() };
-    let mut icons = icons(&program);
+    let mut icons = all(&program);
     icons.iter_mut().for_each(|icon| icon.reads.sort_by_key(|name| ["count", "open", "hair", "lang"].iter().position(|had| had == name)));
     assert_eq!(icons, [top, bra, english]);
 }
@@ -36,7 +37,7 @@ fn a_state_a_row_sets_from_one_switch_alone_stands_for_that_switch_where_the_row
          if $row == 1\n    ps-t100 = ResourceSkirt0\n    if $state == 1\n        ps-t100 = ResourceSkirt1\n    endif\nelse if $row == 2\n    if $state == 1\n        ps-t100 = ResourceShoes1\n    endif\nelse if $row == 3\n    if $state == 1\n        ps-t100 = ResourceSet1\n    endif\nelse if $row == 4\n    if $state == 1\n        ps-t100 = ResourceShifted1\n    endif\nendif\n\
          [ResourceSkirt0]\n[ResourceSkirt1]\n[ResourceShoes1]\n[ResourceSet1]\n[ResourceShifted1]\n",
     );
-    let stands: Vec<(String, Vec<Stands>)> = icons(&program).into_iter().map(|icon| (icon.resource, icon.stands)).collect();
+    let stands: Vec<(String, Vec<Stands>)> = all(&program).into_iter().map(|icon| (icon.resource, icon.stands)).collect();
     let skirt = vec![Stands { state: String::from("state"), switch: String::from("skirt"), at: 1.0 }];
     assert_eq!(stands, [(String::from("Skirt0"), Vec::new()), (String::from("Skirt1"), skirt), (String::from("Shoes1"), Vec::new()), (String::from("Set1"), Vec::new()), (String::from("Shifted1"), Vec::new())]);
 }

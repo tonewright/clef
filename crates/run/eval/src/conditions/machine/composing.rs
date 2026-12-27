@@ -27,9 +27,9 @@ pub(super) fn composing(program: &Program, beside: Option<&Beside<'_>>) -> (Comp
 
 impl Machine<'_> {
     pub(super) fn composed(&self, taken: impl Iterator<Item = (usize, Taken)>, ran: &mut FxMap<usize, When>) -> Composes {
-        let (program, statements) = (self.program, self.program.index.statements);
+        let program = self.program;
         let guarded = self.composing.guarded(&every(program, self.beside.as_ref()), ran);
-        Composes { last: self.composing.last(taken, &|row, id| row * statements + id as usize, ran), guarded }
+        Composes { last: self.composing.last(taken, &|row, id| program.index.record(row, id as usize), ran), guarded }
     }
 
     pub(super) fn composes(&self, id: usize) -> bool {

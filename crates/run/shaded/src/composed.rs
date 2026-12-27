@@ -4,18 +4,16 @@
 //! A pass of the mod's own that draws into textures of the mod's own which stand from one frame to the next, read as
 //! what its last run drew at each state.
 
-use serde::{Deserialize, Serialize};
-
 use xxmi_eval::{Conditions, Run};
 use xxmi_host::Host;
 use xxmi_program::Program;
-use xxmi_logic::{Condition, Rows};
 use xxmi_syntax::{Resource, Document, Kind, SectionKind};
 
 use super::render::{drawn, unfilled};
 use super::rowed::Left;
 use super::whole::{declared, whole, Whole};
-use super::{Beside, Drawn, Input, Param, Refused};
+use super::{Beside, Input, Refused};
+pub use xxmi_answer::shaded::{Composed, Made};
 
 /// A pass composing textures, as its own ini states it, before any way to it is read.
 #[derive(Debug, Clone)]
@@ -25,40 +23,6 @@ pub struct Composing {
     composed: xxmi_program::Composed,
     lines: Vec<(usize, String, String)>,
     targets: Vec<(String, Option<Resource>)>,
-}
-
-/// A pass of the mod's own that composes textures its draws and its other passes read.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Composed {
-    /// Its section, as its ini spells it.
-    pub section: String,
-    /// The file of its vertex stage, from the ini's folder.
-    pub vertex: String,
-    /// The file of its pixel stage, from the ini's folder.
-    pub pixel: String,
-    /// Each texture it draws into, by its render target's number, from 0 and with no gap.
-    pub into: Vec<(u32, Made)>,
-    /// What its one draw draws.
-    pub drawn: Drawn,
-    /// Where some run of it was the last to draw.
-    pub when: Condition,
-    /// Each register of its two stages the ini binds when it last drew, by the name the ini gives it, and what it holds.
-    pub inputs: Vec<(String, Rows<Input>)>,
-    /// Each ini parameter set when it last drew, and what it holds.
-    pub params: Vec<(String, Rows<Param>)>,
-    /// Each register and parameter the ini sets when it draws that a description cannot state, and why.
-    pub left: Vec<(String, Left)>,
-}
-
-/// A texture a pass composes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Made {
-    /// Its name, its section's as its ini spells it, with `-` where that would read as a file's.
-    pub name: String,
-    /// `[width, height]`, as its section states them.
-    pub size: [u32; 2],
-    /// Its DXGI format.
-    pub format: u32,
 }
 
 /// Each pass of `program` that composes textures, as its ini `source`, parsed as `document`, states it.
@@ -71,7 +35,7 @@ pub fn composing(program: &Program, (source, document): (&str, &Document)) -> Ve
         let target = |(_, resource): &(u32, String)| {
             let at = document.section_named(resource.as_bytes());
             let spelled = at.map_or(resource.as_str(), |at| text(document.sections()[at as usize].name));
-            (xxmi_texture::bared(SectionKind::split(spelled).1), at.map(|at| Resource::declared(document, at)))
+            (xxmi_texture::bared(SectionKind::split(spelled).1), at.map(|at| xxmi_syntax::resource_at(document, at)))
         };
         Some(Composing { section: text(document.sections()[at as usize].name).to_string(), composed: composed.clone(), lines: lines.collect(), targets: composed.targets.iter().map(target).collect() })
     };

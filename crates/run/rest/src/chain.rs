@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use xxmi_logic::Diagram;
 
 use crate::{Holds, Places};
+pub use xxmi_answer::asked::Stream;
 
 const CHAINED: usize = 8;
 
@@ -38,14 +39,6 @@ impl Writer {
         let over = over.into_iter().map(|(resource, run, when)| (resource.to_string(), run, when)).collect();
         Writer { run, shader: shader.to_string(), ways: ways.map(way).collect(), writes: writes.iter().map(ToString::to_string).collect(), over }
     }
-}
-
-/// A stream as its passes leave it: a file whole, `None` one no pass filled whole, and what each pass laid over it from a
-/// table, in order.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub struct Stream<B> {
-    pub whole: Option<B>,
-    pub laid: Vec<(Places, B)>,
 }
 
 /// The passes that may write a stream a draw binds, and how what they name is read.

@@ -282,7 +282,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
 
     let mut anywhere: FxMap<usize, When> = FxMap::default();
     for (&at, when) in &ran {
-        let id = at % index.statements.max(1);
+        let id = index.recorded(at).1;
         let joined = anywhere.get(&id).map_or_else(|| when.clone(), |had| had.or(when));
         anywhere.insert(id, joined);
     }

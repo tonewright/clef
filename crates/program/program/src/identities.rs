@@ -6,7 +6,7 @@
 
 use xxmi_logic::expr::{self, Expr, Names as _, Node};
 use super::names::{plain, Namer};
-use super::program::{Program, Section, Stmt};
+use super::program::{Lowered, Section, Stmt};
 use super::same::{bindable, tested};
 
 const HELD: char = '\u{5}';
@@ -65,7 +65,7 @@ pub(crate) fn held_by(sections: &[Section], nodes: &[Node], (slots, barred): (us
     grounded
 }
 
-pub(super) fn held(program: &Program, namer: &mut Namer) {
+pub(super) fn held(program: &Lowered, namer: &mut Namer) {
     let reads: Vec<bool> = namer.atom_names.iter().map(|atom| atom.strip_prefix('@').is_some_and(bindable)).collect();
     if !reads.contains(&true) {
         return;

@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use super::atoms::Range;
+use super::atoms::{matches, Range};
 use super::facts::Texture;
 use super::looks::Looks;
 use super::placed::Placed;
@@ -141,7 +141,7 @@ impl Seen {
     fn answer(&self, first: Option<u32>, count: Option<u32>, register: u32) -> Option<u32> {
         let read = |((_, _, slots), alone): &(Part, bool)| match shifted(slots.iter().copied(), register) {
             true => Some(0),
-            false => slots.iter().find(|(at, _)| *at == register).map(|(_, format)| *format).or(alone.then_some(EMPTY)),
+            false => slots.iter().find(|(at, _)| *at == register).map(|(_, format)| *format).or(alone.then_some(Texture::NONE)),
         };
         let mut formats = self.slots.iter().filter(|(part, _)| ranged((first, count))(&part)).map(read);
         let format = formats.next()??;
@@ -149,7 +149,6 @@ impl Seen {
     }
 }
 
-pub(crate) const EMPTY: u32 = u32::MAX;
 
 /// Whether a draw binding the format of each of `slots` at its register holds a texture at every one, none the frame's.
 pub fn whole(slots: &[(u32, u32)]) -> bool {
@@ -169,6 +168,6 @@ fn agreed(parts: &[Part], part: Range, register: u32) -> Option<u32> {
     held.all(|other| other == Some(one)).then_some(one)
 }
 
-fn ranged((first, count): Range) -> impl Fn(&&Part) -> bool {
-    move |part| first.is_none_or(|first| first == part.0) && count.is_none_or(|count| count == part.1)
+fn ranged(range: Range) -> impl Fn(&&Part) -> bool {
+    move |part| matches(range, (part.0, part.1))
 }

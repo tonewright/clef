@@ -6,8 +6,6 @@
 //! parts that move it, each drawn or not, or nothing drawn, the pass run in each frame a part it runs on drew, as the
 //! host runs it.
 
-use serde::{Deserialize, Serialize};
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
@@ -18,15 +16,7 @@ use xxmi_logic::expr::Value;
 
 use super::concrete::{column, replayed, replaying, warmed, Column, Frame, Ran, Slot, Warm, Wired};
 use super::flow::{Flow, Inis};
-
-/// A body lane of the loader's, which only a body pass's run tells.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Lane {
-    /// 1 at the pass's run where, since its run before, a frame drew nothing of the body; 0 otherwise.
-    Fresh,
-    /// 1 where every one of these parts was drawn in the frame before; 0 otherwise.
-    Before(Vec<u32>),
-}
+pub use xxmi_answer::bones::Lane;
 
 /// What a parameter of a pass holds at its runs, as the replay finds it.
 #[derive(Debug, Clone, PartialEq, Eq)]

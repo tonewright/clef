@@ -4,40 +4,12 @@
 //! A mod's picture filters: what each `[Filter*]` states, what `@` and `->` read of one, and
 //! the bindings a run keeps a draw's picture binds and its snapshot of the pixel shader's textures in.
 
-use serde::{Deserialize, Serialize};
-
 use fx_hash::{FxMap, FxSet};
 use xxmi_logic::expr::Value;
 use xxmi_syntax::{Document, Fate, Register, SectionKind, Stage};
 
-use crate::{Program, Stmt};
-
-/// A filter's confidence where its `match_confidence` states none.
-pub const DEFAULT_CONFIDENCE: f64 = 0.75;
-
-/// A `[Filter*]` section: the picture a bind looks for among a draw's textures.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct PictureFilter {
-    /// Lowercased.
-    pub section: String,
-    /// `match_dhash`, the loader's dHash of the picture.
-    pub dhash: Option<u64>,
-    /// `match_format`, the view format a texture's slot must hold, as a DXGI number.
-    pub format: Option<u32>,
-    /// `match_confidence`, where stated.
-    pub confidence: Option<f64>,
-}
-
-impl PictureFilter {
-    /// The confidence a match needs: the one stated, else the loader's default.
-    pub fn required(&self) -> f64 {
-        self.confidence.unwrap_or(DEFAULT_CONFIDENCE)
-    }
-
-    fn declares(&self) -> bool {
-        self.dhash.is_some() || self.format.is_some() || self.confidence.is_some()
-    }
-}
+use crate::{Lowered, Stmt};
+pub use xxmi_answer::texture::{PictureFilter, DEFAULT_CONFIDENCE};
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Pictures {
@@ -133,7 +105,7 @@ pub(crate) fn add_snapshot(bindings: &mut Vec<String>) {
     }
 }
 
-pub(crate) fn read(source: &str, document: &Document, program: &Program) -> Pictures {
+pub(crate) fn read(source: &str, document: &Document, program: &Lowered) -> Pictures {
     let setting = |at: u32, key: &str| document.setting(at, key).and_then(|span| source.get(span.from as usize..span.to as usize)).map(str::trim);
     let filters = document.sections().iter().enumerate().filter(|(_, section)| section.kind == SectionKind::Filter && section.fate == Fate::Kept);
     let filters = filters.map(|(at, section)| {
@@ -157,7 +129,7 @@ fn bound(body: &[Stmt], seen: &mut dyn FnMut(u32)) {
     Stmt::each(body, &mut |stmt| if let Stmt::Bind { to, .. } = stmt { seen(*to) });
 }
 
-impl Program {
+impl Lowered {
     /// Whether a line binds a picture or saves or restores a draw's textures, so a run keeps cells for them.
     pub fn binds_pictures(&self) -> bool {
         self.pictures.bound

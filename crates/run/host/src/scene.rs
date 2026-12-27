@@ -3,14 +3,13 @@
 
 //! The scene a program is run in: a mod on screen under a framework, as the [`Host`] the run asks.
 
-use serde::{Deserialize, Serialize};
-
 use xxmi_framework_table::{Framework, Writes};
 use xxmi_syntax::namespace::within;
 
 use xxmi_program::Program;
 
 use super::Host;
+pub use xxmi_answer::asked::Weighs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Drawn<'s> {
@@ -18,28 +17,6 @@ enum Drawn<'s> {
     Watching,
     Nothing,
     Only(&'s std::collections::BTreeSet<String>),
-}
-
-/// The ini params that weigh a pass's keys: key 0's by its lane of `t120`, as `index * 4 + lane`, the next key's `step`
-/// lanes on; `within` where only the section naming the pass's shader states them, so another's are another pass's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Weighs {
-    pub first: u32,
-    pub step: u32,
-    pub within: bool,
-}
-
-impl Weighs {
-    /// The lane that weighs `key`.
-    pub fn lane(self, key: u32) -> u32 {
-        self.first.saturating_add(key.saturating_mul(self.step))
-    }
-
-    /// The key the ini param `param` (`x88`) weighs.
-    pub fn key(self, param: &str) -> Option<u32> {
-        let past = xxmi_syntax::ini_param_lane(param.as_bytes())?.checked_sub(self.first)?;
-        past.is_multiple_of(self.step).then(|| past / self.step)
-    }
 }
 
 /// A mod on screen under a loader that works: registered, its resources created, no cursor over it. A constant
@@ -133,7 +110,7 @@ impl Host for Scene<'_> {
 
     fn writes(&self, name: &str) -> Option<Writes> {
         if let Some(param) = xxmi_program::parameter_of(name) {
-            let by = self.lanes.iter().filter(|(_, weighs)| !weighs.within).filter_map(|(_, weighs)| Some((weighs.first, weighs.key(param)?)));
+            let by = self.lanes.iter().filter(|(_, weighs)| !weighs.within).filter_map(|(_, weighs)| Some((weighs.first, weighs.key(xxmi_syntax::ini_param_lane(param.as_bytes())?)?)));
             return by.max_by_key(|&(first, _)| first).map(|(_, key)| Writes::Lane(key));
         }
         self.framework.drives(name)
@@ -141,6 +118,6 @@ impl Host for Scene<'_> {
 
     fn weighs(&self, section: &str, name: &str) -> Option<u32> {
         let (_, weighs) = self.lanes.iter().find(|(within, weighs)| weighs.within && within == section)?;
-        weighs.key(xxmi_program::parameter_of(name)?)
+        weighs.key(xxmi_syntax::ini_param_lane(xxmi_program::parameter_of(name)?.as_bytes())?)
     }
 }

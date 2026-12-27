@@ -1,59 +1,13 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use serde::{Deserialize, Serialize};
-
 use std::collections::BTreeMap;
 
 use xxmi_syntax::SectionKind;
 
 use xxmi_logic::expr::{self, Expr, Node, Op};
 use xxmi_program::{Program, Source, Stmt};
-
-/// A resource bound to a texture slot under one test or more, with the whole of what it is bound under.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Icon {
-    /// The resource's section name without its kind, as the ini writes it.
-    pub resource: String,
-    /// The slot it is bound to, lowercased, as `ps-t100`.
-    pub slot: String,
-    /// Each variable a test it is bound under holds at one number: its name first, then each variable set from it
-    /// alone, as `$current = $counter` sets one.
-    pub equal: Vec<(Vec<String>, f64)>,
-    /// Those of `equal` held in one test with another, as `$over == 1 && $pressed == 1` holds both.
-    pub beside: Vec<(Vec<String>, f64)>,
-    /// Each variable an arm passed over before its own tests at one number alone, named likewise: it is bound where
-    /// that variable is not at that number.
-    pub apart: Vec<(Vec<String>, f64)>,
-    /// Every variable the tests it is bound under read, those of the arms passed over before its own included.
-    pub reads: Vec<String>,
-    /// Each variable of `equal` the program sets from one other alone, and nowhere else, where the rest of `equal`
-    /// holds: its name, that other's and the number, as `$state = $skirt` under `$row == 3` makes `$state == 1` the
-    /// skirt at 1 on row 3.
-    pub stands: Vec<Stands>,
-}
-
-/// A state an icon is bound under that stands for a switch at a number.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Stands {
-    pub state: String,
-    pub switch: String,
-    pub at: f64,
-}
-
-impl Icon {
-    /// Where it is bound among a list's rows: each variable of `equal` but `tested` with its number, by name.
-    pub fn place(&self, tested: Option<&str>) -> Vec<(String, f64)> {
-        let mut out: Vec<(String, f64)> = self.equal.iter().filter(|(names, _)| tested.is_none_or(|tested| !names[0].eq_ignore_ascii_case(tested))).map(|(names, at)| (names[0].to_ascii_lowercase(), *at)).collect();
-        out.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
-        out
-    }
-
-    /// Each row it is bound on: the place its state leaves and the switch that state stands for.
-    pub fn rows(&self) -> impl Iterator<Item = (Vec<(String, f64)>, &str)> {
-        self.stands.iter().map(|stands| (self.place(Some(&stands.state)), stands.switch.as_str())).filter(|(place, _)| !place.is_empty())
-    }
-}
+pub use xxmi_answer::menu::{Icon, Stands};
 
 type Tested = (Expr, bool);
 
@@ -66,7 +20,7 @@ struct Write {
 
 /// Every resource `program` binds to a texture slot under a test, once a binding, with every test it is bound under:
 /// never in a section the game's own draw runs, or one such a section runs, as a character's texture is.
-pub fn icons(program: &Program) -> Vec<Icon> {
+pub fn all(program: &Program) -> Vec<Icon> {
     Of(program).icons()
 }
 

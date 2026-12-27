@@ -130,8 +130,11 @@ impl Settled {
                 lines[id as usize] = line;
             }
         }
-        let statements = index.statements.max(1);
-        self.drawn.keys().map(|&at| (entered[at / statements], lines[at % statements], bit(&self.sure, at))).collect()
+        let told = |&at: &usize| {
+            let (row, id) = index.recorded(at);
+            (entered[row], lines[id], bit(&self.sure, at))
+        };
+        self.drawn.keys().map(told).collect()
     }
 
     /// Every draw a list another ini holds made at rest from this one, by [`settle_together`]: the section entered here,
@@ -169,7 +172,7 @@ impl Settled {
         let section = *self.index.sections.get(&entry.to_ascii_lowercase())?;
         let row = self.index.entries[section]?;
         let id = *self.index.lines.get(line).filter(|&&id| id != u32::MAX)?;
-        Some(row * self.index.statements + id as usize)
+        Some(self.index.record(row, id as usize))
     }
 }
 

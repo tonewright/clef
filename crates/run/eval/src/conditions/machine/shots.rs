@@ -346,9 +346,10 @@ impl Machine<'_> {
             self.rendering(id);
         }
         if (ranged.is_some() || matches!(taken, Taken::Draw) && !self.watching.shading.is_empty()) && self.home() {
-            let statements = self.program.index.statements;
-            self.keep_shot((self.row * statements + id, HOME, super::super::ways::CALLED), path, Holding::default());
-            self.keep_shot((self.row * statements + self.top, HOME, id as u32), path, Arc::clone(&bound));
+            let index = &self.program.index;
+            let (called, top) = (index.record(self.row, id), index.record(self.row, self.top));
+            self.keep_shot((called, HOME, super::super::ways::CALLED), path, Holding::default());
+            self.keep_shot((top, HOME, id as u32), path, Arc::clone(&bound));
         }
         let at = self.shot_at(id);
         self.keep_shot(at, path, bound);

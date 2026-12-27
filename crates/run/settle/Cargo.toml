@@ -11,6 +11,8 @@ publish.workspace = true
 agreement = ["dep:xxmi-eval"]
 
 [dependencies]
+# What it answers with, as plain data.
+xxmi-answer = { workspace = true }
 # What a kept answer writes and reads back.
 serde = { workspace = true }
 # The symbolic run the agreement holds a run against.

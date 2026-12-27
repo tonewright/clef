@@ -4,46 +4,16 @@
 //! A pass of the mod's own that draws its files into a texture its draws wear, read as a render where the ini alone
 //! says it can be one, stating whole what the ini binds when it draws.
 
-use serde::{Deserialize, Serialize};
-
 use xxmi_eval::{Conditions, Run};
 use xxmi_host::Host;
 use xxmi_program::Rendered;
-use xxmi_logic::{Condition, Rows};
+use xxmi_logic::Condition;
 use xxmi_syntax::{Document, Kind, Register};
 
 use super::rowed::Left;
 use super::whole::{whole, Whole};
-use super::{Beside, Input, Param};
-
-/// A pass of the mod's own that draws its files into a texture, read as a render.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Render {
-    /// Its section, as its ini spells it.
-    pub section: String,
-    /// The file of its vertex stage, from the ini's folder.
-    pub vertex: String,
-    /// The file of its pixel stage, from the ini's folder.
-    pub pixel: String,
-    /// The texture it draws into, a resource lowercased.
-    pub target: String,
-    /// `[width, height]` of the target, as its section states them.
-    pub size: [u32; 2],
-    /// Whether the target stores sRGB.
-    pub srgb: bool,
-    /// What its one draw draws.
-    pub drawn: Drawn,
-    /// The file of the mod it is drawn in place of.
-    pub replaces: String,
-    /// Where the ini runs it.
-    pub when: Condition,
-    /// Each register of its two stages the ini binds when it draws, by the name the ini gives it, and what it holds.
-    pub inputs: Vec<(String, Rows<Input>)>,
-    /// Each ini parameter set when it draws, and what it holds.
-    pub params: Vec<(String, Rows<Param>)>,
-    /// Each register and parameter the ini sets when it draws that a description cannot state, and why.
-    pub left: Vec<(String, Left)>,
-}
+use super::{Beside, Input};
+pub use xxmi_answer::shaded::{Render, Refused, Drawn};
 
 /// What the draws of a mod wear, by the way to each draw, as the draw walk reads it.
 #[derive(Debug, Clone, Default)]
@@ -53,51 +23,6 @@ pub struct Wearing {
     pub worn: Vec<(Condition, Option<String>)>,
     /// Each way to any other draw, and a file it wears; `None` where the reader cannot tell what it wears.
     pub others: Vec<(Condition, Option<String>)>,
-}
-
-/// Why a pass of the mod's own is not read as a render.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum Refused {
-    /// Another section of the mod writes its target too.
-    Shared(String),
-    /// Its target is no section of its ini.
-    Undeclared(String),
-    /// Its target's format is none the loader names, as its section spells it; empty where it states none.
-    Format(String),
-    /// Its target's width or height is no number from 1 to 16384, as its section spells it.
-    Size(String),
-    /// It binds a vertex buffer.
-    VertexBuffer,
-    /// It writes beside its target, by this line.
-    Writes(String),
-    /// It binds no target of this number below one it binds.
-    Gap(u32),
-    /// It draws this many times rather than once.
-    Draws(usize),
-    /// Its one draw is this line rather than a `draw` of a vertex count.
-    DrawnBy(String),
-    /// It draws in this topology rather than a triangle list or strip.
-    Topology(String),
-    /// It draws this many instances rather than one.
-    Instances(u32),
-    /// No way of the mod reaches it.
-    Unreached,
-    /// It runs this stage beside its vertex and pixel ones.
-    Stage(String),
-    /// It names no vertex or no pixel shader of its own.
-    Stages,
-    /// It blends over what its target held, by this line.
-    Blends(String),
-    /// It writes only these colour channels of its target, red the low bit.
-    Masked(u8),
-    /// It states this line, which a material cannot state.
-    States(String),
-    /// The registers its target is bound to hold no one file of the mod at the draws wearing it.
-    Replaces,
-    /// A draw wears its target where it does not run, drawing what it drew before.
-    Stale,
-    /// A draw of the mod not reaching it wears the file it replaces where it runs.
-    Worn(String),
 }
 
 /// The pass `rendered` names read as a render over `runs`, every way to its draw, in the ini `source` parsed as
@@ -116,7 +41,7 @@ pub fn render(runs: &[Run], rendered: &Rendered, (conditions, host): (&Condition
         return Err(Refused::Instances(drawn.instances));
     }
     let declared_at = document.section_named(rendered.target.as_bytes()).ok_or_else(|| Refused::Undeclared(rendered.target.clone()))?;
-    let (size, format) = super::whole::declared(&xxmi_syntax::Resource::declared(document, declared_at))?;
+    let (size, format) = super::whole::declared(&xxmi_syntax::resource_at(document, declared_at))?;
     let Whole { section, vertex, pixel, when, inputs, params, left } = whole(runs, (conditions, host), beside, (&[0], input_left))?;
     let replaces = match wearing.worn.as_slice() {
         [(_, Some(file)), rest @ ..] if rest.iter().all(|(_, other)| other.as_ref() == Some(file)) => file.clone(),
@@ -142,17 +67,6 @@ pub(super) fn input_left(input: &Input) -> Option<Left> {
     }
 }
 
-/// A draw of the mod's own with no buffer of its own: what `draw = N`, `draw = N, 0` or `drawinstanced = N, I, 0, 0`
-/// and `topology` say.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Drawn {
-    /// The vertices its shader places each instance.
-    pub vertices: u32,
-    pub instances: u32,
-    /// Whether it draws them as a strip rather than a list.
-    pub strip: bool,
-}
-
 pub(super) fn unfilled(lines: &[(&str, &str)], targets: &[&str]) -> Result<(), Refused> {
     let target = |word: &str| targets.iter().any(|target| target.eq_ignore_ascii_case(word));
     let fills = |key: &str, value: &str| {
@@ -162,17 +76,6 @@ pub(super) fn unfilled(lines: &[(&str, &str)], targets: &[&str]) -> Result<(), R
     match lines.iter().find(|(key, value)| fills(xxmi_syntax::statement::unphased(&key.to_ascii_lowercase()).trim(), value)) {
         Some((key, value)) => Err(Refused::Writes(format!("{key} = {value}"))),
         None => Ok(()),
-    }
-}
-
-impl Refused {
-    /// Whether the pass may still compose its texture, which wants no file it stands for: what refused it is where and how often it is drawn or worn, never what it draws.
-    pub fn may_compose(&self) -> bool {
-        match self {
-            Refused::Replaces | Refused::Stale | Refused::Worn(_) | Refused::Draws(_) | Refused::Unreached => true,
-            Refused::Shared(_) | Refused::Undeclared(_) | Refused::Format(_) | Refused::Size(_) | Refused::VertexBuffer | Refused::Writes(_) | Refused::Gap(_) | Refused::DrawnBy(_) => false,
-            Refused::Topology(_) | Refused::Instances(_) | Refused::Stage(_) | Refused::Stages | Refused::Blends(_) | Refused::Masked(_) | Refused::States(_) => false,
-        }
     }
 }
 

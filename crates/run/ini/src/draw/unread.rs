@@ -113,7 +113,7 @@ fn computes_of(c: &xxmi_eval::Computed<'_>, conditions: &Conditions, (document, 
         run: Some(c.run),
         shader: passed.shader,
         dispatch: passed.dispatch,
-        bound: c.bound.iter().map(|&(at, held)| (at.to_string(), held.to_string(), super::Buffer::declared_by(document, held))).collect(),
+        bound: c.bound.iter().map(|&(at, held)| (at.to_string(), held.to_string(), xxmi_world::buffer_named(document, held))).collect(),
         ways: c.ways.iter().zip(&c.params).map(|((when, _), params)| (conditions.condition(when), super::component::params_of(params))).collect(),
         each: each(document, c),
         others: c.others.iter().map(|others| super::component::held_of(others, id, part_of)).collect(),
@@ -137,7 +137,7 @@ fn each(document: &Document, c: &xxmi_eval::Computed<'_>) -> Vec<Vec<(String, St
     if c.ways.iter().all(|(_, held)| whole(held)) {
         return Vec::new();
     }
-    c.ways.iter().map(|(_, held)| held.iter().map(|&(at, held)| (at.to_string(), held.to_string(), super::Buffer::declared_by(document, held))).collect()).collect()
+    c.ways.iter().map(|(_, held)| held.iter().map(|&(at, held)| (at.to_string(), held.to_string(), xxmi_world::buffer_named(document, held))).collect()).collect()
 }
 
 fn copies(document: &Document, passes: &[super::Pass], pass: &str, others: &[Vec<(&str, Binding<'_>)>]) -> Vec<(String, super::Buffer)> {
@@ -146,7 +146,7 @@ fn copies(document: &Document, passes: &[super::Pass], pass: &str, others: &[Vec
     let copy = |&(at, ref resource): &(u32, String)| {
         let register = Register::Texture(Stage::Compute).name(at);
         let section = document.section_named(resource.as_bytes())?;
-        game(&register).then(|| (register, super::Buffer::declared(document, section)))
+        game(&register).then(|| (register, xxmi_world::buffer_at(document, section)))
     };
     reads.iter().filter_map(copy).collect()
 }

@@ -11,7 +11,7 @@ use xxmi_syntax::{Fate, SectionKind};
 pub fn read(document: &xxmi_syntax::Document) -> Vec<(String, Option<ColourSpace>)> {
     let kept = document.sections().iter().enumerate().filter(|(_, s)| s.fate == Fate::Kept && s.kind == SectionKind::Resource);
     kept.filter_map(|(at, _)| {
-        let declared = xxmi_syntax::Resource::declared(document, at as u32);
+        let declared = xxmi_syntax::resource_at(document, at as u32);
         Some((declared.file?, declared.color_space.as_deref().and_then(ColourSpace::of_word)))
     })
     .collect()

@@ -9,7 +9,7 @@ use std::sync::Arc;
 use fx_hash::{FxMap, FxSet};
 use xxmi_syntax::{Register, Work};
 
-use crate::program::{Program, Source, Stmt};
+use crate::program::{Lowered, Program, Source, Stmt};
 
 /// A custom shader of the mod's own composing textures of the mod's own.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,8 +24,8 @@ pub struct Composed {
     pub draws: Vec<usize>,
 }
 
-pub(crate) fn read(program: &mut Program) {
-    let Program { sections, index, .. } = program;
+pub(crate) fn read(program: &mut Lowered) {
+    let Lowered { sections, index, .. } = program;
     let named = |at: u32| index.bindings.get(at as usize).map_or("", String::as_str);
     let mut read: Vec<(Composed, FxSet<u32>)> = Vec::new();
     for pass in index.passes.iter().filter(|pass| pass.work == Work::Draw) {
@@ -60,7 +60,7 @@ pub(crate) fn read(program: &mut Program) {
     Arc::make_mut(index).composed = read.into_iter().map(|(composed, _)| composed).collect();
 }
 
-impl Program {
+impl Lowered {
     /// The [`crate::Rendered`] shaders this program runs under a test of a variable the same arm writes: drawn only as
     /// something changes, their textures standing between, which no file worn at each draw reads as.
     pub fn guarded(&self) -> Vec<String> {
@@ -78,7 +78,9 @@ impl Program {
         });
         shaders.into_iter().filter(|(at, _)| found.contains(at)).map(|(_, shader)| shader.to_string()).collect()
     }
+}
 
+impl Program {
     /// This program with the binds of every texture the shaders `shaders` draw into made again, each then read as
     /// composed ([`crate::Composed`]) with every other shader drawing into it; `None` where none of them is a [`crate::Rendered`].
     pub fn composing(&self, shaders: &[String]) -> Option<Program> {
@@ -89,11 +91,11 @@ impl Program {
         let at = |name: &str| self.index.bindings.iter().position(|had| had == name).map(|at| at as u32);
         let targets: FxSet<u32> = into.iter().filter_map(|name| at(name)).collect();
         let marks: FxMap<u32, u32> = self.index.rendered.iter().flat_map(|r| &r.at).filter_map(|register| Some((at(&crate::wearing(register))?, at(register)?))).collect();
-        let mut made = self.clone();
+        let mut made = Lowered::clone(&self.lowered);
         Arc::make_mut(&mut made.index).rendered.retain(|r| !into.contains(r.target.as_str()));
         made.sections.iter_mut().for_each(|section| bound(&mut section.body, &targets, &marks));
         read(&mut made);
-        Some(made)
+        Some(Program { lowered: Arc::new(made), seen: self.seen.clone() })
     }
 }
 
@@ -105,13 +107,13 @@ struct Reach {
 }
 
 impl Reach {
-    fn of(program: &Program, at: usize) -> Self {
+    fn of(program: &Lowered, at: usize) -> Self {
         let mut out = Self::default();
         out.read(program, &program.sections[at].body);
         out
     }
 
-    fn read(&mut self, program: &Program, body: &[Stmt]) {
+    fn read(&mut self, program: &Lowered, body: &[Stmt]) {
         for stmt in body {
             match stmt {
                 Stmt::Run { to: Some(to), .. } => {

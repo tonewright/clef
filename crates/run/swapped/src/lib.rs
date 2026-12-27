@@ -79,9 +79,8 @@ pub fn unnamed(program: &Program, ran: &mut FxMap<usize, When>) {
     if program.checks.named().is_empty() {
         return;
     }
-    let statements = program.index.statements.max(1);
     for (at, when) in ran.iter_mut().filter(|(_, when)| identified(when)) {
-        *when = match program.index.draws.get(at % statements).copied().unwrap_or(false) {
+        *when = match program.index.draws.get(program.index.recorded(*at).1).copied().unwrap_or(false) {
             true => when.exists(is_identity),
             false => fixed_where(when, is_identity, 0),
         };

@@ -63,7 +63,7 @@ impl Conditions {
     /// run reached it and this one did not, `None` where the draw is not told apart by the run reaching it.
     pub fn reached_by(&self, entry: Option<usize>, run: usize, line: usize) -> Option<Condition> {
         let (row, id) = (entry?, self.id(line)?);
-        self.shots.get(&(row * self.index.statements + id, HOME, CALLED))?;
+        self.shots.get(&(self.index.record(row, id), HOME, CALLED))?;
         Some(self.within_beside(entry, run, (HOME as usize, id)).unwrap_or_else(Condition::never))
     }
 

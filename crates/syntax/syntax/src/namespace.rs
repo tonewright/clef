@@ -5,6 +5,7 @@
 
 use std::collections::BTreeSet;
 
+pub use xxmi_answer::stated::bare;
 use crate::document::{Document, Origin};
 use xxmi_expr::scan::variable_end;
 
@@ -74,12 +75,6 @@ pub fn qualified(namespace: &str, name: &str) -> String {
 /// `None` for a bare name.
 pub fn of_variable(name: &str) -> Option<(&str, &str)> {
     name.strip_prefix('$').unwrap_or(name).strip_prefix('\\')?.rsplit_once('\\')
-}
-
-/// A name without the namespace it is spelled in, its part after the last `\`: `x` of `\ns\x`, `$\ns\x`, a class one
-/// ini writes apart (`<ini path>\x`) and a section's `Resource\ns\x`; a bare name as it is.
-pub fn bare(name: &str) -> &str {
-    name.rsplit_once('\\').map_or(name, |(_, bare)| bare)
 }
 
 /// A variable's own word: its name without its namespace, its `$` and the `swapvar_` WWMI's exporter puts in front.

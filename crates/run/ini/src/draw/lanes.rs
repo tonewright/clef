@@ -25,7 +25,7 @@ pub(super) fn clicked(framework: &Framework, programs: &[&Program], (documents, 
         for at in 0..document.sections().len() as u32 {
             let Some(found) = document.value(at, "cs").and_then(|shader| asking.weighs(path, shader.trim())) else { continue };
             let section = String::from_utf8_lossy(document.text(document.sections()[at as usize].name)).to_ascii_lowercase();
-            let params = document.entries().filter(|(section, ..)| found.within && *section == at).filter_map(|(_, param, value)| Some((found.key(param.trim())?, value.trim())));
+            let params = document.entries().filter(|(section, ..)| found.within && *section == at).filter_map(|(_, param, value)| Some((found.key(xxmi_syntax::ini_param_lane(param.trim().as_bytes())?)?, value.trim())));
             for (key, value) in params {
                 let &mut (had, said) = stated.entry(key).or_insert((k, value));
                 // A variable named without its namespace is its own ini's.

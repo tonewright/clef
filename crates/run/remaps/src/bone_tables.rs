@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 
 use dxgi_family::Element;
-use xxmi_syntax::{Resource, Document, Fate};
+use xxmi_syntax::{Document, Fate};
 
 const BONE_MAP: &str = "resourcedrawbonemapcomponent";
 
@@ -26,7 +26,7 @@ fn bone_maps(source: &str, document: &Document) -> BTreeMap<u32, Result<Vec<(u32
     for (at, section) in document.sections().iter().enumerate().filter(|(_, s)| s.fate == Fate::Kept) {
         let name = &source[section.name.from as usize..section.name.to as usize];
         let Some(n) = name.get(BONE_MAP.len()..).filter(|_| name[..BONE_MAP.len().min(name.len())].eq_ignore_ascii_case(BONE_MAP)).and_then(|n| n.parse().ok()) else { continue };
-        let declared = Resource::declared(document, at as u32);
+        let declared = xxmi_syntax::resource_at(document, at as u32);
         let format = declared.format.as_deref().and_then(Element::parse);
         let numbers: Option<Vec<u32>> = declared.data.map(|data| data.split_ascii_whitespace().map(|n| n.parse().ok()).collect()).unwrap_or(None);
         let read = match numbers {

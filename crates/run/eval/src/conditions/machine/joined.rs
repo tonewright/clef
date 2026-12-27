@@ -19,7 +19,7 @@ impl<'a> Machine<'a> {
     fn branched(&mut self, arms: &'a Arms, phase: Phase, path: &Path, depth: usize) {
         for (at, (condition, body)) in arms.iter().enumerate() {
             let Some(condition) = condition else { return self.exec(body, phase, path, depth) };
-            self.left.tested((self.at, *condition), self.row * self.program.index.statements + self.top);
+            self.left.tested((self.at, *condition), self.program.index.record(self.row, self.top));
             let value = self.tested(*condition);
             if self.click.is_some() {
                 self.met(*condition, &value);

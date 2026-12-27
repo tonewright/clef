@@ -7,16 +7,14 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-# What a kept answer writes and reads back.
-serde = { workspace = true }
+# What it answers with, as plain data.
+xxmi-answer = { workspace = true }
 # The icons a program binds, which a button is drawn by.
 xxmi-program = { workspace = true }
 # The conditions a click is taken under.
 xxmi-logic = { workspace = true }
 # The texture slots and section kinds an icon is bound by.
 xxmi-syntax = { workspace = true }
-# A click's writes spelled as pieces over the state it is pressed at.
-xxmi-pieces = { workspace = true }
 # The hash a click's expressions and statements are looked up by.
 fx-hash.workspace = true
 # A menu's pages that wait on none of each other, read side by side.

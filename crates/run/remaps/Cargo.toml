@@ -12,8 +12,8 @@ name = "all"
 path = "tests/main.rs"
 
 [dependencies]
-# What a kept answer writes and reads back.
-serde = { workspace = true }
+# What it answers with, as plain data.
+xxmi-answer = { workspace = true }
 # The inis run as the loader runs them: the remappers' runs, and which wrote what a draw binds.
 xxmi-eval = { workspace = true }
 # The loader's own reading of a file: its lines.

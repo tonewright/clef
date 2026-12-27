@@ -6,6 +6,8 @@
 //! while each holds what `[Constants]` declares it, whatever anything else holds, is passed only once a shader those
 //! sections name has drawn: its arm is marked, and a draw under it lies under a test of the game's shader.
 
+use std::sync::Arc;
+
 use fx_hash::FxSet;
 use xxmi_syntax::SectionKind;
 
@@ -70,7 +72,9 @@ pub fn shader_derived(mut programs: Vec<Program>) -> Vec<Program> {
             }
         };
         program.sections.iter().for_each(|section| Stmt::each(&section.body, &mut mark));
-        program.unreached = marked;
+        if program.unreached != marked {
+            Arc::make_mut(&mut program.lowered).unreached = marked;
+        }
     }
     programs
 }

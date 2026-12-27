@@ -4,22 +4,18 @@
 //! What a condition's atom names of the draw: a pixel register's tag or format, the part a section names it in, and
 //! what a look's test reads.
 
-/// The first index and count of the part a section matches, each where it names one.
-pub type Range = (Option<u32>, Option<u32>);
+pub use xxmi_answer::asked::{Range, Measured};
+
+/// Whether the part drawn by `count` indices from `first` is one a section matching `range` matches.
+pub(crate) fn matches(range: Range, (first, count): (u32, u32)) -> bool {
+    range.0.is_none_or(|at| at == first) && range.1.is_none_or(|of| of == count)
+}
 
 /// What a register test reads its register as.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Held {
     Texture,
     Buffer,
-}
-
-/// What a test of a look's texture reads of it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Measured {
-    Format,
-    Width,
-    Height,
 }
 
 /// What a look's test reads: its picture's distance from the filter named, or a measure of its texture.

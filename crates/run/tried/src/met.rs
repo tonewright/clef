@@ -99,15 +99,18 @@ fn answered(nodes: &[Node], expr: Expr, held: &dyn Fn(Expr) -> Option<Value>, ou
 
 #[cfg(test)]
 mod tests {
+    use xxmi_program::Lowered;
+
     use super::*;
 
     #[test]
     fn a_condition_reads_a_pinned_atom_wherever_what_it_is_made_of_stands() {
-        let mut program = Program::read("[TextureOverrideA]\nhash = 1\nif ps == 5\n    $a = 1\nendif\n");
-        let tested = program.nodes.iter().position(|node| matches!(node, Node::Binary(..))).expect("the test");
-        program.nodes.push(program.nodes[tested]);
-        let last = Expr(program.nodes.len() as u32 - 1);
-        program.nodes[tested] = Node::Not(last);
+        let mut lowered = Lowered::clone(&Program::read("[TextureOverrideA]\nhash = 1\nif ps == 5\n    $a = 1\nendif\n"));
+        let tested = lowered.nodes.iter().position(|node| matches!(node, Node::Binary(..))).expect("the test");
+        lowered.nodes.push(lowered.nodes[tested]);
+        let last = Expr(lowered.nodes.len() as u32 - 1);
+        lowered.nodes[tested] = Node::Not(last);
+        let program = Program::from(lowered);
         let met = Met::none(vec![&program], &BTreeSet::from(["ps"]));
         met.meet(0, Expr(tested as u32));
         let (asked, pins) = (met.take(), (0..program.index.atoms.len()).map(|atom| ((0, atom), 0)).collect());

@@ -5,8 +5,6 @@
 //! their stages, their blend, depth and sides, and what each register of a stage they name a file for holds there,
 //! read off the loader model's way to the draw, never off a section's name.
 
-use serde::{Deserialize, Serialize};
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_blend::{Factors, Target, TARGETS};
@@ -17,88 +15,11 @@ use xxmi_syntax::{Register, Stage};
 
 pub use xxmi_blend::Blend;
 
-/// What the custom shaders a draw is reached under draw it with, each setting the innermost's that states it; only a
-/// draw under one naming a file of a stage, or one turning culling off, has one.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
-pub struct Shaded {
-    /// The innermost custom shader it is reached under, as its own ini spells it.
-    pub section: String,
-    /// The vertex shader's file, from the ini's folder; `None` where the draw keeps its own.
-    pub vertex: Option<String>,
-    /// The pixel shader's file, as [`Self::vertex`].
-    pub pixel: Option<String>,
-    /// The geometry shader's file, `None` where none runs.
-    pub geometry: Option<String>,
-    /// Whether its draw is a list of triangles with their neighbours, six indices a triangle: `topology =
-    /// triangle_list_adj`.
-    pub adjacent: bool,
-    /// How its colour lands on what each render target holds already, as the loader reads `blend` and `blend[n]`;
-    /// `None` where it replaces it.
-    pub blend: [Option<Blend>; TARGETS],
-    pub depth_write: Option<bool>,
-    /// Its depth test, `depth_func`'s word (`equal`), or `off` where `depth_enable` is false.
-    pub depth: Option<String>,
-    /// The channels it writes of each render target, red the low bit, as the loader reads `mask` and `mask[n]`, every
-    /// channel where neither says, none of a target it unbinds (`o1 = null`); `None` where no line says either.
-    pub write: Option<[u8; TARGETS]>,
-    pub two_sided: bool,
-    /// Whether a section naming a file blends or leaves depth unwritten itself: it draws over what is drawn, never
-    /// as the draw it reaches in another pass.
-    pub overlays: bool,
-    /// Whether every way to the draw lies under a test of the game's shader: it is drawn by this shader or not at all.
-    pub only: bool,
-    /// Whether it draws into a picture of the mod's own in place of the game's targets ([`apart`]).
-    pub apart: bool,
-    /// Each line of its state a material cannot state, as the ini spells it.
-    pub unstated: Vec<String>,
-    /// Each register of a stage it names a file for, by the name the ini gives it, and what the draw holds there; a
-    /// file at a pixel texture register the draw's own reading follows is there, and not here.
-    pub inputs: Vec<(String, Input)>,
-    /// Each pixel texture register a layer's ways bind otherwise, as rows over its ways.
-    pub rows: Vec<(String, Rows<Input>)>,
-    /// Each register a layer's ways bind otherwise in a form no row states, or by rows that would meet at one state.
-    pub differs: Vec<String>,
-    /// The ini parameters set when it draws, by name, each by condition as the loader model read it.
-    pub params: Vec<(String, Rows<Param>)>,
-    /// Each file it names for a stage the host does not run, a hull or domain shader, by stage.
-    pub unrun: Vec<(Stage, String)>,
-}
-
 type Outside = Vec<(String, Left)>;
 
 /// What the ways to a draw under the same shaders bind besides its own way: each slot's one binding, each slot holding
 /// what other texture registers hold, by those registers, and each register's bindings by rows, `None` where they meet.
 pub type Besides<'a, 'b> = (&'a [(u32, Binding<'b>)], &'a [(u32, Vec<String>)], &'a [(String, Option<Rows<Binding<'b>>>)]);
-
-impl Shaded {
-    /// Whether it names a file of a stage: a shader of the mod's own reads what the ini binds at the draw.
-    pub fn ships(&self) -> bool {
-        self.vertex.is_some() || self.pixel.is_some() || self.geometry.is_some()
-    }
-
-    /// What of it the game's shader still draws with: that it draws both sides, or nothing.
-    pub fn sides(self) -> Option<Shaded> {
-        self.two_sided.then(|| Shaded { section: self.section, two_sided: true, ..Shaded::default() })
-    }
-
-    /// Whether all it does is cut the draw's depth: a pixel shader alone, writing depth and no colour.
-    pub fn cuts_depth(&self) -> bool {
-        self.pixel.is_some() && self.vertex.is_none() && self.geometry.is_none() && self.write == Some([0; TARGETS]) && self.depth_write == Some(true) && self.depth.as_deref() != Some("off")
-    }
-
-    /// Whether it draws as `other` does, under whichever section.
-    pub fn draws_as(&self, other: &Shaded) -> bool {
-        (&self.vertex, &self.pixel, &self.geometry, self.adjacent, &self.blend, self.depth_write, &self.depth, &self.write, self.overlays) == (&other.vertex, &other.pixel, &other.geometry, other.adjacent, &other.blend, other.depth_write, &other.depth, &other.write, other.overlays)
-            && (self.two_sided, self.only, self.apart, &self.unstated, &self.inputs, &self.params, &self.unrun) == (other.two_sided, other.only, other.apart, &other.unstated, &other.inputs, &other.params, &other.unrun)
-            && (&self.rows, &self.differs) == (&other.rows, &other.differs)
-    }
-
-    /// The first stage the host does not run that its shaders are written around, and its file: what they draw
-    /// without it is a draw nobody authored.
-    pub fn around(&self) -> Option<&(Stage, String)> {
-        self.unrun.first().filter(|_| self.ships())
-    }
-}
 
 /// How a draw's vertices or indices make triangles, as its ini's `topology` says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -119,62 +40,6 @@ impl Topology {
             _ => None,
         }
     }
-}
-
-/// What a register holds at a draw.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum Input {
-    /// A file of the mod, from the ini's folder.
-    File(String),
-    /// A file of the mod its `[Resource*]` declares a buffer, and what buffer, at a texture register.
-    Buffer(String, ShaderBuffer),
-    /// What the game bound at another register, saved and bound back, and the part whose override saved it, where
-    /// one did.
-    Game(String, Option<u32>),
-    /// What the draw holds at other texture registers in every way to it, by those registers.
-    Worn(Vec<String>),
-    /// Nothing: `null`, or another tool's resource.
-    Off,
-    /// What a compute pass of the mod writes, by the resource.
-    Computed(String),
-    /// A target a draw pass of the mod draws into, by the name a description reads it by.
-    Picture(String),
-    /// Something the reader cannot tell.
-    Unknown,
-}
-
-/// What a `[Resource*]` declaring a buffer holds.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum ShaderBuffer {
-    /// A typed buffer of elements of a format.
-    Typed(dxgi_family::Element),
-    /// A buffer the host binds none of at a texture register, by its `type` and `format` as written.
-    Other { kind: String, format: String },
-}
-
-impl ShaderBuffer {
-    /// What a resource of `type = kind` and `format` holds, where its type is a buffer's.
-    pub fn of(kind: &str, format: &str) -> Option<ShaderBuffer> {
-        let kind = kind.trim();
-        kind.to_ascii_lowercase().ends_with("buffer").then_some(())?;
-        Some(match dxgi_family::Element::parse(format) {
-            Some(typed) if kind.eq_ignore_ascii_case("buffer") => ShaderBuffer::Typed(typed),
-            _ => ShaderBuffer::Other { kind: kind.to_string(), format: format.trim().to_string() },
-        })
-    }
-}
-
-/// What an ini parameter holds at a draw.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum Param {
-    Number(f64),
-    /// The value of a variable of the mod, by its name.
-    Variable(String),
-    /// Seconds of the game's clock, scaled.
-    Time(f64),
-    /// A side of the picture the draw renders into, in pixels.
-    Screen(xxmi_logic::symbolic::Side),
-    Unknown,
 }
 
 /// What one ini of a mod says for its custom shaders wherever they draw: its sections' names as it spells them.
@@ -555,6 +420,7 @@ pub use composes::Composes;
 pub use placed::{placed, Placed};
 pub use render::{render, Drawn, Refused, Render, Wearing};
 pub use whole::MAX_SIDE;
+pub use xxmi_answer::shaded::{Shaded, Input, ShaderBuffer, Param};
 
 #[cfg(test)]
 mod tests;

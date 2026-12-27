@@ -15,7 +15,7 @@ use xxmi_world::Asking;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{answer, Ask, Mod, Read, Refused, Stated, Whose};
+use crate::{answer, Ask, Mod, Read, Refused, Whose};
 
 pub trait Sealed {
     // What a kept answer is named by, beside the inis.
@@ -96,7 +96,7 @@ impl Mod {
     fn whole(&self, inis: &[&str], asking: &Asking<'_>) -> Result<(Read, Vec<Program>), Refused> {
         let read = self.gathered.together(&self.places(inis)?, asking, &self.worked);
         let xxmi_ini::Together { draws, keys, programs, variables, menus, tagged } = read;
-        let stated = programs.iter().zip(&menus).map(|(program, menu)| Stated::of(self.gathered.framework(), program, menu)).collect();
+        let stated = programs.iter().zip(&menus).map(|(program, menu)| xxmi_stated::stated(self.gathered.framework(), program, menu)).collect();
         Ok((Read { draws, keys, stated, menus, variables, tagged }, programs))
     }
 

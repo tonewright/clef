@@ -13,7 +13,7 @@ use xxmi_syntax::SectionKind;
 
 use xxmi_logic::expr::{self, eval, Expr, Node, Op, Value};
 use super::names::Namer;
-use super::program::{Program, Section, Stmt};
+use super::program::{Lowered, Section, Stmt};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Role {
@@ -41,7 +41,7 @@ impl Written {
     }
 }
 
-pub(crate) fn latched(program: &mut Program, namer: &mut Namer) {
+pub(crate) fn latched(program: &mut Lowered, namer: &mut Namer) {
     let clock = namer.atom_names.iter().position(|atom| atom == "time");
     let hashes: Vec<Option<&str>> = program.sections.iter().map(Section::hash).collect();
     // A flag set on a hash the mod's own geometry matches is the mod drawn, not a form: read as a

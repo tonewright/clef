@@ -9,7 +9,7 @@
 
 use xxmi_logic::expr::{self, Expr, Node, Op};
 use super::names::Namer;
-use super::program::{Program, Stmt};
+use super::program::{Lowered, Stmt};
 
 #[derive(Clone, Copy, Default)]
 struct Gate {
@@ -23,7 +23,7 @@ impl Gate {
     }
 }
 
-pub(crate) fn gated(program: &mut Program, namer: &Namer) {
+pub(crate) fn gated(program: &mut Lowered, namer: &Namer) {
     let nodes = &namer.nodes;
     let mut lanes = vec![false; namer.names.len()];
     program.sections.iter().for_each(|section| laned(&section.body, namer, &mut lanes));

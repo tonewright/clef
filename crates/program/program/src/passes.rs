@@ -8,15 +8,14 @@
 //! ini's section is what the ini hands it, and a section such a run may enter says which slots it binds anew on the
 //! way to each pass, which `Writes` joins across a load set.
 
-use serde::{Deserialize, Serialize};
-
 use std::sync::Arc;
 
 use xxmi_syntax::statement::{self, Hands, List, Statement};
 use xxmi_syntax::{SectionKind, Span, Work};
 
 use crate::names::Namer;
-use crate::program::{Program, Source, Stmt};
+use crate::program::{Lowered, Source, Stmt};
+pub use xxmi_answer::shaded::Target;
 
 /// A custom shader of the mod's own that draws or dispatches, as what it writes.
 #[derive(Debug, Clone, PartialEq)]
@@ -45,17 +44,6 @@ pub struct Cleared {
     pub binding: u32,
     /// The values in the line's order: a colour's channels, or a depth and a stencil.
     pub values: Vec<f32>,
-}
-
-/// A target of the mod's own a pass draws into in place of the game's, cleared at each use: the name a description
-/// reads it by, its section's as the ini spells it, past its kind's prefix; whether a depth of the mod's own is bound beside it at `od`; its
-/// colour's clear and that depth's.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Target {
-    pub name: String,
-    pub depth: bool,
-    pub colour: [f32; 4],
-    pub cleared: f32,
 }
 
 /// A `run` of a section another ini holds, as what the ini hands that section to write.
@@ -144,8 +132,8 @@ struct Reached {
     entered: Entered,
 }
 
-pub(crate) fn read(program: &mut Program) {
-    let Program { sections, index, elsewhere, .. } = program;
+pub(crate) fn read(program: &mut Lowered) {
+    let Lowered { sections, index, elsewhere, .. } = program;
     let held: Vec<Held> = index.bindings.iter().map(|name| match xxmi_syntax::slot(name) {
         None => Held::Resource,
         Some((register, _)) if register.writes() => Held::Written { draw: register.written_by(Work::Draw), dispatch: register.written_by(Work::Dispatch) },

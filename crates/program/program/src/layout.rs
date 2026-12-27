@@ -4,7 +4,8 @@
 use xxmi_syntax::statement::Statement;
 use xxmi_syntax::Span;
 
-use super::program::{LayoutChange, LayoutOverride, Program, Stmt};
+use super::program::{Lowered, Stmt};
+pub use xxmi_answer::layout::{LayoutOverride, LayoutChange};
 
 pub(super) fn read(statement: &Statement, text: &dyn Fn(Span) -> String) -> Option<LayoutOverride> {
     let Statement::Layout { destination, slot, semantic, index, offset, value } = *statement else { return None };
@@ -22,7 +23,7 @@ pub(super) fn read(statement: &Statement, text: &dyn Fn(Span) -> String) -> Opti
     })
 }
 
-impl Program {
+impl Lowered {
     /// Every input-layout override made by a list the loader runs for a section it matches, that section's own or one
     /// it runs, in the order the lists are read.
     pub fn layouts(&self) -> Vec<&LayoutOverride> {

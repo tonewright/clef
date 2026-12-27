@@ -4,8 +4,6 @@
 //! What lines may read before every way through them writes it, and what they may write: the walk a scratch variable
 //! is found by.
 
-use serde::{Deserialize, Serialize};
-
 use std::collections::BTreeSet;
 
 use fx_hash::FxMap;
@@ -17,6 +15,7 @@ mod counted;
 #[cfg(test)]
 mod counted_tests;
 pub use counted::Counted;
+pub use xxmi_answer::variable::Read;
 
 /// The inis of a load set a walk follows a `run` across, and the id each names a slot by.
 pub trait Linked {
@@ -46,19 +45,6 @@ enum Part {
 pub struct Fate {
     pub read: BTreeSet<usize>,
     pub written: BTreeSet<usize>,
-}
-
-/// How the lines of a load set read a variable.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Read {
-    /// No line reads it.
-    #[default]
-    Never,
-    /// Every line that reads it comes after one that writes it, on every way there: a scratch variable.
-    AfterWrite,
-    /// A line may read it before every way through writes it, from a section the loader enters on its own (one no
-    /// `run` reaches, or one that draws or binds a texture), a key, or a draw's range.
-    First,
 }
 
 /// By id, of `ids`: how the lines of the `count` inis `link` holds read it.

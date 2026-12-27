@@ -21,16 +21,15 @@
 //! The framework's own inis tag too, and the loader matches every loaded ini's sections: its [`Filters`] lie under the
 //! mod's tags, and a shader its sections tag reads its value where the mod's own tag none.
 
-use serde::{Deserialize, Serialize};
-
 use xxmi_logic::expr::{Expr, Node, Value};
 use xxmi_syntax::{Document, Fate, Origin, SectionKind};
 
-use xxmi_facts::atoms::{held, qualified, register_of, resolved, unqualified, unranged, Held, Measured};
+use xxmi_facts::atoms::{held, register_of, unqualified, unranged, Held};
 use xxmi_facts::Range;
 use xxmi_facts::Facts;
 use xxmi_facts::Texture;
-use super::Program;
+use super::Lowered;
+pub use xxmi_answer::texture::Unmatched;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Tag {
@@ -78,7 +77,7 @@ pub(crate) struct Tested {
 }
 
 impl Tested {
-    fn of(&self, held: Held) -> &[f64] {
+    pub(crate) fn of(&self, held: Held) -> &[f64] {
         match held {
             Held::Texture => &self.textures,
             Held::Buffer => &self.buffers,
@@ -119,17 +118,6 @@ impl Filters {
     pub fn shader_base(&self) -> &[f64] {
         self.0.shader_base()
     }
-}
-
-/// A pixel-stage constant buffer test that reads 0 in a part: the bytes its colour pass is bound at the register,
-/// beside the sizes the tags that reach the part ask.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Unmatched {
-    pub first: Option<u32>,
-    pub count: Option<u32>,
-    pub register: u32,
-    pub bytes: u32,
-    pub asked: Vec<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -183,90 +171,12 @@ fn read_as(values: Vec<f64>) -> Reading {
     }
 }
 
-impl Program {
-    /// This ini read against what the game binds, so a `ps-tN` test in a section that matches one of its parts reads the
-    /// tag of the texture bound there.
-    pub fn seeing(mut self, seen: impl Into<Facts>) -> Self {
-        self.seen = seen.into();
-        self
-    }
-
-    /// The variable its tests of what a look binds read the look by, and the looks' values: none where no condition of it
-    /// tests a picture's distance or a texture's format or size, or no look is told.
-    pub fn looks_tested(&self) -> Option<(&str, &[f64])> {
-        self.index.atoms.iter().any(|name| xxmi_facts::atoms::tests_look(name)).then(|| self.seen.looks()).flatten()
-    }
-
-    pub(crate) fn measured(&self, range: Range, register: u32, measured: Measured) -> Option<Vec<Option<u32>>> {
-        if self.seen.texture(range, register).shifted {
-            return None;
-        }
-        let bound = self.seen.look_binds(range, register)?;
-        let drawn = (measured == Measured::Format).then(|| self.seen.texture(range, register).format).flatten().filter(|format| *format != Texture::NONE);
-        let usual = drawn.or_else(|| bound.first().copied().flatten().and_then(|look| look.read(measured)));
-        Some(bound.iter().enumerate().map(|(k, look)| if k == 0 || Some(look) == bound.first() { usual } else { look.and_then(|look| look.read(measured)) }).collect())
-    }
-
-    /// Whether the game binds a texture at `register` in the parts `range` draws, every part where it names none.
-    pub fn game_binds(&self, range: Range, register: u32) -> bool {
-        self.seen.binds(range, register)
-    }
-
-    /// What a register test or `ps` named `name` reads under its own tags and `under`'s, where they settle it.
-    pub fn read_atom(&self, under: &Filters, name: &str) -> Option<Value> {
-        self.tags.read(&under.0, &self.seen, name)
-    }
-
-    /// The format a render target test named `name` reads at its part's colour pass, where every colour pipeline the
-    /// facts record of the part draws into one there; it stays a sighting all the same.
-    pub fn colour_target(&self, name: &str) -> Option<f64> {
-        self.target(Some(name).filter(|name| name.contains("->format"))).map(f64::from)
-    }
-
-    /// What a test of whether a render target named `name` is bound reads there: 0 where no colour pipeline the facts
-    /// record of the part draws into it, else [`Self::BOUND_TARGET`].
-    pub fn target_atom(&self, name: &str) -> Option<f64> {
-        self.target(Some(name).filter(|name| !name.contains("->format"))).map(|format| if format == 0 { 0.0 } else { Self::BOUND_TARGET })
-    }
-
-    /// A target of the game's: none of the mod's resources, and not null.
-    pub const BOUND_TARGET: f64 = 2.0;
-
-    fn target(&self, named: Option<&str>) -> Option<u32> {
-        let (at, part) = xxmi_facts::atoms::target_read(named?)?;
-        self.seen.target(part, at)
-    }
-
+impl Lowered {
     /// The one value every override matching the hash `marked` tags it with, where they all tag it alike.
     pub fn marked(&self, marked: u64) -> Option<Value> {
         let mut values = self.tags.marks.iter().filter(|(hash, _)| *hash == marked).map(|(_, value)| *value);
         let value = values.next()?;
         values.all(|other| other == value).then_some(Value::Num(value))
-    }
-
-    /// Each register test in the part `range` names whose tags leave it one of several values, with those it may read.
-    pub fn open_atoms(&self, under: &Filters, (first, count): Range) -> Vec<(String, Vec<f64>)> {
-        let open = |name: &String| {
-            let read = resolved(name, Some((first, count)));
-            let (held, ..) = unqualified(&read).filter(|(_, _, f, c, _)| (*f, *c) == (first, count))?;
-            let Reading::Among(values) = self.tags.reading(&under.0, &self.seen, &read)? else { return None };
-            let tested = |value: &f64| self.tags.tested.of(held).contains(value);
-            let mut kept: Vec<f64> = values.iter().copied().filter(tested).collect();
-            kept.extend(values.iter().copied().find(|value| !tested(value)));
-            Some((read, kept))
-        };
-        let read: std::collections::BTreeMap<String, Vec<f64>> = self.index.atoms.iter().filter_map(open).collect();
-        read.into_iter().collect()
-    }
-
-    /// Every atom's value in the draw of the part matched by `entry`: a register test in a section that names no range
-    /// of its own, a command list a part's section runs, reads that part's registers; any other atom reads `elsewhere`.
-    pub fn atoms_in(&self, under: &Filters, entry: Option<Range>, elsewhere: &dyn Fn(&str) -> Value) -> Vec<Value> {
-        let read = |name: &String| match (entry, unranged(name)) {
-            (Some((first, count)), Some(register)) => self.read_atom(under, &qualified(&register, first, count)).unwrap_or(Value::Unknown),
-            _ => elsewhere(name),
-        };
-        self.index.atoms.iter().map(read).collect()
     }
 
     /// The index ranges its sections match, each once, in the order the sections come.
@@ -319,37 +229,11 @@ impl Program {
         read.dedup();
         read
     }
-
-    /// Each test of [`Self::buffers_read`] in a part its sections match that reads 0, the size the part is bound there
-    /// matching none a tag of its own or `under`'s asks there.
-    pub fn unmatched(&self, under: &Filters) -> Vec<Unmatched> {
-        let read = self.buffers_read();
-        if read.is_empty() {
-            return Vec::new();
-        }
-        let under = &under.0;
-        let mut out = Vec::new();
-        for (first, count) in self.ranges() {
-            for &register in &read {
-                let Some(bytes) = self.seen.measure(Held::Buffer, (first, count), register) else { continue };
-                if self.tags.reading(under, &self.seen, &qualified(&format!("ps-cb{register}"), first, count)) != Some(Reading::Is(0.0)) {
-                    continue;
-                }
-                let mut asked: Vec<u32> = self.tags.buffers.iter().chain(&under.buffers).filter(|tag| tag.reaches(first, count)).filter_map(|tag| tag.key).collect();
-                asked.sort_unstable();
-                asked.dedup();
-                if !asked.is_empty() {
-                    out.push(Unmatched { first, count, register, bytes, asked });
-                }
-            }
-        }
-        out
-    }
 }
 
 /// Which of the sets of atoms' values a section reads, of `sets` sets: none entered first, then each of the program's
 /// [`Program::ranges`].
-pub fn set_of(program: &Program, at: usize, sets: usize) -> usize {
+pub fn set_of(program: &Lowered, at: usize, sets: usize) -> usize {
     let Some(range) = program.sections[at].range.filter(|_| sets > 1) else { return 0 };
     program.ranges().iter().position(|r| *r == range).map_or(0, |at| at + 1)
 }

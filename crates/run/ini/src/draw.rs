@@ -413,7 +413,7 @@ fn draws_in(
             }
             match &section {
                 Section::Resource(lowered) => {
-                    let buffer = document.section_at(no as u32).map(|at| Buffer::declared(document, at)).unwrap_or_default();
+                    let buffer = document.section_at(no as u32).map(|at| xxmi_world::buffer_at(document, at)).unwrap_or_default();
                     if !buffer.file.is_empty() {
                         files.insert(lowered.clone(), buffer.file.clone());
                     }

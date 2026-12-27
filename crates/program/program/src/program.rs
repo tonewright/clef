@@ -13,18 +13,42 @@
 use std::sync::Arc;
 
 use fx_hash::{FxMap, FxSet};
-use serde::{Deserialize, Serialize};
 
+use xxmi_answer::stated::declared_among;
 use xxmi_logic::expr::{Expr, Names, Node};
 use super::filters::Tags;
+use super::layout::LayoutOverride;
 use xxmi_cycle::Stepping;
 use xxmi_facts::Facts;
 use super::names::{is_parameter, Namer, PARAMETER};
 use xxmi_syntax::{link::run_target, Register, SectionKind};
+pub use xxmi_answer::key::ToggleKind;
 
-/// One ini, ready to run.
+/// One ini, ready to run: what it says ([`Lowered`], which it reads as), and what the game binds in the parts it is read
+/// in. Copied for another ask, it shares what it says.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Program {
+    pub(crate) lowered: Arc<Lowered>,
+    pub(crate) seen: Facts,
+}
+
+impl std::ops::Deref for Program {
+    type Target = Lowered;
+
+    fn deref(&self) -> &Lowered {
+        &self.lowered
+    }
+}
+
+impl From<Lowered> for Program {
+    fn from(lowered: Lowered) -> Self {
+        Program { lowered: Arc::new(lowered), seen: Facts::default() }
+    }
+}
+
+/// What one ini says as the loader runs it, whatever the game binds.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct Lowered {
     /// Every section, in file order.
     pub sections: Vec<Section>,
     /// Whether a slot starts at 0 when nothing has written it yet: a global some
@@ -49,35 +73,11 @@ pub struct Program {
     /// By expression node: whether a condition there is false wherever the shader-derived variables it reads rest,
     /// as `xxmi-eval`'s `derived` marks it.
     pub unreached: Vec<bool>,
-    pub(crate) seen: Facts,
     pub(crate) layouts: Vec<(usize, LayoutOverride)>,
     pub(crate) pictures: crate::pictures::Pictures,
     pub(crate) fed: crate::fed::Fed,
     /// The sections a `checktextureoverride` runs in the draw.
     pub checks: crate::Checks,
-}
-
-/// An input-layout override a list makes: the element `semantic` `index` of vertex buffer `slot`, read at another
-/// format or offset for the draws after it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct LayoutOverride {
-    pub slot: u32,
-    /// Lowercase, as the loader matches it.
-    pub semantic: String,
-    /// `None` where the ini gives it as an expression.
-    pub index: Option<u32>,
-    pub change: LayoutChange,
-    /// The line, as written.
-    pub line: String,
-}
-
-/// What a [`LayoutOverride`] changes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum LayoutChange {
-    /// The `DXGI_FORMAT` the element is read at.
-    Format(u32),
-    /// The byte the element starts at in its record; `None` where it is not a whole number.
-    Offset(Option<u32>),
 }
 
 /// Names to positions, shared with every run's answer.
@@ -156,6 +156,17 @@ impl Index {
     /// A section's name as the ini writes it, from its lowercased name.
     pub fn spelled<'a>(&'a self, section: &'a str) -> &'a str {
         self.spelled.get(section).map_or(section, String::as_str)
+    }
+
+    /// Where a run's record keeps the statement `id` run from the entry `row`.
+    pub fn record(&self, row: usize, id: usize) -> usize {
+        row * self.statements + id
+    }
+
+    /// The entry and statement a run's record keeps at `at`.
+    pub fn recorded(&self, at: usize) -> (usize, usize) {
+        let statements = self.statements.max(1);
+        (at / statements, at % statements)
     }
 
     pub(crate) fn number(&mut self, shows: bool, draws: bool) -> usize {
@@ -375,7 +386,7 @@ impl Key {
     /// The word the section goes by: its name with `KeyToggle`, `KeySwap` or `Key` off, else, for a section named for
     /// nothing but its kind (`[KeySwap]`, `[KeyCycle]`), the first variable it steps through more than one value, without
     /// its namespace.
-    pub fn word(&self, program: &Program) -> String {
+    pub fn word(&self, program: &Lowered) -> String {
         let name = self.name.trim();
         let bare = ["KeyToggle", "KeySwap", "Key"].iter().find_map(|p| name.get(..p.len()).filter(|head| head.eq_ignore_ascii_case(p)).map(|_| &name[p.len()..])).unwrap_or(name).trim();
         let kind = KINDS.iter().any(|k| bare.eq_ignore_ascii_case(k));
@@ -411,31 +422,6 @@ impl Key {
     }
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum ToggleKind {
-    /// Writes its values on a press: the loader's default.
-    #[default]
-    Activate,
-    /// Advances one position a press.
-    Cycle,
-    /// Active only while the key is held.
-    Hold,
-    /// Writes its values on one press and puts back what they were on the next.
-    Toggle,
-}
-
-impl ToggleKind {
-    /// From a `[Key*]` section's `type =`; a word the loader does not know is its default.
-    pub fn parse(raw: &str) -> Self {
-        match raw.trim().to_ascii_lowercase().as_str() {
-            "cycle" => Self::Cycle,
-            "hold" => Self::Hold,
-            "toggle" => Self::Toggle,
-            _ => Self::Activate,
-        }
-    }
-}
-
 /// What `body`, `[Constants]` as it is lowered, leaves each variable at that a line of its own sets to a number: the last
 /// such line's, a declaration standing before every other line.
 pub(crate) fn started(body: &[Stmt], nodes: &[Node]) -> Vec<(usize, f64)> {
@@ -455,12 +441,7 @@ pub(crate) fn started(body: &[Stmt], nodes: &[Node]) -> Vec<(usize, f64)> {
     out
 }
 
-/// The number of the first of `starts` called `name`, in any namespace.
-pub fn declared_among<'a>(mut starts: impl Iterator<Item = (&'a str, f64)>, name: &str) -> Option<f64> {
-    starts.find(|(declared, _)| *declared == name || xxmi_syntax::namespace::bare(declared) == name).map(|(_, number)| number)
-}
-
-impl Program {
+impl Lowered {
     /// The position of the section `name`, lowercased, where the ini holds one.
     pub fn section(&self, name: &str) -> Option<usize> {
         self.index.sections.get(name).copied()
@@ -518,10 +499,12 @@ impl Program {
     pub fn key_lists<'a>(&'a self, key: &'a Key) -> Vec<(&'a str, &'a [f64])> {
         key.lists.iter().map(|(slot, values)| (self.index.names[*slot].as_str(), values.as_slice())).collect()
     }
+}
 
+impl Program {
     /// This program with each variable `named` names called that instead: the class a mod reads it as.
     pub fn renamed(mut self, named: &dyn Fn(&str) -> Option<String>) -> Self {
-        let index = Arc::make_mut(&mut self.index);
+        let index = Arc::make_mut(&mut Arc::make_mut(&mut self.lowered).index);
         let mut changed = false;
         for name in &mut index.names {
             if let Some(class) = named(name).filter(|class| class != name) {
@@ -538,7 +521,7 @@ impl Program {
 
 /// What every reading ends with: `run`s pointed at their sections, the slots that start at zero, and
 /// which statements show, through the sections they run.
-pub(super) fn finish(mut program: Program, mut index: Index, namer: Namer, targets: &[Option<String>], persist: FxMap<usize, bool>, empty: &dyn Fn(&str) -> bool) -> Program {
+pub(super) fn finish(mut program: Lowered, mut index: Index, namer: Namer, targets: &[Option<String>], persist: FxMap<usize, bool>, empty: &dyn Fn(&str) -> bool) -> Lowered {
     let Namer { slots, names, atom_names, nodes, namespace, mut binding_names, sighted, .. } = namer;
     add_role_slots(&mut binding_names);
     crate::pictures::add_snapshot(&mut binding_names);
@@ -585,7 +568,7 @@ pub(super) fn finish(mut program: Program, mut index: Index, namer: Namer, targe
     let showing: Vec<usize> = (0..index.statements).filter(|&id| index.shows[id]).collect();
     for row in 0..index.rows {
         for &id in &showing {
-            let at = row * index.statements + id;
+            let at = index.record(row, id);
             index.mask[at / 64] |= 1 << (at % 64);
         }
     }
@@ -675,7 +658,7 @@ fn resolve(body: &mut [Stmt], targets: &[Option<String>], sections: &FxMap<Strin
 /// By what that section holds and not by its name: `CustomShader\WWMIv1\ShapeKeyLoader`
 /// is WWMI's compute pass, in no mod's ini, and counting every `CustomShader` as
 /// a draw called nine in ten runs of a real library a guess about a picture.
-fn through_runs(program: &mut Program, index: &mut Index) {
+fn through_runs(program: &mut Lowered, index: &mut Index) {
     let calls: Vec<Vec<(usize, usize)>> = program
         .sections
         .iter()

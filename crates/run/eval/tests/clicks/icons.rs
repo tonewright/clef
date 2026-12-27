@@ -82,14 +82,14 @@ fn read() -> (Menu, Program) {
 #[test]
 fn a_menu_s_icons_are_those_bound_under_a_test_of_what_its_hit_tests_read_or_a_button_keeps_or_writes() {
     let (menu, program) = read();
-    let icons: Vec<String> = menu.icons(&program).into_iter().map(|icon| icon.resource).collect();
+    let icons: Vec<String> = xxmi_menu::icons(&menu, &program).into_iter().map(|icon| icon.resource).collect();
     assert_eq!(icons, ["Top", "Pressed", "Words", "Second", "SecondEn", "TopOn"]);
 }
 
 #[test]
 fn a_button_draws_the_icons_at_its_number_with_what_varies_beside_or_passed_over_at_where_it_starts() {
     let (menu, program) = read();
-    let icons = menu.icons(&program);
+    let icons = xxmi_menu::icons(&menu, &program);
     let drawn: Vec<Vec<&str>> = menu.buttons.iter().map(|button| menu.drawn(button, &icons, &|name| program.declared(name))).collect();
     assert_eq!(drawn, [vec!["Top", "Words"], vec!["Second"]]);
 }

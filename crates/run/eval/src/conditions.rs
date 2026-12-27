@@ -36,7 +36,6 @@ pub use ways::whole;
 mod wrote;
 
 pub(crate) use wrote::Wrote;
-use serde::{Deserialize, Serialize};
 
 use xxmi_untold::Untold;
 use xxmi_bound::{Holding, Shot, When};
@@ -54,6 +53,7 @@ use xxmi_logic::{symbolic::{Joins, Leaf, Sym}, Condition, Rows, Splits};
 use xxmi_host::Host;
 use xxmi_framework_table::Importer;
 use xxmi_syntax::{Register, Stage};
+pub use xxmi_answer::key::{Spelled, Taken};
 
 const HOME: u32 = u32::MAX;
 const STATE: u32 = u32::MAX - 1;
@@ -118,22 +118,6 @@ pub struct Position {
     /// sets where its condition was given up, which `guard` then always holds.
     pub unsaid: Vec<String>,
     /// Whether its condition reads what the ini's own overrides set: whether one of its meshes is on screen.
-    pub on_screen: bool,
-    /// Whether it runs a list the load set holds, or the frame after it writes a preset.
-    pub runs: bool,
-}
-
-/// A [`Piece`] spelled: where it holds as a condition, and the values it sets.
-pub type Spelled = (Condition, Vec<(String, f64)>);
-
-/// One position of a `[Key*]` with its guard and its pieces spelled as conditions.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Taken {
-    pub guard: Condition,
-    /// Where a press there writes what.
-    pub groups: Vec<Vec<Spelled>>,
-    pub unsaid: Vec<String>,
-    /// Whether its condition reads whether one of the ini's meshes is on screen.
     pub on_screen: bool,
     /// Whether it runs a list the load set holds, or the frame after it writes a preset.
     pub runs: bool,
@@ -300,7 +284,7 @@ impl Conditions {
     fn shots_beside(&self, entry: Option<usize>, line: usize, beside: Option<(usize, usize)>) -> Option<&[Shot]> {
         let (row, id) = (entry?, self.id(line)?);
         let (program, theirs) = beside.map_or((HOME, HOME), |(program, theirs)| (program as u32, theirs as u32));
-        self.shots.get(&(row * self.index.statements + id, program, theirs)).map(Vec::as_slice)
+        self.shots.get(&(self.index.record(row, id), program, theirs)).map(Vec::as_slice)
     }
 
     /// What `line` of another program ran under where `line` of this one ran its list, joined over every way it took:
@@ -309,7 +293,7 @@ impl Conditions {
         let shots = self.shots_beside(entry, line, Some(beside)).unwrap_or_default();
         let mut ways = shots.iter().map(|(when, _)| when).filter(|when| !when.is_never());
         let Some(first) = ways.next().cloned() else {
-            return self.left.passed_by(entry? * self.index.statements + self.id(line)?, beside).then(Condition::never);
+            return self.left.passed_by(self.index.record(entry?, self.id(line)?), beside).then(Condition::never);
         };
         Some(Condition::of(&ways.fold(first, |all, when| all.or(when))))
     }
@@ -333,7 +317,7 @@ impl Conditions {
     /// never the range the game draws that an override matches.
     pub fn drawn_from(&self, entry: Option<usize>) -> Vec<usize> {
         let Some(row) = entry.filter(|_| !self.unconditioned) else { return Vec::new() };
-        let ran = |id: usize| self.ran.get(&(row * self.index.statements + id)).is_some_and(|when| !when.is_never());
+        let ran = |id: usize| self.ran.get(&(self.index.record(row, id))).is_some_and(|when| !when.is_never());
         let draws = |id: u32| id != u32::MAX && self.index.draws.get(id as usize).copied().unwrap_or(false);
         self.index.lines.iter().enumerate().filter(|(_, &id)| draws(id) && ran(id as usize)).map(|(line, _)| line).collect()
     }
@@ -352,7 +336,7 @@ impl Conditions {
 
     fn bound_at(&self, id: usize, row: usize, slot: &dyn Fn(&str) -> bool) -> BTreeSet<&str> {
         let mut out = BTreeSet::new();
-        if let Some(shots) = self.shots.get(&(row * self.index.statements.max(1) + id, HOME, HOME)) {
+        if let Some(shots) = self.shots.get(&(self.index.record(row, id), HOME, HOME)) {
             self.ever_held(shots, slot, &mut out);
         }
         out
@@ -484,7 +468,7 @@ impl Conditions {
         }
         let found = entry.and_then(|row| {
             let id = self.id(line)?;
-            self.ran.get(&(row * self.index.statements + id))
+            self.ran.get(&(self.index.record(row, id)))
         });
         found.map_or_else(Condition::never, Condition::of)
     }

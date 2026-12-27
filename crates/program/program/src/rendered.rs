@@ -10,7 +10,7 @@ use std::sync::Arc;
 use fx_hash::{FxMap, FxSet};
 use xxmi_syntax::{Register, SectionKind, Stage, Work};
 
-use super::program::{Program, Section, Source, Stmt};
+use super::program::{Lowered, Section, Source, Stmt};
 
 /// A custom shader of the mod's own drawing into a texture a register is bound to.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,8 +33,8 @@ pub fn wearing(register: &str) -> String {
     format!("rendered {register}")
 }
 
-pub(crate) fn unbound(program: &mut Program) {
-    let Program { sections, index, .. } = program;
+pub(crate) fn unbound(program: &mut Lowered) {
+    let Lowered { sections, index, .. } = program;
     let named = |at: u32| index.bindings.get(at as usize).map_or("", String::as_str);
     let mut targets: FxMap<u32, Vec<String>> = FxMap::default();
     let at = |pass: &crate::Pass, kind: Register| -> Vec<u32> { pass.writes.iter().filter(|(slot, _)| matches!(xxmi_syntax::slot(named(*slot)), Some((held, _)) if held == kind)).map(|&(_, target)| target).collect() };

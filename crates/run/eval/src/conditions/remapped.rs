@@ -8,7 +8,6 @@ use super::*;
 impl Conditions {
     /// Every run of a remapper, the framework's or a pass of the mod's binding what one binds, in line order.
     pub fn remaps(&self) -> Vec<Remapped> {
-        let statements = self.index.statements.max(1);
         let mut lines: FxMap<usize, usize> = FxMap::default();
         for (line, &id) in self.index.lines.iter().enumerate() {
             if self.passes.known.get(&(id as usize)).is_some_and(|(known, _)| matches!(known, xxmi_framework_table::Known::Remapper(_))) {
@@ -20,7 +19,7 @@ impl Conditions {
             .known_as(|known| matches!(known, xxmi_framework_table::Known::Remapper(_)))
             .filter_map(|(id, known, framework)| {
                 let xxmi_framework_table::Known::Remapper(pass) = known else { return None };
-                let taken = |kind: u32| -> Vec<&Shot> { (0..=self.index.rows).filter_map(|row| self.shots.get(&(row * statements + id, HOME, kind))).flatten().filter(|(path, _)| !path.is_never()).collect() };
+                let taken = |kind: u32| -> Vec<&Shot> { (0..=self.index.rows).filter_map(|row| self.shots.get(&(self.index.record(row, id), HOME, kind))).flatten().filter(|(path, _)| !path.is_never()).collect() };
                 let shots = taken(HOME);
                 let at = self.passes.remapper_at;
                 let written = at.is_some_and(|at| shots.iter().any(|(_, bound)| bound.iter().any(|(slot, value)| *slot == WATCHED + at as u32 && value.leaves().any(|leaf| !leaf.modelled().is_unknown()))));

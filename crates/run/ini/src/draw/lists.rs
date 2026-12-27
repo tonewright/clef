@@ -233,7 +233,7 @@ pub(super) fn elsewhere<'w>(sources: &[&str], documents: &[&xxmi_syntax::Documen
         for (at, section) in document.sections().iter().enumerate().filter(|(_, section)| matches!(section.fate, xxmi_syntax::Fate::Kept | xxmi_syntax::Fate::Merged { .. })) {
             let name = &source[section.name.from as usize..section.name.to as usize];
             if matches!(SectionKind::of(name.as_bytes()), SectionKind::Resource | SectionKind::Pool) {
-                out.shapes.entry(xxmi_program::across(file.namespace.as_deref(), &name.to_ascii_lowercase())).or_insert_with(|| super::Buffer::declared(document, at as u32));
+                out.shapes.entry(xxmi_program::across(file.namespace.as_deref(), &name.to_ascii_lowercase())).or_insert_with(|| xxmi_world::buffer_at(document, at as u32));
             }
         }
         for line in document.lines() {
@@ -313,8 +313,8 @@ pub(super) fn elsewhere<'w>(sources: &[&str], documents: &[&xxmi_syntax::Documen
                 }
             } else if SectionKind::of(section.as_bytes()) == SectionKind::Resource && key.trim().eq_ignore_ascii_case("filename") {
                 let across = xxmi_program::across(Some(namespace), &section);
-                let Some(declared) = document.section_holding(no as u32).map(|at| xxmi_syntax::Resource::declared(document, at)) else { continue };
-                if let Some(buffer) = super::Buffer::declared_by(document, &section) {
+                let Some(declared) = document.section_holding(no as u32).map(|at| xxmi_syntax::resource_at(document, at)) else { continue };
+                if let Some(buffer) = xxmi_world::buffer_named(document, &section) {
                     out.buffers.entry(across.clone()).or_insert((file, buffer));
                 }
                 if let Some(named) = declared.file {

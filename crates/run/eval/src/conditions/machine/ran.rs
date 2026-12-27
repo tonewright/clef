@@ -10,7 +10,7 @@ impl Machine<'_> {
         if self.pressing || self.checks.depth > 0 || !self.home() {
             return;
         }
-        let at = self.row * self.program.index.statements + id;
+        let at = self.program.index.record(self.row, id);
         let here = path.when(&self.memo);
         self.work.spent.took(here.size());
         match self.took.ran.entry(at) {

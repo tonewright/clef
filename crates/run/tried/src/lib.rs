@@ -94,7 +94,7 @@ pub fn choices(home: &Program, near: &[&Program], under: &Filters) -> Vec<Vec<Pi
         }
         all
     });
-    let (shader, vertex) = (tagged(&|program| program.shader_filters().to_vec()), tagged(&Program::vertex_filters));
+    let (shader, vertex) = (tagged(&|program| program.shader_filters().to_vec()), tagged(&|program| program.vertex_filters()));
     std::iter::once(None)
         .chain(home.ranges().into_iter().map(Some))
         .map(|entry| {

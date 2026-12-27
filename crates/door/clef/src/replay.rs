@@ -49,7 +49,7 @@ impl Control {
     pub fn declarations(text: &str) -> Option<Vec<KeySection>> {
         xxmi_gathered::bounded(|| {
             let program = Program::read(text);
-            program.keys().iter().map(|k| KeySection::of(&program, k)).collect()
+            program.keys().iter().map(|k| xxmi_stated::key_section(&program, k)).collect()
         })
     }
 

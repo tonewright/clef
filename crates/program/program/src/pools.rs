@@ -9,7 +9,7 @@ use xxmi_syntax::Document;
 
 use xxmi_logic::expr::{self, Names as _, Node};
 use super::names::{Namer, PoolAt as At, PoolBy as By, PoolUses as Uses};
-use super::program::{Index, Program, Stmt};
+use super::program::{Index, Lowered, Stmt};
 
 fn split(written: &str) -> Option<(&str, &str)> {
     xxmi_syntax::pool_slot(written.trim().strip_prefix('$')?)
@@ -61,7 +61,7 @@ fn instance_pools(unread: &[(String, u32)], uses: &[(usize, By, At)], (names, no
     out
 }
 
-pub(super) fn settle(program: &mut Program, namer: &mut Namer, (index, targets): (&mut Index, &mut Vec<Option<String>>), document: &Document) {
+pub(super) fn settle(program: &mut Lowered, namer: &mut Namer, (index, targets): (&mut Index, &mut Vec<Option<String>>), document: &Document) {
     let Uses { uses, others, unread } = std::mem::take(&mut namer.pools);
     if uses.is_empty() && unread.is_empty() {
         return;

@@ -110,7 +110,7 @@ fn untouched(slot: u32, value: &Sym) -> bool {
 }
 
 fn sheeted(value: &Sym) -> bool {
-    value.constant().is_none_or(|leaf| !matches!(leaf, Leaf::Num(n) if *n < 2.0))
+    value.constant().is_none_or(|leaf| !matches!(leaf, Leaf::Num(n) if xxmi_bound::standing(*n).is_none()))
 }
 
 fn adds(places: &[Option<At>], to: &Part, base: &Part) -> bool {

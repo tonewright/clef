@@ -21,9 +21,14 @@ const SAVED: f64 = (1u64 << 24) as f64;
 /// the game bound there, told apart by the slot, so a copy of it bound at another register says which it was.
 pub fn unbound(binding: &str, at: usize) -> f64 {
     match xxmi_program::holds_itself(binding) {
-        true => at as f64 + 2.0,
+        true => resource(at),
         false => GAME + (at as f64 + 1.0) / SAVED,
     }
+}
+
+/// What the resource at the place `at` among the bindings holds of itself.
+pub fn resource(at: usize) -> f64 {
+    at as f64 + 2.0
 }
 
 /// The place among the bindings of the binding whose own value a run's number is, as [`unbound`] spells it, whether

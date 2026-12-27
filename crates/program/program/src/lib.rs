@@ -6,7 +6,6 @@
 //! the roles its bindings name. Handed text, it opens nothing and asks nothing of a host: `xxmi-eval` runs what it
 //! reads.
 
-mod alike;
 mod carried;
 mod checked;
 mod composed;
@@ -34,6 +33,7 @@ mod pools;
 mod program;
 mod pulses;
 mod rendered;
+mod replied;
 mod role;
 mod same;
 mod shown;
@@ -73,7 +73,9 @@ pub use rendered::{wearing, Rendered};
 pub use identities::held_of;
 pub use same::{same_of, Side};
 pub use xxmi_syntax::{Resource, Rows, Texture};
-pub use program::{declared_among, numbered, Index, Key, LayoutChange, LayoutOverride, Program, Section, Source, Stmt, ToggleKind};
+pub use layout::{LayoutChange, LayoutOverride};
+pub use xxmi_answer::stated::declared_among;
+pub use program::{numbered, Index, Key, Lowered, Program, Section, Source, Stmt, ToggleKind};
 pub use role::{applied, declared_role, declared_role_of, Applied, Declared, Role};
 pub use tree::{presence, read_document};
 

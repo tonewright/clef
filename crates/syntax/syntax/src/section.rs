@@ -208,6 +208,12 @@ impl SectionKind {
     }
 }
 
+/// The part the mods' exporters number a section's draws as, `[TextureOverrideComponent<n>]`; none for a section named
+/// otherwise.
+pub fn numbered_part(section: &str) -> Option<u32> {
+    crate::ascii::strip_prefix_ci(section, "TextureOverrideComponent")?.parse().ok()
+}
+
 /// Whether a binding names a resource, which holds itself until bound, rather than a slot, which holds the game's.
 ///
 /// The loader's own test: a copy target is a custom resource when its name opens with `resource` (CL

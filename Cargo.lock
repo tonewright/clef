@@ -252,6 +252,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
+name = "xxmi-answer"
+version = "0.1.0"
+dependencies = [
+ "dxgi-family",
+ "serde",
+ "xxmi-blend",
+ "xxmi-expr",
+ "xxmi-logic",
+]
+
+[[package]]
 name = "xxmi-blend"
 version = "0.1.0"
 dependencies = [
@@ -271,7 +282,7 @@ dependencies = [
 name = "xxmi-captured"
 version = "0.1.0"
 dependencies = [
- "serde",
+ "xxmi-answer",
 ]
 
 [[package]]
@@ -294,8 +305,8 @@ name = "xxmi-eval"
 version = "0.1.0"
 dependencies = [
  "fx-hash",
- "serde",
  "side-by-side",
+ "xxmi-answer",
  "xxmi-bound",
  "xxmi-composing",
  "xxmi-cycle",
@@ -328,7 +339,7 @@ dependencies = [
 name = "xxmi-facts"
 version = "0.1.0"
 dependencies = [
- "serde",
+ "xxmi-answer",
  "xxmi-picture-match",
  "xxmi-syntax",
 ]
@@ -338,7 +349,7 @@ name = "xxmi-fate"
 version = "0.1.0"
 dependencies = [
  "fx-hash",
- "serde",
+ "xxmi-answer",
  "xxmi-logic",
  "xxmi-program",
 ]
@@ -398,7 +409,7 @@ dependencies = [
 name = "xxmi-host"
 version = "0.1.0"
 dependencies = [
- "serde",
+ "xxmi-answer",
  "xxmi-facts",
  "xxmi-framework-table",
  "xxmi-logic",
@@ -442,7 +453,7 @@ name = "xxmi-kinds"
 version = "0.1.0"
 dependencies = [
  "fx-hash",
- "serde",
+ "xxmi-answer",
  "xxmi-facts",
  "xxmi-fate",
  "xxmi-framework-table",
@@ -469,10 +480,9 @@ name = "xxmi-menu"
 version = "0.1.0"
 dependencies = [
  "fx-hash",
- "serde",
  "side-by-side",
+ "xxmi-answer",
  "xxmi-logic",
- "xxmi-pieces",
  "xxmi-program",
  "xxmi-syntax",
 ]
@@ -492,7 +502,7 @@ version = "0.1.0"
 name = "xxmi-pieces"
 version = "0.1.0"
 dependencies = [
- "serde",
+ "xxmi-answer",
  "xxmi-logic",
 ]
 
@@ -515,7 +525,7 @@ dependencies = [
  "crc32c",
  "dxgi-family",
  "fx-hash",
- "serde",
+ "xxmi-answer",
  "xxmi-cycle",
  "xxmi-facts",
  "xxmi-logic",
@@ -527,7 +537,7 @@ name = "xxmi-remaps"
 version = "0.1.0"
 dependencies = [
  "dxgi-family",
- "serde",
+ "xxmi-answer",
  "xxmi-eval",
  "xxmi-framework-table",
  "xxmi-frameworks",
@@ -541,6 +551,7 @@ name = "xxmi-rest"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "xxmi-answer",
  "xxmi-logic",
 ]
 
@@ -550,6 +561,7 @@ version = "0.1.0"
 dependencies = [
  "fx-hash",
  "serde",
+ "xxmi-answer",
  "xxmi-bound",
  "xxmi-cycle",
  "xxmi-eval",
@@ -568,8 +580,8 @@ name = "xxmi-shaded"
 version = "0.1.0"
 dependencies = [
  "dxgi-family",
- "serde",
  "side-by-side",
+ "xxmi-answer",
  "xxmi-blend",
  "xxmi-eval",
  "xxmi-framework-table",
@@ -585,9 +597,8 @@ dependencies = [
 name = "xxmi-stated"
 version = "0.1.0"
 dependencies = [
- "serde",
+ "xxmi-answer",
  "xxmi-framework-table",
- "xxmi-host",
  "xxmi-menu",
  "xxmi-program",
  "xxmi-syntax",
@@ -609,7 +620,7 @@ name = "xxmi-syntax"
 version = "0.1.0"
 dependencies = [
  "fnv-hash",
- "serde",
+ "xxmi-answer",
  "xxmi-expr",
  "xxmi-syntax",
 ]
@@ -619,8 +630,8 @@ name = "xxmi-texture"
 version = "0.1.0"
 dependencies = [
  "dxgi-family",
- "serde",
  "texture-name",
+ "xxmi-answer",
  "xxmi-framework-table",
  "xxmi-host",
  "xxmi-logic",
@@ -653,7 +664,7 @@ dependencies = [
 name = "xxmi-world"
 version = "0.1.0"
 dependencies = [
- "serde",
+ "xxmi-answer",
  "xxmi-facts",
  "xxmi-host",
  "xxmi-rest",

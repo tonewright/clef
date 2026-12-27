@@ -10,7 +10,7 @@ use xxmi_facts::atoms::{look_test, LookTest};
 use xxmi_logic::expr::{self, Expr, Node, Op};
 use super::names::Namer;
 use super::pictures::{pictured, SNAPSHOT};
-use super::program::{Program, Source, Stmt};
+use super::program::{Lowered, Source, Stmt};
 
 type Arm = (Option<Expr>, Vec<Stmt>);
 
@@ -23,7 +23,7 @@ struct Found {
     flags: FxSet<usize>,
 }
 
-pub(crate) fn tested(program: &mut Program, namer: &mut Namer) {
+pub(crate) fn tested(program: &mut Lowered, namer: &mut Namer) {
     if !namer.atom_names.iter().any(|atom| matches!(look_test(atom), Some((_, LookTest::Distance(_), _)))) {
         return;
     }

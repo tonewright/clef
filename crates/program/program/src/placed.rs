@@ -9,9 +9,9 @@ use xxmi_facts::atoms::{self, Held, LookTest};
 use xxmi_facts::{Foreseen, Range};
 
 use super::filters::{Filters, Tag};
-use super::Program;
+use super::{Lowered, Program};
 
-impl Program {
+impl Lowered {
     /// Each texture its sections tag by hash with a value a condition compares a pixel-stage texture register with, at
     /// each such register its conditions read a tag of.
     pub fn tags_tested(&self) -> BTreeSet<(u32, u32)> {
@@ -26,7 +26,7 @@ impl Program {
 pub fn foreseen(programs: &[Program], under: &Filters) -> Foreseen {
     let mut out = Foreseen::default();
     let (mut textures, mut buffers, mut looked, mut pictures) = <(BTreeSet<u32>, BTreeSet<u32>, BTreeSet<u32>, BTreeSet<(u32, u64)>)>::default();
-    let mut parts: BTreeSet<Range> = programs.iter().flat_map(Program::ranges).collect();
+    let mut parts: BTreeSet<Range> = programs.iter().flat_map(|program| program.ranges()).collect();
     for name in programs.iter().flat_map(|program| &program.index.atoms) {
         if let Some((at, part)) = atoms::target_read(name) {
             out.targets.insert((part, at));
@@ -48,7 +48,7 @@ pub fn foreseen(programs: &[Program], under: &Filters) -> Foreseen {
         looked.insert(at);
         textures.insert(at);
         if let LookTest::Distance(filter) = test {
-            let named = programs.iter().flat_map(Program::picture_filters).filter(|one| one.section == filter);
+            let named = programs.iter().flat_map(|program| program.picture_filters()).filter(|one| one.section == filter);
             pictures.extend(named.filter_map(|one| Some((at, one.dhash?))));
         }
     }

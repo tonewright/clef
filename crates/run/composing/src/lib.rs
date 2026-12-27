@@ -113,8 +113,8 @@ impl Composing {
             return Vec::new();
         }
         let drew = |at: Option<usize>, one: &Rendered| one.draws.iter().any(|&id| self.rendered.get(&(at, id as u32)) == Some(&true));
-        let statements = every.first().map_or(1, |(_, own)| own.index.statements.max(1));
-        let resting: FxSet<usize> = rested.iter().filter(|(_, when)| !when.is_never()).map(|(at, _)| at % statements).collect();
+        let Some((_, own)) = every.first() else { return Vec::new() };
+        let resting: FxSet<usize> = rested.iter().filter(|(_, when)| !when.is_never()).map(|(at, _)| own.index.recorded(*at).1).collect();
         let rests = |at: Option<usize>, one: &Rendered| at.is_none() && one.draws.iter().any(|id| resting.contains(id));
         let all = every.iter().flat_map(|&(at, program)| program.index.rendered.iter().map(move |one| (at, one)));
         all.filter(|&(at, one)| drew(at, one) && !rests(at, one)).map(|(at, one)| (at, one.shader.clone())).collect()

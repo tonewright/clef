@@ -4,19 +4,19 @@
 use xxmi_syntax::Document;
 
 use xxmi_logic::expr::Node;
-use super::program::{Program, Section, Source, Stmt};
+use super::program::{Lowered, Section, Source, Stmt};
 
 pub(crate) fn instances(sections: &[Section], nodes: &[Node], (atoms, bindings): (&[String], &[String]), slots: usize) -> Vec<bool> {
     crate::identities::held_by(sections, nodes, (slots, &[]), |node| matches!(node, Node::Atom(atom) if crate::identities::reads_slot(&atoms[*atom as usize], bindings)))
 }
 
-fn instance(name: &str, program: &Program, is: &[bool]) -> bool {
+fn instance(name: &str, program: &Lowered, is: &[bool]) -> bool {
     let own = |held: &str| held == name || held.rsplit(['\\', '\u{1}']).next() == Some(name);
     let mut slots = program.index.names.iter().enumerate().filter(|(_, held)| own(held)).peekable();
     slots.peek().is_some() && slots.all(|(slot, _)| is[slot])
 }
 
-fn indexed<'b>(binding: &'b str, (program, document): (&Program, &Document), (is, pools): (&[bool], &[String])) -> Option<&'b str> {
+fn indexed<'b>(binding: &'b str, (program, document): (&Lowered, &Document), (is, pools): (&[bool], &[String])) -> Option<&'b str> {
     let (pool, index) = xxmi_syntax::pool_slot(binding)?;
     let name = index.strip_prefix('$')?;
     let held = match xxmi_syntax::pool_slot(name) {
@@ -26,7 +26,7 @@ fn indexed<'b>(binding: &'b str, (program, document): (&Program, &Document), (is
     (held && document.section_named(pool.as_bytes()).is_some()).then_some(pool)
 }
 
-pub(crate) fn pooled(program: &mut Program, document: &Document) {
+pub(crate) fn pooled(program: &mut Lowered, document: &Document) {
     let is = instances(&program.sections, &program.nodes, (&program.index.atoms, &program.index.bindings), program.index.names.len());
     let named: Vec<(usize, String)> = program.index.bindings.iter().enumerate().filter_map(|(at, binding)| Some((at, indexed(binding, (program, document), (&is, &program.index.instance_pools))?.to_string()))).collect();
     if !named.is_empty() {
@@ -43,7 +43,7 @@ pub(crate) fn pooled(program: &mut Program, document: &Document) {
     copied(program);
 }
 
-fn copied(program: &mut Program) {
+fn copied(program: &mut Lowered) {
     let index = std::sync::Arc::clone(&program.index);
     let name = |at: u32| index.bindings.get(at as usize).map_or("", String::as_str);
     let pool = |at: u32| xxmi_syntax::pool_slot(name(at)).is_some() || index.pooled.iter().any(|(_, pool)| pool == name(at));

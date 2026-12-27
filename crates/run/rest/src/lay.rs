@@ -1,25 +1,13 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use serde::{Deserialize, Serialize};
-
 use std::ops::Range;
+pub use xxmi_answer::asked::Places;
 
 /// The bytes of a position: three floats.
 pub const POSITION: usize = 12;
 
 const TEXEL: usize = 16;
-
-/// Which vertices a pass lays from a table, and where the table holds each one's position.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub enum Places {
-    /// `rows` rows of `step` float4 texels from texel `first`, a row's position in its first texel. The texel's `w` is
-    /// its vertex; where `ids` is given it is how many vertices the position is of, their numbers four a texel from the
-    /// row's texel `ids` on.
-    Rows { first: u32, rows: u32, step: u32, ids: Option<u32> },
-    /// Ranges of vertices, `[first, count]` each, at the positions a table of one a vertex holds for them.
-    Spans(Vec<[u32; 2]>),
-}
 
 /// Positions by vertex, zeros at a vertex nothing gave one, and which vertices have one.
 #[derive(Debug, Clone, Default, PartialEq)]

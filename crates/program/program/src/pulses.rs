@@ -6,9 +6,9 @@
 //! A reset that also waits on something else (`$active == 0 && $guide == 1`) leaves it standing until then.
 
 use xxmi_logic::{expr::{Expr, Node, Op}};
-use super::program::{Program, Stmt};
+use super::program::{Lowered, Stmt};
 
-impl Program {
+impl Lowered {
     /// Each variable a key steps that `[Present]` puts back the frame after a press, by slot, with the number it is
     /// put back to.
     pub fn pulses(&self) -> Vec<(usize, f64)> {

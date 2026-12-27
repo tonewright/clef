@@ -6,9 +6,9 @@
 
 use xxmi_logic::{expr, give_up, STATEMENTS};
 
-use crate::{Program, Stmt, DEPTH};
+use crate::{Lowered, Stmt, DEPTH};
 
-pub(crate) fn bounded(program: &Program) {
+pub(crate) fn bounded(program: &Lowered) {
     let size = |expr: &Option<expr::Expr>| expr.map_or(0, |expr| expr::size(&program.nodes, expr));
     let bodies: Vec<(usize, Vec<usize>)> = program.sections.iter().map(|section| {
         let (mut own, mut runs) = (0, Vec::new());

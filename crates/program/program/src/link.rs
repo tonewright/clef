@@ -7,7 +7,7 @@
 use fx_hash::FxMap;
 use xxmi_syntax::link::registered_name;
 
-use crate::{across, Key, Program};
+use crate::{across, Key, Lowered, Program};
 
 /// What each `run` of a program reaches in another program of its load set: by statement, and by a key's position.
 #[derive(Clone, Default, PartialEq)]
@@ -75,7 +75,7 @@ pub fn reaching(programs: &[&Program]) -> Vec<Reach> {
 
 /// The name a variable goes by across the load set, where it is one across the inis: a namespaced one, or an ini
 /// parameter, which the loader holds once.
-pub fn shared_variable(program: &Program, slot: usize) -> Option<&str> {
+pub fn shared_variable(program: &Lowered, slot: usize) -> Option<&str> {
     Some(program.index.names[slot].as_str()).filter(|name| name.starts_with('\\') || crate::is_parameter(name))
 }
 
@@ -97,12 +97,12 @@ pub fn declared<'a>(programs: &[&'a Program]) -> FxMap<&'a str, f64> {
 }
 
 /// The name a binding goes by across the load set, by [`across`].
-pub fn shared_binding(program: &Program, at: usize) -> String {
+pub fn shared_binding(program: &Lowered, at: usize) -> String {
     across(program.namespace(), &program.index.bindings[at])
 }
 
 /// Each statement's line in its ini, `usize::MAX` for none.
-pub fn lines_of(program: &Program) -> Vec<usize> {
+pub fn lines_of(program: &Lowered) -> Vec<usize> {
     let mut out = vec![usize::MAX; program.index.statements];
     for (line, &id) in program.index.lines.iter().enumerate().rev() {
         if id != u32::MAX {

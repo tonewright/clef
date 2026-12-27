@@ -12,7 +12,7 @@ use xxmi_syntax::{Document, Fate, SectionKind};
 
 use xxmi_logic::expr::{Expr, Names, Node, Op};
 use super::names::{is_local, is_parameter, Namer};
-use super::program::{Program, Stmt};
+use super::program::{Lowered, Stmt};
 
 #[derive(Default)]
 struct Written {
@@ -27,7 +27,7 @@ struct Carrier {
     reset: f64,
 }
 
-pub(crate) fn carried(program: &mut Program, namer: &mut Namer, source: &str, document: &Document) {
+pub(crate) fn carried(program: &mut Lowered, namer: &mut Namer, source: &str, document: &Document) {
     let tagged = tagged(program, source, document);
     if tagged.is_empty() {
         return;
@@ -49,7 +49,7 @@ pub(crate) fn carried(program: &mut Program, namer: &mut Namer, source: &str, do
     }
 }
 
-fn tagged(program: &Program, source: &str, document: &Document) -> Vec<(usize, f64)> {
+fn tagged(program: &Lowered, source: &str, document: &Document) -> Vec<(usize, f64)> {
     document
         .sections()
         .iter()
@@ -63,7 +63,7 @@ fn tagged(program: &Program, source: &str, document: &Document) -> Vec<(usize, f
         .collect()
 }
 
-fn carriers(program: &Program, namer: &Namer, tagged: &[(usize, f64)]) -> Vec<Carrier> {
+fn carriers(program: &Lowered, namer: &Namer, tagged: &[(usize, f64)]) -> Vec<Carrier> {
     let mut written: Vec<Written> = (0..namer.names.len()).map(|_| Written::default()).collect();
     for (at, section) in program.sections.iter().enumerate() {
         match section.name.as_str() {

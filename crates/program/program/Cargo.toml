@@ -7,9 +7,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-# A texture role and a key's kind are written down inside a draw. Nothing else: this
-# crate opens no files.
-serde = { workspace = true }
+# What it answers with, as plain data.
+xxmi-answer = { workspace = true }
 # The loader's own reading of a file, which a program is lowered from.
 xxmi-syntax = { workspace = true }
 # A key's cycle list, which a program's keys read their positions from.

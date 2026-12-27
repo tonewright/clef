@@ -9,12 +9,13 @@ use xxmi_menu::Menu;
 use xxmi_program::Program;
 use xxmi_syntax::Work;
 pub use xxmi_answer::key::KeySection;
-pub use xxmi_answer::stated::Stated;
+pub use xxmi_answer::stated::{Assignments, Stated};
 
 /// What `program`, whose menu is `menu`, states, of a mod made for `framework`.
-pub fn stated(framework: &Framework, program: &Program, menu: &Menu) -> Stated {
+pub fn stated(framework: &Framework, program: &Program, menu: &Menu, assignments: Assignments) -> Stated {
     let named = |slot: usize| program.index.names[slot].clone();
     Stated {
+        assignments,
         namespace: program.namespace().map(str::to_string),
         starts: program.starts().iter().map(|&(slot, number)| (named(slot), number)).collect(),
         keys: program.keys().iter().map(|key| key_section(program, key)).collect(),

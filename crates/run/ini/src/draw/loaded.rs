@@ -36,11 +36,12 @@ type Keyed = (Program, BTreeMap<String, Vec<xxmi_eval::Taken>>);
 
 impl Loaded<'_> {
     pub(super) fn draws(self, programs: Vec<Program>) -> Vec<Draws> {
-        self.read(programs, false).0
+        self.read(programs, false, &mut []).0
     }
 
     pub(super) fn together(self, programs: Vec<Program>) -> Together {
-        let (mut draws, programs, mut variables, mut menus) = self.read(programs, true);
+        let mut assignments = vec![Default::default(); self.own];
+        let (mut draws, programs, mut variables, mut menus) = self.read(programs, true, &mut assignments);
         menus.truncate(self.own);
         for (read, menu) in draws.iter_mut().zip(&menus) {
             read.given_up.extend(menu.given_up.iter().cloned());
@@ -52,11 +53,11 @@ impl Loaded<'_> {
         xxmi_settle::weights(self.framework, &every, &mut variables);
         let tagged = every.iter().flat_map(|program| program.tags_tested()).collect();
         let (programs, keys) = programs.into_iter().take(self.own).unzip();
-        Together { draws, keys, programs, variables, menus, tagged }
+        Together { assignments, draws, keys, programs, variables, menus, tagged }
     }
 
-    fn read(self, programs: Vec<Program>, keyed: bool) -> (Vec<Draws>, Vec<Keyed>, Vec<Variable>, Vec<Menu>) {
-        let (variables, clicks) = lanes::clicked(self, &programs.iter().collect::<Vec<_>>());
+    fn read(self, programs: Vec<Program>, keyed: bool, assignments: &mut [xxmi_answer::stated::Assignments]) -> (Vec<Draws>, Vec<Keyed>, Vec<Variable>, Vec<Menu>) {
+        let (variables, clicks) = lanes::clicked(self, &programs.iter().collect::<Vec<_>>(), assignments);
         let another = |name: &&String| xxmi_syntax::namespace::of_variable(name).is_some_and(|(ns, _)| self.theirs.contains(ns));
         let inputs = xxmi_given::Inputs { theirs: variables.iter().map(|v| &v.name).filter(another).cloned().collect(), ..xxmi_kinds::inputs(&variables, &Scene::at_rest(self.framework)) };
         let ((found, draws), menus) = rested::chosen(self, &programs, keyed, (&variables, &clicks), inputs);

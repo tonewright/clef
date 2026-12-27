@@ -241,7 +241,7 @@ fn a_variable_held_as_another_mod_s_takes_nothing_the_ini_beside_works_out_for_i
     let mine = "[TextureOverrideComponent0]\nhash = 12345678\nif $\\fll\\master\\face == 1\n    drawindexed = 3, 0, 0\nendif\n";
     let programs: Vec<Program> = [lent, mine].iter().map(|s| Program::read(s)).collect();
     let theirs = std::collections::BTreeSet::from([String::from(r"fll\master")]);
-    let mut given = inputs(&xxmi_kinds::clicked_laned(&LOADER, &programs.iter().collect::<Vec<_>>(), &[], &theirs).0, &Scene::at_rest(&LOADER));
+    let mut given = inputs(&xxmi_kinds::clicked_laned(&LOADER, &programs.iter().collect::<Vec<_>>(), &[], &theirs, &mut []).0, &Scene::at_rest(&LOADER));
     given.theirs.insert(String::from(r"\fll\master\face"));
     let found = xxmi_eval::load_set::read(&LOADER, &programs, &given, &Default::default()).found.remove(1);
     assert_eq!(found.line(line_of(mine, "drawindexed = 3, 0, 0")), Condition::term(r"\fll\master\face", Compare::Eq, 1));

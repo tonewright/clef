@@ -170,6 +170,9 @@ Libretto takes the identity scanner and grouping by buffer set. Neither is used 
 effects and conditional texture bindings here, where evaluation needs them. Libretto can present those results
 without loading a second program. Its data comes from xxmi-answer. The draw reader exports operations and
 its own result, with no second API for the types, the interpreter or the key reader. A consumer needing declarations reads Stated from Whole in request order.
+From reading 9, `Stated::assignments` uses resolved slots and held constants in place of text matching.
+Only consistent, unconditional writes give a fixed mesh scale. Flips and resets suggest bounds of up to
+64 positions by qualified name. These hints stay separate from the values the evaluator finds.
 
 ## Why not
 

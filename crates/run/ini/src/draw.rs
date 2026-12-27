@@ -107,6 +107,8 @@ fn linked<'s>(files: impl Iterator<Item = (String, &'s str)>) -> xxmi_syntax::li
 /// A mod's inis read together: what [`draws_of`] gives, and what it worked out on the way.
 #[derive(Debug, Default)]
 pub struct Together {
+    /// Per ini, assignments resolved with the other loaded programs.
+    pub assignments: Vec<xxmi_answer::stated::Assignments>,
     pub draws: Vec<Draws>,
     /// Per ini, each position of each `[Key*]`, by lowercased section, where one is not always taken or runs a list.
     pub keys: Vec<BTreeMap<String, Vec<xxmi_eval::Taken>>>,

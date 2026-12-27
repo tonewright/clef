@@ -3,7 +3,7 @@
 
 //! A write: what a variable, a local or a drive is set to, and under what.
 
-use xxmi_logic::expr::{self, Expr, Node, Op};
+use xxmi_logic::expr::{self, Expr};
 
 use super::super::{Class, Drive, OVERRIDE};
 use super::within::Take;
@@ -139,8 +139,8 @@ impl Walk<'_> {
         let reads = reads_ids;
         let constant = value.and_then(|v| v.number(nodes));
         let own = reads.contains(&id);
-        let (flips, fractional, operands) = match value.map(|v| nodes[v.0 as usize]) {
-            Some(Node::Binary(Op::Sub, l, r)) if l.number(nodes) == Some(1.0) && r.variable(nodes) == Some(slot) => (true, false, Vec::new()),
+        let (flips, fractional, operands) = match value {
+            Some(v) if super::assignments::flips(nodes, slot, v) => (true, false, Vec::new()),
             _ if own => {
                 let mut literals = Vec::new();
                 numbers(nodes, value.unwrap(), &mut literals);

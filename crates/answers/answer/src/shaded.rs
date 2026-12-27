@@ -101,7 +101,7 @@ pub enum Input {
     Off,
     /// What a compute pass of the mod writes, by the resource.
     Computed(String),
-    /// A target a draw pass of the mod draws into, by the name a description reads it by.
+    /// A target a draw pass of the mod draws into, by the name its reader gives it.
     Picture(String),
     /// Something the reader cannot tell.
     Unknown,

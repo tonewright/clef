@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "What kind each variable of a WWMI / 3DMigoto mod is, decided by what writes it"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

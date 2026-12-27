@@ -42,8 +42,8 @@ pub(crate) const INIS: [Ini; 2] = [Ini { path: "RabbitFX.ini", text: NAMES, main
 
 pub(crate) const WUWA_FILTERS: [Ini; 1] = [Ini { path: "RabbitFX.ini", text: WUWA_TAGS, main: false }];
 
-// The names RabbitFX 8.4's own inis declare, and nothing they do: removed from a library on 2026-09-28, the loader
-// registered none of them and every import of a mod stating its roles through it dropped its sheets and cuts.
+// The names RabbitFX 8.4's own inis declare, and nothing they do. Where RabbitFX is not installed the loader
+// registers none of them, and a mod that states its roles through it would be read without its textures and cuts.
 const NAMES: &str = r"namespace = RabbitFX
 [Constants]
 persist global $censor = 0

@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "The runs of an ini, one for each shader it tells apart, side by side, and which shader each part of a mesh is drawn by"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

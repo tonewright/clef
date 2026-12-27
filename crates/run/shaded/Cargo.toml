@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "What a WWMI / 3DMigoto custom shader draws with, read off the loader's way to a draw"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

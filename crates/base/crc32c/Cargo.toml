@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "CRC-32C, forwards, backwards and joined from the checksums of pieces"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [lints]

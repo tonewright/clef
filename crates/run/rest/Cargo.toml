@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "What a stream a mod's own passes write holds at rest, by what a row proves each pass writes"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

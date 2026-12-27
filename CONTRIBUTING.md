@@ -1,14 +1,15 @@
 # Contributing to Clef
 
-**Status:** built, 2026-12-26. The checks a change passes and how its commit is written.
+You need Rust, installed with rustup. You do not need a game or a mod: the tests write every ini they read. Read [the
+rules](CLAUDE.md) first, and [what belongs in Clef](docs/DESIGN.md#what-belongs-in-clef). Follow the [code of
+conduct](CODE_OF_CONDUCT.md).
 
-Read [the rules](CLAUDE.md) and [what is whose](docs/BOUNDARIES.md), then search [the index](DECISIONS.md) for the
-subject. Keep one change on a branch. For two at once use a worktree, each with its own `target`:
-`git worktree add -b <topic> ../clef-<topic>`.
+The most useful report is a mod that Clef reads wrongly, cut down to the smallest ini that shows it.
 
 ## Checks
 
-While working, run the narrow test: `cargo test --locked -p <crate> <words>`. Before a commit, all of these:
+While you work, run the tests of one crate: `cargo test --locked -p xxmi-eval latched`. Before you open a pull request,
+run all four:
 
 ```
 cargo clippy --locked --workspace --all-targets -- -D warnings
@@ -17,49 +18,60 @@ cargo test --locked --manifest-path tools/checks/Cargo.toml
 cargo doc --locked --workspace --no-deps
 ```
 
-- **A change of what an answer says, or of speed**, is compared over real mods with the build before it
-  ([COMPARE](docs/COMPARE.md)).
-- **A change that moves an answer** raises `READING`, or a host goes on reading the old one. A test pins one answer's
-  bytes beside it; the comparison over real mods says whether another moved.
-- **A change of dependencies** also runs `cargo deny --locked check licenses advisories sources bans`, and its commit
-  says what the new one saves.
+If you changed a dependency, also run `cargo deny --locked check licenses advisories sources bans`, after `cargo install
+--locked cargo-deny`.
 
-[The workflow](.github/workflows/check.yml) runs them all on Windows and Linux.
+[The workflow](.github/workflows/check.yml) runs these on Windows and Linux. [A weekly one](.github/workflows/weekly.yml)
+adds macOS and many more ini files made at random.
 
-## Lexicon and Tacet
+**If an answer or its speed can change**, [compare it over real mods](docs/COMPARE.md) with the build before it. If you have
+none, say so, and a maintainer will. A change that moves an answer also raises `READING` in
+[`kept.rs`](crates/door/clef/src/kept.rs), or a host goes on reading the answers it kept. A test beside it pins the bytes of
+one answer.
 
-[Lexicon](https://github.com/tonewright/lexicon) supplies `texture-words` and `key-chord`.
-Keep their revisions aligned with Stave. Use `key_chord::xxmi` for bindings or
-`xxmi_press` for `Fit`, `fires` and `fired`.
+List the names of the mods and authors you test with in `local/unsaid.txt`, one on each line: git ignores that file, and
+the test in `tools/checks` fails if a source holds one of them.
 
-Conditions and diagrams are [Tacet](https://github.com/tonewright/tacet)'s, pinned by commit in the root manifest. A
-change there is tried here first through a `[patch]`, as its CONTRIBUTING says, then committed there and its commit
-pinned here for both of its crates. A project that meets Clef in one build pins the same one.
+## Libraries of the same author
 
-Lexicon and Tacet are public. CI uses the Tonewright Dependencies GitHub App to read
-Tessitura. Configure the Actions variable `DEPENDENCIES_APP_CLIENT_ID` and
-the secret `DEPENDENCIES_APP_PRIVATE_KEY`. The [fetch step](.github/actions/sisters/action.yml)
-limits app access to that repository.
+[Tacet](https://github.com/tonewright/tacet) holds the conditions, [Lexicon](https://github.com/tonewright/lexicon) the
+spellings of keys and textures, and [Tessitura](https://github.com/tonewright/tessitura) the DXGI formats. Each is pinned by
+commit in the root manifest. A type of one commit is another type than the next commit's, so a project that uses one
+beside Clef pins the same. To try a change of one here first:
+
+```toml
+[patch."https://github.com/tonewright/tacet"]
+tacet = { path = "../tacet/crates/tacet" }
+fx-hash = { path = "../tacet/crates/fx-hash" }
+```
 
 ## Commits
 
-One commit holds one whole change with its tests and docs. Its subject is a Conventional Commit of at most 72
-characters: `type(scope): what is now true`. The type is `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`,
-`ci`, `chore` or `revert`; the scope is a crate without its `xxmi-` or a doc's name, lowercased, and may be left out.
-Never `!`.
+One commit holds one whole change, with its tests and docs. The subject is a [Conventional
+Commit](https://www.conventionalcommits.org) of at most 72 characters: `type(scope): what is now true`. The type is
+`feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore` or `revert`. The scope is a crate without its
+`xxmi-`, or a doc, in lower case; it can be left out. Do not use `!`.
 
-The body says the cause, the numbers, what moved in an answer and why, and what was left out. Then the trailers:
+The body gives the cause, the times before and after if speed is the point, what is answered differently and why, and
+what was left out. The trailers follow:
 
-| Trailer | On |
+| Trailer | When |
 | :--- | :--- |
-| `Release-note` | a `feat`, `fix` or `perf` a host would notice: one sentence of at most 140 characters, or `none` before the first release |
-| `Bumps` | a change of `READING`, with its new number |
-| `Issue`, `Regressed-by` | a change that answers one |
-| `Reviewed` | every commit, last: the reviews that took place, and only those |
+| `Release-note` | on a `feat`, `fix` or `perf` that a host would notice: one sentence of at most 140 characters, or `none` before the first release |
+| `Bumps` | on a change of `READING`: its new number |
+| `Issue`, `Regressed-by` | when the commit answers one |
+| `Reviewed` | on every commit on `main`, last: the reviews that took place. The maintainer who merges it adds this |
 
 No attribution lines.
 
-## Licence
+A contribution is under [GPL-3.0-or-later](LICENSE).
 
-A contribution is under [GPL-3.0-or-later](LICENSE). Code moved from elsewhere keeps its notices, and its commit names
-the project and revision.
+## Make a release
+
+For a maintainer. A patch version breaks no caller; before 1.0, a minor version may.
+
+1. Set `version` in `Cargo.toml`, run `cargo check --workspace`, name the new tag in the [README](README.md), and give the
+   version a heading in [CHANGELOG](CHANGELOG.md), with how to move if the interface changed.
+2. Merge that to `main`, and wait until its checks are green.
+3. Tag that commit `v<version>`, push the tag, and publish a release that links the changelog. A tag never moves: fix a
+   mistake with a new version.

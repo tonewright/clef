@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "FNV-1a, 64-bit: bytes or whole words folded one at a time into a digest that is the same on every build"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

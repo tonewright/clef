@@ -3,12 +3,15 @@
 
 //! CRC-32C, by which the XXMI loader names what the game makes: taken forwards, run back, and joined from pieces.
 
+#![allow(unsafe_code)]
+
 const POLY: u32 = 0x82f6_3b78;
 
 /// CRC-32C (Castagnoli) of `bytes`, continuing from `seed`, the CRC of what came before them (0 for none).
 pub fn crc32c(seed: u32, bytes: &[u8]) -> u32 {
     #[cfg(target_arch = "x86_64")]
     if std::arch::is_x86_feature_detected!("sse4.2") {
+        // SAFETY: the processor has just said that it has SSE4.2, all that `hardware` asks for.
         return unsafe { hardware(seed, bytes) };
     }
     software(seed, bytes)

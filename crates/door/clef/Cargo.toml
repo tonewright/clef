@@ -3,7 +3,10 @@ name = "clef"
 version.workspace = true
 edition.workspace = true
 description = "What an XXMI mod's inis do, in every state of the mod's switches: open a mod, then ask"
+readme = "../../../README.md"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
@@ -30,6 +33,8 @@ xxmi-eval = { workspace = true }
 xxmi-program = { workspace = true }
 # What each ini states that no run says.
 xxmi-stated = { workspace = true }
+# The threads a host lends an ask.
+side-by-side.workspace = true
 # A kept answer's bytes, and the name they lie under.
 packed.workspace = true
 fnv-hash.workspace = true
@@ -39,8 +44,6 @@ xxmi-framework-table = { workspace = true }
 xxmi-logic.workspace = true
 
 [dev-dependencies]
-# The hands a test answers one mod on, few and many.
-side-by-side.workspace = true
 # The framework the examples' and tests' inis are written for: upwards, and only here.
 xxmi-frameworks = { workspace = true }
 

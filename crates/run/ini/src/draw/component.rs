@@ -7,7 +7,7 @@
 //! That one answers what to *draw* and out of which buffers; none of this is
 //! about drawing at all. It is what the **game** matches on — a hash, a range,
 //! and the block of the merged skeleton the component occupies — and it is read
-//! by nothing in the preview and by everything about building the mod again.
+//! by nothing that draws the mod and by everything about building it again.
 
 use xxmi_framework_table::Merger;
 use xxmi_syntax::namespace::bare;

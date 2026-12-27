@@ -70,7 +70,7 @@ pub trait Place: Sync {
     fn own_of(&self, program: usize) -> Option<&Own>;
     /// A resource, lowercased, then each resource the one before holds a copy of.
     fn copied(&self, resource: &str) -> Vec<String>;
-    /// Each texture a pass among those inis composes, a resource lowercased, by the name a description reads it by.
+    /// Each texture a pass among those inis composes, a resource lowercased, by the name its reader gives it.
     fn composed(&self) -> BTreeMap<String, String> {
         BTreeMap::new()
     }

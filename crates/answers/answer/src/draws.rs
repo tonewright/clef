@@ -20,7 +20,7 @@ use crate::texture::{is_image, Statement, TextureBinding};
 /// How many vertex buffers a draw is read with, `vb0` to `vb4`: the streams every XXMI exporter writes.
 pub const STREAMS: usize = 5;
 
-/// Everything the preview needs from one ini.
+/// Everything one ini draws, and what it says of the game's parts and files.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Draws {
     pub buffers: BufferSet,
@@ -39,16 +39,10 @@ pub struct Draws {
     /// the two against a set of variable values.
     pub statements: Vec<Statement>,
     /// One per `[TextureOverrideComponentN]`, ascending. What the mod claims
-    /// about each component rather than what it draws — read by nothing in the
-    /// preview and required by everything about a re-export.
+    /// about each component rather than what it draws.
     pub components: Vec<ComponentInfo>,
     /// Every `[TextureOverride*]` section that declares a hash, by lowercased
-    /// section name.
-    ///
-    /// A re-export needs three of these by name — the bone constant buffer and
-    /// the two shape-key dispatch sections — and naming them here would be
-    /// three fields that mean "a hash from a section". 74% of inis have the
-    /// first and 73.4% the other two.
+    /// section name: the bone constant buffer's and the shape key passes' among them.
     pub hashes: BTreeMap<String, String>,
     /// The vertex buffers each override binds for the draws of others, one set an object (ZZMI's layout).
     pub vertex_sets: Vec<VertexSet>,

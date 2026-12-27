@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directories: ["/", "/tools/checks"]
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    # A project that meets Clef in one build must pin the same commits, so these move by hand.
+    ignore:
+      - dependency-name: "dxgi-family"
+      - dependency-name: "fx-hash"
+      - dependency-name: "key-chord"
+      - dependency-name: "tacet"
+      - dependency-name: "texture-words"
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly

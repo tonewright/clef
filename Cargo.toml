@@ -7,7 +7,12 @@ exclude = ["tools/checks"]
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
+repository = "https://github.com/tonewright/clef"
+rust-version = "1.95"
 publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }

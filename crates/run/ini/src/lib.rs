@@ -5,10 +5,9 @@
 //!
 //! Its own crate because it is about a *file format*, not about a library of
 //! mods: nothing here opens a file, makes a request, or knows that a mod
-//! manager exists. Libretto reads identity separately for a scan.
+//! manager exists. Who made a mod is the host's to read.
 //!
-//! [`draws`] reads what to *draw* and out of which buffers, which nothing
-//! wants until somebody opens a preview and which no scan should pay for.
+//! [`draws`] reads what to *draw* and out of which buffers.
 
 mod draw;
 pub use draw::{claims, programs_named, ranges};

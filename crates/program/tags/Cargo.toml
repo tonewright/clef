@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "The filter_index tags an ini's sections give textures, constant buffers and shaders, and what a test of a register reads by them"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

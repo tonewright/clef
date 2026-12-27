@@ -20,7 +20,7 @@ pub type Params = Vec<(String, Told<Param>)>;
 /// What a `[TextureOverrideComponentN]` claims about its component.
 ///
 /// None of it is about drawing, which is why it sits apart from `DrawCall`:
-/// it is what the *game* matches on, and what a re-export has to reproduce.
+/// it is what the *game* matches on.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ComponentInfo {
     pub id: u32,

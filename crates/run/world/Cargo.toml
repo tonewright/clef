@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "What reading a mod's inis asks of the game and of the mod's other files, and every reply it was given"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

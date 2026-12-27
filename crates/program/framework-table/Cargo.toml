@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "What the framework a WWMI / 3DMigoto mod is loaded by says of itself: its names, passes and libraries"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [features]

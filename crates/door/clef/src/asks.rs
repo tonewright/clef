@@ -36,6 +36,7 @@ pub struct Call<'a> {
 /// draws and wears, its keys, its menu and every variable. Answered in the order they are named.
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct Whole<'a> {
+    /// Their paths, as they were opened.
     pub inis: &'a [&'a str],
 }
 
@@ -43,6 +44,7 @@ pub struct Whole<'a> {
 /// the game draws a part with.
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct Draws<'a> {
+    /// Their paths, as they were opened.
     pub inis: &'a [&'a str],
 }
 
@@ -50,6 +52,7 @@ pub struct Draws<'a> {
 /// draw whose range a variable gives is left out.
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct Shape<'a> {
+    /// Its path, as it was opened.
     pub ini: &'a str,
 }
 
@@ -57,6 +60,7 @@ pub struct Shape<'a> {
 /// calls. A call drawn either way through something unknown is one.
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct Held<'a> {
+    /// Its path, as it was opened.
     pub ini: &'a str,
     /// By state, each variable held, by the name a [`Whole`]'s conditions give it; one of no such name holds nothing.
     pub states: &'a [BTreeMap<String, f64>],
@@ -66,14 +70,18 @@ pub struct Held<'a> {
 /// after, by ini; none where the inis never rest.
 #[derive(Debug, Serialize)]
 pub struct Clicked<'a> {
+    /// Their paths, as they were opened.
     pub inis: &'a [&'a str],
+    /// Each menu used, from rest.
     pub clicks: &'a [Click<'a>],
 }
 
 /// What each run of key presses leaves after each press, every run from the mod at rest with the model drawn.
 #[derive(Debug, Serialize)]
 pub struct Pressed<'a> {
+    /// Their paths, as they were opened.
     pub inis: &'a [&'a str],
+    /// Each run of presses, in order.
     pub runs: &'a [Vec<Key>],
     /// The variables whose guards are held to: a key a guard on any other keeps back is taken.
     pub guarding: &'a BTreeSet<String>,

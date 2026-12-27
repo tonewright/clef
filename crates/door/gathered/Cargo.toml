@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "Which of a mod's inis are read beside which, and what the mod calls each variable"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "The frameworks XXMI mods are loaded by, and the libraries mods run beside them, as tables"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 autotests = false
 

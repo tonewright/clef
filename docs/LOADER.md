@@ -180,14 +180,14 @@ Where `xxmi-syntax` does not follow the loader exactly, an expression's in [EXPR
 
 ## Versions
 
-| Package | Local | Latest | Grammar difference |
+| Package | Oldest read | Newest read | Difference |
 | :--- | :--- | :--- | :--- |
-| XXMI-Libs-Package | v1.0.5, inferred from the DLL date (every build reports 1.3.16) | v1.2.2 | same lexer, includes, precedence and flow control; v1.1 adds `DXGI_FORMAT_*`/`D3D11_BIND_*` literals, `->Format`/`BindFlags`/`Mips`, `color_space`; v1.2 adds pool variables, pool and slot ranges and a slot by an expression (§6.5); v1.0.5 crashes on `()` |
+| XXMI-Libs-Package | v1.0.5 (every build reports 1.3.16) | v1.2.2 | same lexer, includes, precedence and flow control; v1.1 adds `DXGI_FORMAT_*`/`D3D11_BIND_*` literals, `->Format`/`BindFlags`/`Mips`, `color_space`; v1.2 adds pool variables, pool and slot ranges and a slot by an expression (§6.5); v1.0.5 crashes on `()` |
 | WWMI-Package | 1.0.0 | 1.1.0 | 1.1.0 declares `$blend_remap_bone_count`, a map's length in its remapper's tables |
 | WWMI Tools | 1.7.3 | 1.8.0 | 1.8.0 states that length, 1024 |
 
-The grammar targets v1.2.2, a superset of v1.0.5 but where §6.5 says. The local versions were checked on 2026-09-16 and
-the latest on 2026-10-13; nothing pins them.
+The grammar targets v1.2.2, a superset of v1.0.5 but where §6.5 says. The newest were read on 2026-10-13; nothing
+pins them.
 
 ## Code
 

@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "What Clef answers of the mods in some folders, digested and timed, so two builds can be compared"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

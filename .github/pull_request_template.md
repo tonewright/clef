@@ -1,16 +1,11 @@
 ## What changes
 
-What a host can now ask, or what stops being answered wrong. Link the step of `docs/DESIGN.md` it builds.
+What a program can now ask, or what is no longer answered wrong or slowly.
 
-## Checked
+## Checklist
 
-- [ ] Clippy, the tests and the API docs pass, as `CONTRIBUTING.md` says
-- [ ] Answers compared over real mods, where an answer or a time could move: what moved, and the times
-- [ ] `cargo deny`, where a dependency changed
-- [ ] No mod's text, name or file in the change
-
-## Docs
-
-- [ ] Docs the change makes wrong are fixed, with their rows in `DECISIONS.md`
-
-A contribution is licensed under GPL-3.0-or-later.
+- [ ] The [checks](https://github.com/tonewright/clef/blob/main/CONTRIBUTING.md#checks) pass
+- [ ] Answers and times compared on real mods, if either could change, or a note that you have none
+- [ ] `READING` is raised, if an answer changes
+- [ ] The docs are still true, and `NOTICES.md` names what the change derives from
+- [ ] The change holds no text or name of a mod, and no path from your machine

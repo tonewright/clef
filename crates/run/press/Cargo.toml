@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "A mod's [Key*] sections as the loader keeps them: which of its inis' variables are one and the order a press runs them in"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

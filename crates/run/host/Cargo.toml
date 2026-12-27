@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "What the world outside an ini states to a run of it, and the scene a mod is run in under a framework"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

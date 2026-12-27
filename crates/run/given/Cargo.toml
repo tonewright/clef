@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "What a run of an ini's program is given, and what it leaves the others of its load set at rest"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

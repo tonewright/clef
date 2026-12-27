@@ -52,7 +52,7 @@ impl Conditions {
     }
 
     /// Every target of the mod's own a draw pass clears at each use, by its section's name lowercased, with the name a
-    /// description reads it by.
+    /// its reader gives it.
     pub fn drawn_targets(&self) -> std::collections::BTreeMap<String, String> {
         let named = self.index.bindings.iter().filter(|name| xxmi_syntax::is_resource(name));
         named.filter_map(|name| Some((name.clone(), self.index.target(name)?.name))).collect()

@@ -1,0 +1,15 @@
+name: Suggest something
+description: A question Clef should answer, a framework it should know, or an interface that is hard to use
+body:
+  - type: textarea
+    id: job
+    attributes:
+      label: What you want to do
+      description: The task, and how you do it today.
+    validations:
+      required: true
+  - type: textarea
+    id: framework
+    attributes:
+      label: The framework
+      description: For a framework or library Clef does not know, its name, and where its ini files can be read.

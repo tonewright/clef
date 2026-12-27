@@ -21,6 +21,8 @@
 //! # Ok::<(), clef::Refused>(())
 //! ```
 
+#![warn(missing_docs)]
+
 mod asks;
 mod kept;
 mod replay;
@@ -40,14 +42,18 @@ use xxmi_gathered::{bounded, Gathered};
 pub use asks::{Clicked, Draws, Held, Pressed, Presses, Shape, Whole};
 pub use xxmi_facts::{Bound, Range, Seen, Texture};
 pub use xxmi_framework_table::Framework;
+pub use xxmi_logic::{Compare, Condition, Term};
 pub use xxmi_gathered::{wanted, Ini, Wanted, Whose};
 pub use kept::{Store, READING};
 pub use key_chord::Key;
+pub use side_by_side::Hands;
 pub use xxmi_settle::{Click, Named};
 use xxmi_answer::{key::KeySection, stated::Stated};
 pub use xxmi_world::{Asked, Question, Reply, Replying, Silent, World};
 
-use xxmi_answer as answer;
+/// The types answers are made of.
+#[doc(inline)]
+pub use xxmi_answer as answer;
 
 /// A mod, open: its inis read once, and what its asks worked out for each other.
 #[derive(Debug)]
@@ -193,3 +199,7 @@ impl Mod {
         self.wholes = Mutex::default();
     }
 }
+
+#[cfg(doctest)]
+#[doc = include_str!("../../../../README.md")]
+struct Readme;

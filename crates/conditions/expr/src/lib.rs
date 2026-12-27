@@ -4,7 +4,7 @@
 //! The XXMI loader's expression language: an expression and the operands it reads (numbers, variables, targets,
 //! slots and keywords), parsed and evaluated as `CommandListExpression` does.
 //!
-//! Every rule and the loader function it comes from is in `docs/LOADER.md`.
+//! Every rule and the loader function it comes from is in `docs/EXPRESSIONS.md`.
 
 /// The loader's `CommandArgumentReader`: a command's value split into its tokens and arguments.
 pub mod args;

@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "What the game binds in the parts an ini is read in: the questions a run asks of it, and the replies"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

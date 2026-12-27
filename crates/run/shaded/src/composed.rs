@@ -43,7 +43,7 @@ pub fn composing(program: &Program, (source, document): (&str, &Document)) -> Ve
 }
 
 impl Composing {
-    /// Each texture it draws into, a resource lowercased as its ini names it, and the name a description reads it by.
+    /// Each texture it draws into, a resource lowercased as its ini names it, and the name its reader gives it.
     pub fn textures(&self) -> impl Iterator<Item = (&str, &str)> {
         self.composed.targets.iter().zip(&self.targets).map(|((_, resource), (name, _))| (resource.as_str(), name.as_str()))
     }

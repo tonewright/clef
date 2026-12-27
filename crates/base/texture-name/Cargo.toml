@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "A texture file's name as the XXMI exporters write it: the parts it is tied to, the game's hash and its picture's dHash"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

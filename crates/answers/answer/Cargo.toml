@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "What Clef answers of a WWMI / 3DMigoto mod's inis, as plain data"
 license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]

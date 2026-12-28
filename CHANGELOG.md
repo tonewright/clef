@@ -2,6 +2,11 @@
 
 Changes that matter to a program that links Clef, newest first.
 
+## Unreleased
+
+- `Needs` asks what [`wanted`](docs/DESIGN.md#interface) does of files that arrive in batches, and reads each file once.
+- `xxmi_syntax::link::locations` gives each file an ini names with its section, its key and where it is written.
+
 ## 0.1.0
 
 The first release. The [README](README.md#what-it-reads) says what it reads.

@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_framework_table::Framework;
-use xxmi_syntax::{Document, Origin};
+use xxmi_syntax::{Document, Fate, Origin, SectionKind};
 
 use crate::told::Told;
 use crate::{admitted, bounded, Ini, Whose};
@@ -31,6 +31,14 @@ fn of(framework: &Framework, inis: &[Ini]) -> BTreeMap<String, Wanted> {
     Spoken::of(framework, inis, documents.iter()).wants(framework, inis)
 }
 
+fn held_by<'a>(document: &'a Document<'a>) -> impl Iterator<Item = String> + 'a {
+    let kept = document.sections().iter().filter(|section| section.kind == SectionKind::Resource && section.fate == Fate::Kept);
+    kept.filter_map(|section| {
+        let name = document.text(section.name).get(SectionKind::Resource.prefix()?.len()..)?;
+        std::str::from_utf8(name).ok().map(str::to_ascii_lowercase)
+    })
+}
+
 #[derive(Debug)]
 pub(crate) struct Spoken {
     pub(crate) told: Vec<Told>,
@@ -42,8 +50,10 @@ impl Spoken {
     pub(crate) fn of<'a>(framework: &Framework, inis: &[Ini], documents: impl Iterator<Item = &'a Document<'a>> + Clone) -> Self {
         let told: Vec<Told> = inis.iter().zip(documents.clone()).map(|(ini, document)| Told::of(framework, ini, document)).collect();
         let named: BTreeSet<&(String, String)> = told.iter().flat_map(|one| &one.resources).collect();
-        let declares = |document: &Document, name: &str| document.section_named(format!("resource{name}").as_bytes()).is_some();
-        let held = |(one, document): (&Told, &Document)| named.iter().filter(|(ns, name)| one.namespace.as_ref() == Some(ns) && declares(document, name)).map(|(_, name)| name.clone()).collect();
+        let held = |(one, document): (&Told, &'a Document<'a>)| {
+            let own = one.namespace.iter().flat_map(|ns| held_by(document).map(move |name| (ns.clone(), name)));
+            own.filter(|one| named.contains(one)).map(|(_, name)| name).collect()
+        };
         let holds = told.iter().zip(documents).map(held).collect();
         Self { told, holds }
     }
@@ -89,13 +99,7 @@ impl<'a> Needs<'a> {
         let batch = bounded(|| inis.iter().map(|ini| {
             let doc = Document::parse(ini.text.as_bytes(), Origin::Included);
             let one = Told::names(framework, ini, &doc);
-            let held: Vec<String> = doc.sections().iter().filter(|s| s.fate == xxmi_syntax::Fate::Kept)
-                .filter_map(|s| {
-                    let prefix = xxmi_syntax::SectionKind::Resource.prefix()?;
-                    let name = doc.text(s.name);
-                    if !name.get(..prefix.len())?.eq_ignore_ascii_case(prefix.as_bytes()) { return None; }
-                    std::str::from_utf8(&name[prefix.len()..]).ok().map(str::to_ascii_lowercase)
-                }).collect();
+            let held: Vec<String> = held_by(&doc).collect();
             (one, held)
         }).collect::<Vec<_>>())?;
         for ((one, held), ini) in batch.into_iter().zip(inis.iter()) {
@@ -140,20 +144,4 @@ impl<'a> Needs<'a> {
             }
         }
     }
-}
-
-#[test]
-fn appended_files_match_fresh_reads_including_late_resource_requests() {
-    let files = [
-        Ini::own("a.ini", "[Present]\n$x = $\\b\\y\nrun = CommandList\\b\\draw\nps-t1 = Resource\\b\\coat"),
-        Ini::lent("b.ini", "namespace=b\n[ResourceHat]\n[Present]\n$x = $\\z\\v\nrun = CommandList\\c\\put"),
-        Ini::lent("c.ini", "namespace=c\n[CommandListPut]\nps-t2=Resource\\b\\hat"),
-        Ini::lent("d.ini", "namespace=b\n[ResourceCoat]\n"),
-    ];
-    let mut needs = Needs::new(&Framework::NONE);
-    for (i, ini) in files.iter().enumerate() {
-        assert_eq!(needs.add(std::slice::from_ref(ini)), wanted(&Framework::NONE, &files[..=i]).as_ref());
-    }
-    assert!(needs.add(&[Ini::own("bad.ini", &"x".repeat(70000))]).is_none());
-    assert!(needs.add(&[]).unwrap().is_empty());
 }

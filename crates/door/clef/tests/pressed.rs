@@ -142,3 +142,20 @@ fn what_a_toggle_s_list_does_as_it_lets_go_is_named_and_not_said_of_the_press() 
     };
     assert_eq!([taken("cycle"), taken("hold"), taken("toggle")], [(true, Vec::new()), (true, Vec::new()), (false, vec![String::from("saw")])]);
 }
+
+#[test]
+fn a_list_of_an_ini_not_asked_leaves_unsaid_what_its_test_decides_in_a_part_of_one_asked() {
+    let a = "namespace = x\n[Constants]\nglobal $hair = 0\n[KeyHair]\nkey = H\ntype = cycle\ncondition = $\\y\\seen < 2\n$hair = 0,1\n[TextureOverrideHair]\nhash = 1234abcd\nmatch_first_index = 0\nmatch_index_count = 60\nif ps-t0->format == 98\nrun = CommandList\\y\\See\nendif\n";
+    let b = "namespace = y\n[Constants]\nglobal $seen = 0\n[CommandListSee]\nif ps-t2->format == 98 && ps-cb1 == 3\n$seen = 1\nendif\n";
+    let state = asked(&[(A, a), (B, b)], &[A], &["H"], &[]).runs.remove(0).remove(0);
+    assert_eq!((state.values, state.unsaid), (BTreeMap::from([(String::from(r"\x\hair"), 1.0)]), BTreeSet::from([String::from(r"\y\seen")])));
+}
+
+#[test]
+fn a_held_key_lets_go_after_an_ini_with_more_parts_than_its_own_was_the_last_to_run() {
+    let steps = "post $let = $let + 1\n".repeat(100);
+    let a = format!("namespace = x\n[Constants]\nglobal $let = 0\nglobal $worn = 0\n[KeyM]\nkey = M\ntype = hold\nrun = CommandListM\n[CommandListM]\n{steps}");
+    let parts: String = (0..20).map(|part| format!("[TextureOverride{part}]\nhash = 1234abcd\nmatch_first_index = {part}\n$\\x\\worn = 1\n")).collect();
+    let pressed = asked(&[(A, &a), (B, &format!("{parts}[Present]\n$\\x\\worn = 0\n"))], &[A], &["M", "M"], &[]);
+    assert_eq!(each(&pressed.runs[0], r"\x\let"), [100.0, 200.0]);
+}

@@ -4,6 +4,21 @@
 
 Read in CL `tokenise` 4681, `group_parenthesis`, `transform_operators_visit`, `CommandListExpression::parse` 5371 and `CommandListSyntaxTree::finalise` 5503.
 
+## Resource expressions
+
+### Pool ranges
+
+[Pool ranges in v1.4.6](https://github.com/SpectrumQT/XXMI-Libs-Package/blob/v1.4.6/docs/ini-language-extensions/resources/slot-indexing.md#pool-ranges) take `copy` (the default) or `ref`. Clef follows element bindings for integer bounds and locally declared sizes. Ring and static indices wrap. Ranges on keyed pools address physical elements separately from keys. Sizes must agree and overlapping moves run in the safe direction. A move onto itself or with neither direction safe does nothing. Clef leaves dynamic bounds, unknown sizes and expansions beyond a 1 MiB work budget per file unresolved. It tracks resource identity and `unless_null` per element, without simulating GPU memory.
+
+### Fingerprint filters
+
+Clef recognizes [RGBA v1 references and distance limits](https://github.com/myparsleycat/XXMI-Libs-Package-Forked/blob/v4.3.0/docs/ini-language-extensions/filters/fingerprints.md#acceptance).
+The answer distinguishes a valid declaration, an unknown version, mixed dHash and fingerprint settings, and invalid data.
+None supplies a dHash match. An independent dHash filter still runs.
+The fingerprint extension adds `->FingerprintDistance(FilterName)` on a resource. It takes one argument. Its value is unknown without a sampled view.
+
+## Tokens
+
 The text is lowercased before it arrives. Tokens are read left to right, skipping spaces and tabs:
 
 1. **Operators**, longest first: `===` `!==` `<<` `>>` `==` `!=` `//` `<=` `>=` `&&` `||` `**` `(` `)` `!` `~` `&` `|` `^` `*` `/` `%` `+` `-` `<` `>`.

@@ -123,13 +123,14 @@ The key is one character `x`, `y`, `z` or `w` (any case), then optionally an uns
 - A **shader** operand is `vs`, `hs`, `ds`, `gs`, `ps` or `cs` with an optional member (CL 8028).
 - Parsing a target leaves its mode behind. The copy source is one target reused for every token, so a refused `#junk` leaves pool-index mode, and `ResourceFoo` after it is refused (CL 9117).
 - `->lastframe` puts a target in pool mode and `->elementformat` / `->elementoffset` in layout mode; neither is a resource member, so `resourcefoo->lastframe` is refused (CL 8200). A `resource…` name after arguments that no member took is looked up with the arguments in it; so is a `pool…` name (CL 8282).
-- **Pools** (CL `ParseTargetPool` 8242): `PoolFoo[]` and `PoolFoo` are the pool; `PoolFoo[*]` is every slot and `$PoolFoo[*]` every variable, destinations only; `PoolFoo[$a:$b]`, without a prefix, is a range, taken only where a slot range is; any other index is an expression. The pool must exist, and once found it stays found for that target.
+- **Pools** (CL `ParseTargetPool` 8242): `PoolFoo[]` and `PoolFoo` are the pool. `PoolFoo[*]` is every slot and `$PoolFoo[*]` every variable, destinations only. `PoolFoo[$a:$b]`, without a prefix, is an inclusive range, paired with a slot range or another pool range. Other indices are expressions. Once found, a pool stays found for that target.
 - **By destination** (CL 9152–9259):
   - `$PoolFoo[i] = expression` assigns where the pool exists, even if its index failed to parse (`parse_pool_variable_operation` 9000).
   - `vbN->ElementFormat(NAME, i) = FORMAT` and `->ElementOffset(NAME, i) = offset` need a vertex buffer numbered without brackets, a known format or a whole `wcstof` offset, and a name of `[A-Z_0-9]` up to 256 characters (`parse_layout_operation` 8900).
   - `$PoolFoo[*] = expression` assigns every variable; `= null` resets them to the pool's default (9183).
   - A slot range takes a pool range, a resource or `null`, and fills only a pool range (`parse_slot_range_operation` 13159).
-  - A pool source needs a pool destination, and takes `ref` or `copy_desc`, not `copy`; a pool variable is never a copy's source. A pool destination, whole or `[*]`, takes any other source as a copy (9209, `parse_pool_copy_operation` 8709).
+  - Two [pool ranges](EXPRESSIONS.md#pool-ranges) take `copy` or `ref`.
+  - Whole pools accept `ref` or `copy_desc` from pools. Pool variables cannot be sources. A pool or `[*]` copies other sources (9209, `parse_pool_copy_operation` 8709).
   - Every other destination takes any source; a `ref` of a custom resource whose bind flags cannot join the destination's refuses (`parse_resource_copy_operation` 8811).
 
 ## 7 and 8. Expressions and keys

@@ -2,6 +2,11 @@
 
 Changes that matter to a program that links Clef, newest first.
 
+## Unreleased
+
+- Pool ranges accept copies and references. Literal, locally sized ranges expand into individual bindings.
+- `PictureFilter` now includes `fingerprint`. Use `None` for existing dHash filters. A fingerprint declaration never substitutes a dHash match. Query-only uses appear in `Stated::fingerprint_queries`. The reading number is 12.
+
 ## 0.1.1
 
 No answer changes, and answers kept by 0.1.0 are still read.

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use fx_hash::{FxMap, FxSet};
 use xxmi_syntax::Document;
 
 use xxmi_logic::expr::Node;
@@ -51,26 +52,28 @@ fn copied(program: &mut Lowered) {
         Stmt::Bind { to, from: Source::Binding(from), .. } if pool(*to) && xxmi_syntax::is_resource(name(*from)) => Some(*to),
         _ => None,
     };
-    let (mut copies, mut read, mut lent) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut copies, mut read) = (FxSet::default(), FxSet::default());
+    let mut lent: FxMap<u32, Vec<u32>> = FxMap::default();
     for section in &program.sections {
         Stmt::each(&section.body, &mut |stmt| match stmt {
-            Stmt::Bind { from: Source::Pool(at), .. } => read.push(*at),
-            Stmt::Bind { to, from: Source::Binding(from), .. } if pool(*to) && pool(*from) => lent.push((*to, *from)),
+            Stmt::Bind { from: Source::Pool(at), .. } => { read.insert(*at); }
+            Stmt::Bind { to, from: Source::Binding(from), .. } if pool(*to) && pool(*from) => lent.entry(*to).or_default().push(*from),
             stmt => copies.extend(copy(stmt)),
         });
     }
     if copies.is_empty() {
         return;
     }
-    let fed: Vec<u32> = copies.iter().copied().filter(|to| read.contains(to)).collect();
-    while let Some(&(_, from)) = lent.iter().find(|(to, from)| read.contains(to) && !read.contains(from)) {
-        read.push(from);
+    let mut pending: Vec<_> = read.iter().copied().collect();
+    while let Some(to) = pending.pop() {
+        if let Some(sources) = lent.get(&to) {
+            pending.extend(sources.iter().copied().filter(|from| read.insert(*from)));
+        }
     }
-    let kept: Vec<u32> = copies.into_iter().filter(|to| read.contains(to)).collect();
-    program.sections.iter_mut().for_each(|section| feed(&mut section.body, &|stmt| copy(stmt).is_some_and(|to| !kept.contains(&to)), &fed));
+    program.sections.iter_mut().for_each(|section| feed(&mut section.body, &|stmt| copy(stmt).is_some_and(|to| !read.contains(&to)), &copies));
 }
 
-fn feed(body: &mut Vec<Stmt>, unread: &dyn Fn(&Stmt) -> bool, fed: &[u32]) {
+fn feed(body: &mut Vec<Stmt>, unread: &dyn Fn(&Stmt) -> bool, fed: &FxSet<u32>) {
     Stmt::retain(body, &|stmt| !unread(stmt));
     Stmt::each_mut(body, &mut |stmt| if let Stmt::Bind { from, .. } = stmt {
         if let Source::Pool(at) = *from {

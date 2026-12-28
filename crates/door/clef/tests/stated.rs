@@ -8,6 +8,14 @@ const INI: &str = "namespace = Some\\Mod\n[Constants]\nglobal persist $Hat = 1\n
     [TextureOverrideComponent0]\nhash = 0a0b0c0d\nmatch_first_index = 0\nmatch_index_count = 900\nif ps-t3 == 7 && ps-cb2 == 8\n    drawindexed = 900, 0, 0\nendif\n";
 
 #[test]
+fn a_fingerprint_distance_query_is_reported_even_without_a_filter_binding() {
+    let ini = "[TextureOverrideA]\nhash = 12345678\nif ps-t7->FingerprintDistance(FilterA) == 0\ndrawindexed = 3, 0, 0\nendif\n[FilterA]\n";
+    let own = Mod::open(&xxmi_frameworks::WWMI, vec![Ini::own("mod.ini", ini)]).unwrap();
+    let stated = own.ask(&Whole { inis: &["mod.ini"] }, &Silent).unwrap().said.stated.remove(0);
+    assert_eq!(stated.fingerprint_queries, ["ps-t7->fingerprintdistance(filtera)"]);
+}
+
+#[test]
 fn what_an_ini_states_is_told_beside_what_it_does() {
     let own = Mod::open(&xxmi_frameworks::WWMI, vec![Ini::own(r"Mods\A\mod.ini", INI)]).unwrap();
     let stated = own.ask(&Whole { inis: &[r"Mods\A\mod.ini"] }, &Silent).unwrap().said.stated.remove(0);

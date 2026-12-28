@@ -105,6 +105,7 @@ const RESOURCE_MEMBERS: &[Member] = &[
     m("->elementformat", 1, 1, Evaluation::LayoutFormat),
     m("->elementoffset", 1, 1, Evaluation::LayoutOffset),
     m("->hammingdistance", 1, 0, Evaluation::Member),
+    m("->fingerprintdistance", 1, 0, Evaluation::Member),
 ];
 
 const FILTER_MEMBERS: &[Member] = &[m("->format", 0, 0, Evaluation::Member), m("->confidence", 0, 0, Evaluation::Member)];

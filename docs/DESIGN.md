@@ -43,6 +43,8 @@ rests on come with it, in an order of their own, and are the same at any number 
 runs an ini. An answer holds no program. What a caller may want of one, such as a key's section or the registers it
 tests, is told beside the draws, in `Stated`.
 
+A picture filter carries its [fingerprint status](EXPRESSIONS.md#fingerprint-filters) so a host can explain an unsupported match without interpreting the ini a second time.
+
 **What cannot be worked out is unknown.** What it decides may then happen in any state, so a draw behind it counts as made.
 A value or an `if` that grows past the limits is named in `Draws::given_up`, and what a test asked of the game is in
 `Answer::asked`. The rest is answered. A mod that nests too deep, runs too

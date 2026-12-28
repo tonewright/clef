@@ -14,6 +14,7 @@ use super::program::{finish, Index, Lowered, Program, Section, Source, Stmt};
 use crate::NESTED;
 
 mod pictured;
+mod ranges;
 
 impl Program {
     /// Read one ini. Lines are numbered from zero, after a byte-order mark, the
@@ -113,6 +114,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
     let mut targets: Vec<Option<String>> = Vec::new();
     let mut persist: FxMap<usize, bool> = FxMap::default();
     let mut scratch = Nodes::default();
+    let mut ranges = ranges::Ranges::default();
     for at in order {
         let name = text(document.sections()[at as usize].name).to_ascii_lowercase();
         let kind = document.sections()[at as usize].kind;
@@ -147,6 +149,7 @@ pub fn read_document(source: &str, document: &Document, names: &dyn Names) -> Pr
             targets: &mut targets,
             persist: &mut persist,
             scratch: &mut scratch,
+            ranges: &mut ranges,
             declared: Vec::new(),
             level: 0,
         };
@@ -235,6 +238,7 @@ struct Lower<'a, 's> {
     targets: &'a mut Vec<Option<String>>,
     persist: &'a mut FxMap<usize, bool>,
     scratch: &'a mut Nodes,
+    ranges: &'a mut ranges::Ranges,
     declared: Vec<Stmt>,
     level: usize,
 }
@@ -252,7 +256,9 @@ impl<'s> Lower<'_, 's> {
             *at += 1;
             match entry {
                 Flow::Line(line) => {
-                    body.extend(self.bind(line));
+                    if !self.pool_copy(line, &mut body) {
+                        body.extend(self.bind(line));
+                    }
                     body.extend(self.pictured(line));
                     match self.list.lines[line as usize].statement {
                         Statement::Global { .. } => {
@@ -419,15 +425,15 @@ impl<'s> Lower<'_, 's> {
         let pooled = xxmi_syntax::pool_slot(source).is_some();
         let bound = constants(held) && (xxmi_syntax::is_resource(source.trim()) || source.trim().eq_ignore_ascii_case("null") || constants(xxmi_syntax::slot(source.trim())) || pooled);
         let this = destination.trim().eq_ignore_ascii_case("this");
-        if !this && !carries_content(destination, held) && !bound && !(xxmi_syntax::pool_slot(destination).is_some() && (pooled || xxmi_syntax::is_resource(source.trim()))) {
+        if !this && !carries_content(destination, held) && !bound && !(xxmi_syntax::pool_slot(destination).is_some() && (pooled || xxmi_syntax::is_resource(source.trim()) || source.trim().eq_ignore_ascii_case("null"))) {
             return None;
         }
-        let to = self.namer.binding(&plain(destination, held));
+        let to = self.slot_binding(&plain(destination, held));
         if this {
             self.index.this = Some(to);
         }
         let source = plain(source, xxmi_syntax::slot(source));
-        let from = if source.eq_ignore_ascii_case("null") { Source::Null } else if pooled && constants(held) { Source::Pool(self.namer.binding(&source)) } else { Source::Binding(self.namer.binding(&source)) };
+        let from = if source.eq_ignore_ascii_case("null") { Source::Null } else if pooled && constants(held) { Source::Pool(self.slot_binding(&source)) } else { Source::Binding(self.slot_binding(&source)) };
         Some(Stmt::Bind { to, from, unless_null: options & statement::UNLESS_NULL != 0, post: line.phase == Phase::Post })
     }
 

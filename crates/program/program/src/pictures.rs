@@ -9,7 +9,8 @@ use xxmi_logic::expr::Value;
 use xxmi_syntax::{Document, Fate, Register, SectionKind, Stage};
 
 use crate::{Lowered, Stmt};
-pub use xxmi_answer::texture::{PictureFilter};
+use xxmi_answer::texture::Fingerprint;
+pub use xxmi_answer::texture::PictureFilter;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Pictures {
@@ -105,15 +106,37 @@ pub(crate) fn add_snapshot(bindings: &mut Vec<String>) {
     }
 }
 
+fn fingerprint(reference: Option<&str>, distance: Option<&str>, legacy: bool) -> Option<Fingerprint> {
+    if reference.is_none() && distance.is_none() {
+        return None;
+    }
+    if legacy {
+        return Some(Fingerprint::Mixed);
+    }
+    let Some((version, payload)) = reference.and_then(|s| s.split_once(':')) else { return Some(Fingerprint::Invalid) };
+    if !version.eq_ignore_ascii_case("v1") {
+        return Some(Fingerprint::UnsupportedVersion);
+    }
+    // v1 stores sixteen RGBA cells, two hexadecimal digits per channel.
+    const CHANNELS: usize = 16 * 4;
+    const MAX_DISTANCE: usize = CHANNELS * u8::MAX as usize;
+    let valid = payload.len() == CHANNELS * 2 && payload.bytes().all(|b| b.is_ascii_hexdigit());
+    let bounded = distance.is_none_or(|d| d.bytes().all(|b| b.is_ascii_digit()) && d.parse::<usize>().is_ok_and(|n| n <= MAX_DISTANCE));
+    Some(if valid && bounded { Fingerprint::V1 } else { Fingerprint::Invalid })
+}
+
 pub(crate) fn read(source: &str, document: &Document, program: &Lowered) -> Pictures {
     let setting = |at: u32, key: &str| document.setting(at, key).and_then(|span| source.get(span.from as usize..span.to as usize)).map(str::trim);
     let filters = document.sections().iter().enumerate().filter(|(_, section)| section.kind == SectionKind::Filter && section.fate == Fate::Kept);
     let filters = filters.map(|(at, section)| {
         let at = at as u32;
-        let dhash = setting(at, "match_dhash").and_then(|value| u64::from_str_radix(value.trim_start_matches("0x"), 16).ok());
+        let hash = setting(at, "match_dhash");
+        let minimum = setting(at, "match_confidence");
+        let fingerprint = fingerprint(setting(at, "match_fingerprint"), setting(at, "match_distance"), hash.is_some() || minimum.is_some());
+        let dhash = hash.filter(|_| fingerprint.is_none()).and_then(|value| u64::from_str_radix(value.trim_start_matches("0x"), 16).ok());
         let format = setting(at, "match_format").and_then(|value| xxmi_syntax::expr::dxgi_format(value.as_bytes()));
-        let confidence = setting(at, "match_confidence").and_then(|value| value.parse::<f64>().ok());
-        PictureFilter { section: source[section.name.from as usize..section.name.to as usize].trim().to_ascii_lowercase(), dhash, format, confidence }
+        let confidence = minimum.filter(|_| fingerprint.is_none()).and_then(|value| value.parse::<f64>().ok());
+        PictureFilter { section: source[section.name.from as usize..section.name.to as usize].trim().to_ascii_lowercase(), dhash, format, confidence, fingerprint }
     });
     let mut proxied = FxSet::default();
     let bindings = &program.index.bindings;
@@ -156,7 +179,7 @@ impl Lowered {
             None if one.declares() => at as f64 + 1.0,
             None => 0.0,
             Some("format") => f64::from(one.format.unwrap_or(0)),
-            Some("confidence") => one.required(),
+            Some("confidence") if one.fingerprint.is_none() => one.required(),
             Some(_) => return Some(Value::Unknown),
         };
         Some(Value::Num(number))

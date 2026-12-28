@@ -43,9 +43,30 @@ const PLAIN: &str = "[TextureOverrideBody]\nps-t0 = ResourceA\n[ResourceA]\n";
 #[test]
 fn a_filter_reads_the_fields_it_states_and_the_loaders_confidence_where_it_states_none() {
     let program = Program::read(INI);
-    let hair = PictureFilter { section: "filterhair".into(), dhash: Some(0x8cb4_7963_69a4_2c84), format: Some(99), confidence: Some(0.9) };
+    let hair = PictureFilter { section: "filterhair".into(), dhash: Some(0x8cb4_7963_69a4_2c84), format: Some(99), confidence: Some(0.9), fingerprint: None };
     assert_eq!(program.picture_filters()[0], hair);
     assert_eq!((program.picture_filters()[2].dhash, program.picture_filters()[2].required()), (None, 0.75));
+}
+
+#[test]
+fn fingerprint_filters_have_an_identity_but_never_supply_a_legacy_match() {
+    use xxmi_answer::texture::Fingerprint::{Invalid, Mixed, UnsupportedVersion, V1};
+    let cells = "aB".repeat(64);
+    for (settings, expected) in [
+        (format!("match_fingerprint = v1:{cells}\nmatch_distance = 16320"), V1),
+        (format!("match_fingerprint = v1:{cells}\nmatch_distance = 16321"), Invalid),
+        (format!("match_fingerprint = v1:{cells}\nmatch_confidence = 0.9"), Mixed),
+        (format!("match_fingerprint = v1:{cells}\nmatch_dhash = 1234"), Mixed),
+        (format!("match_fingerprint = v2:{cells}"), UnsupportedVersion),
+        ("match_distance = 0".into(), Invalid),
+        ("match_fingerprint = v1:xyz".into(), Invalid),
+    ] {
+        let program = Program::read(&format!("[FilterMask]\n{settings}\n"));
+        let mask = &program.picture_filters()[0];
+        assert_eq!((mask.fingerprint, mask.dhash, mask.confidence), (Some(expected), None, None));
+        assert_eq!(program.picture_atom("@filtermask"), Some(Value::Num(1.0)));
+        assert_eq!(program.picture_atom("filtermask->confidence"), Some(Value::Unknown));
+    }
 }
 
 #[test]

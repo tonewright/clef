@@ -164,6 +164,19 @@ pub struct Guarded {
     pub placement: Placement,
 }
 
+/// A fingerprint declaration a host must keep apart from a dHash match.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Fingerprint {
+    /// A well-formed RGBA v1 reference, with an optional distance.
+    V1,
+    /// A reference from a different version.
+    UnsupportedVersion,
+    /// Both fingerprint and dHash settings appear in the section.
+    Mixed,
+    /// The reference is missing, malformed or has an invalid distance.
+    Invalid,
+}
+
 /// A `[Filter*]` section: the picture a bind looks for among a draw's textures.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PictureFilter {
@@ -175,6 +188,8 @@ pub struct PictureFilter {
     pub format: Option<u32>,
     /// `match_confidence`, where stated.
     pub confidence: Option<f64>,
+    /// Recognition only. Clef does not sample the texture or compute its fingerprint.
+    pub fingerprint: Option<Fingerprint>,
 }
 
 impl PictureFilter {
@@ -185,7 +200,7 @@ impl PictureFilter {
 
     /// Whether it states anything a texture is matched by.
     pub fn declares(&self) -> bool {
-        self.dhash.is_some() || self.format.is_some() || self.confidence.is_some()
+        self.dhash.is_some() || self.format.is_some() || self.confidence.is_some() || self.fingerprint.is_some()
     }
 }
 

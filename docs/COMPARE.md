@@ -3,7 +3,8 @@
 **Status:** built, 2026-12-25. How a change is held to the build before it over mods on your own disk, and timed.
 
 `clef-digest` opens each folder you name as one mod, asks it whole, and prints a line a mod: how long that took, how many
-inis, how many questions its answers rest on, and a digest of everything it answered. It writes nothing but the file `--text` names.
+files, lines, `if`s, keys and draws its inis hold, how many questions about the game its answers rest on, and a digest of
+everything it answered. It writes nothing but the file `--text` names.
 
 ```
 cargo run --release -p clef-digest -- <mod folder>...

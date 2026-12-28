@@ -15,6 +15,8 @@ pub use xxmi_answer::asked::Texture;
 /// The questions programs read together ask of what the game binds in their parts.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Foreseen {
+    /// The parts of the programs read together. In a part of any other, as where replays join load sets, nothing answers.
+    pub parts: BTreeSet<Range>,
     /// Each pixel texture register a test reads, in each part it is read in.
     pub textures: BTreeSet<(Range, u32)>,
     /// Each pixel texture register a line binds, where only whether the game binds one there is read.
@@ -68,7 +70,7 @@ impl From<Seen> for Facts {
 
 macro_rules! read {
     ($foreseen:expr, $set:ident, $question:expr) => {
-        debug_assert!($foreseen.$set.contains(&$question), "{:?} was not foreseen of {}", $question, stringify!($set))
+        debug_assert!(!$foreseen.parts.contains(&$question.0) || $foreseen.$set.contains(&$question), "{:?} was not foreseen of {}", $question, stringify!($set))
     };
 }
 

@@ -77,5 +77,6 @@ pub fn foreseen(programs: &[Program], under: &Filters) -> Foreseen {
         out.tagged.extend(textures.iter().flat_map(|&at| hashes.iter().map(move |&hash| (part, at, hash))));
         out.pictures.extend(pictures.iter().map(|&(at, dhash)| (part, at, dhash)));
     }
+    out.parts = parts;
     out
 }

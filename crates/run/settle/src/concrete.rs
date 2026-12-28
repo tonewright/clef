@@ -442,7 +442,8 @@ impl Machine<'_> {
     }
 
     fn mark(&mut self, id: usize) {
-        if self.at != self.home || self.checking > 0 {
+        // A key's list runs under no entry, so its lines have no row in the record.
+        if self.at != self.home || self.checking > 0 || self.pressing.is_some() {
             return;
         }
         let at = self.programs[self.at].index.record(self.row, id);

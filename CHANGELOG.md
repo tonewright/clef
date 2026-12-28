@@ -2,10 +2,13 @@
 
 Changes that matter to a program that links Clef, newest first.
 
-## Unreleased
+## 0.1.1
+
+No answer changes, and answers kept by 0.1.0 are still read.
 
 - `Needs` asks what [`wanted`](docs/DESIGN.md#interface) does of files that arrive in batches, and reads each file once.
 - `xxmi_syntax::link::locations` gives each file an ini names with its section, its key and where it is written.
+- The README shows how long mods of different sizes take, and `clef-digest` prints the counts for your own.
 
 ## 0.1.0
 

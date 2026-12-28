@@ -14,7 +14,7 @@ dependencies = [
 
 [[package]]
 name = "clef"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fnv-hash",
  "key-chord",
@@ -40,7 +40,7 @@ dependencies = [
 
 [[package]]
 name = "clef-digest"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clef",
  "fnv-hash",
@@ -52,7 +52,7 @@ dependencies = [
 
 [[package]]
 name = "crc32c"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "dxgi-family"
@@ -70,7 +70,7 @@ checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
 name = "fnv-hash"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "fx-hash"
@@ -107,7 +107,7 @@ dependencies = [
 
 [[package]]
 name = "packed"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
 ]
@@ -174,7 +174,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "side-by-side"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "tacet",
 ]
@@ -208,11 +208,11 @@ dependencies = [
 
 [[package]]
 name = "tangled"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "texture-name"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "texture-words"
@@ -227,7 +227,7 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
 name = "xxmi-answer"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dxgi-family",
  "serde",
@@ -238,14 +238,14 @@ dependencies = [
 
 [[package]]
 name = "xxmi-blend"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "xxmi-bound"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fx-hash",
  "xxmi-logic",
@@ -254,7 +254,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-composing"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fx-hash",
  "xxmi-bound",
@@ -265,11 +265,11 @@ dependencies = [
 
 [[package]]
 name = "xxmi-cycle"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "xxmi-eval"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fx-hash",
  "side-by-side",
@@ -297,7 +297,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-expr"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dxgi-family",
  "serde",
@@ -305,7 +305,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-facts"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "xxmi-answer",
  "xxmi-picture-match",
@@ -314,7 +314,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-fate"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fx-hash",
  "xxmi-answer",
@@ -324,7 +324,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-framework-table"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "xxmi-answer",
  "xxmi-syntax",
@@ -333,7 +333,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-frameworks"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "texture-words",
  "xxmi-answer",
@@ -350,7 +350,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-gathered"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "side-by-side",
  "xxmi-answer",
@@ -367,7 +367,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-given"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fx-hash",
  "xxmi-bound",
@@ -377,7 +377,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-host"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "xxmi-answer",
  "xxmi-facts",
@@ -389,7 +389,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-ini"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dxgi-family",
  "fx-hash",
@@ -419,7 +419,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-kinds"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fx-hash",
  "xxmi-answer",
@@ -436,7 +436,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-logic"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fx-hash",
  "serde",
@@ -446,7 +446,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-menu"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fx-hash",
  "side-by-side",
@@ -458,7 +458,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-order"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "tangled",
  "xxmi-logic",
@@ -466,11 +466,11 @@ dependencies = [
 
 [[package]]
 name = "xxmi-picture-match"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "xxmi-pieces"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "xxmi-answer",
  "xxmi-logic",
@@ -478,7 +478,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-press"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "key-chord",
  "xxmi-cycle",
@@ -490,7 +490,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-program"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fx-hash",
  "xxmi-answer",
@@ -503,7 +503,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-remaps"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dxgi-family",
  "xxmi-answer",
@@ -517,7 +517,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-rest"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "xxmi-answer",
@@ -526,7 +526,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-settle"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fx-hash",
  "serde",
@@ -546,7 +546,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-shaded"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dxgi-family",
  "side-by-side",
@@ -564,7 +564,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-stated"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "xxmi-answer",
  "xxmi-framework-table",
@@ -575,7 +575,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-swapped"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fx-hash",
  "xxmi-bound",
@@ -586,7 +586,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-syntax"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fnv-hash",
  "tangled",
@@ -597,7 +597,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-tags"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "crc32c",
  "dxgi-family",
@@ -608,7 +608,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-texture"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dxgi-family",
  "texture-name",
@@ -621,7 +621,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-tried"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fx-hash",
  "xxmi-bound",
@@ -632,7 +632,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-untold"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fx-hash",
  "xxmi-logic",
@@ -642,7 +642,7 @@ dependencies = [
 
 [[package]]
 name = "xxmi-world"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "xxmi-answer",
  "xxmi-facts",

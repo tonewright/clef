@@ -59,17 +59,101 @@ impl Spoken {
     }
 
     pub(crate) fn wants(&self, framework: &Framework, inis: &[Ini]) -> BTreeMap<String, Wanted> {
-        let all: Vec<usize> = (0..self.told.len()).collect();
-        let declared = self.declared_by(&all);
-        let mut out: BTreeMap<String, Wanted> = BTreeMap::new();
-        for (one, _) in self.told.iter().zip(inis).filter(|(_, ini)| ini.whose != Whose::Lent) {
-            for (ns, name) in one.reads.iter().filter(|(ns, _)| !declared.contains(ns)) {
-                out.entry(ns.clone()).or_default().variables.insert(name.clone());
+        let mut needs = Needs::new(framework);
+        for ((one, held), ini) in self.told.iter().zip(&self.holds).zip(inis) {
+            needs.include(one, ini.whose, held.iter().cloned());
+        }
+        needs.wants
+    }
+}
+
+/// Unanswered names as a host admits more files. Each successful addition parses just the new inputs.
+pub struct Needs<'a> {
+    framework: &'a Framework,
+    declared: BTreeMap<String, BTreeSet<String>>,
+    missing: BTreeMap<String, BTreeSet<String>>,
+    wants: BTreeMap<String, Wanted>,
+}
+
+impl<'a> Needs<'a> {
+    /// Start with no files and the framework's own names.
+    pub fn new(framework: &'a Framework) -> Self {
+        Self { framework, declared: BTreeMap::new(), missing: BTreeMap::new(), wants: BTreeMap::new() }
+    }
+
+    /// Append files and return all outstanding requests. A refused batch leaves the previous result intact.
+    /// The work bound applies to each batch. Check the complete group before using it.
+    pub fn add(&mut self, inis: &[Ini]) -> Option<&BTreeMap<String, Wanted>> {
+        let inis = admitted(Cow::Borrowed(inis))?;
+        let framework = self.framework;
+        let batch = bounded(|| inis.iter().map(|ini| {
+            let doc = Document::parse(ini.text.as_bytes(), Origin::Included);
+            let one = Told::names(framework, ini, &doc);
+            let held: Vec<String> = doc.sections().iter().filter(|s| s.fate == xxmi_syntax::Fate::Kept)
+                .filter_map(|s| {
+                    let prefix = xxmi_syntax::SectionKind::Resource.prefix()?;
+                    let name = doc.text(s.name);
+                    if !name.get(..prefix.len())?.eq_ignore_ascii_case(prefix.as_bytes()) { return None; }
+                    std::str::from_utf8(&name[prefix.len()..]).ok().map(str::to_ascii_lowercase)
+                }).collect();
+            (one, held)
+        }).collect::<Vec<_>>())?;
+        for ((one, held), ini) in batch.into_iter().zip(inis.iter()) {
+            self.include(&one, ini.whose, held);
+        }
+        Some(&self.wants)
+    }
+
+    fn include(&mut self, one: &Told, whose: Whose, held: impl IntoIterator<Item = String>) {
+        if let Some(ns) = &one.namespace {
+            let known = self.declared.entry(ns.clone()).or_default();
+            if let Some(missing) = self.missing.get_mut(ns) {
+                for name in held {
+                    missing.remove(&name);
+                    known.insert(name);
+                }
+            } else {
+                known.extend(held);
+            }
+            if self.missing.get(ns).is_some_and(|names| !names.is_empty()) {
+                self.wants.insert(ns.clone(), Wanted { used: true, ..Wanted::default() });
+            } else {
+                self.wants.remove(ns);
             }
         }
-        let used = self.told.iter().flat_map(Told::uses).filter(|ns| !declared.contains(ns));
-        let used = used.chain(self.lacking(&all).into_iter().map(|(ns, _)| ns));
-        used.filter(|ns| !framework.owns_namespace(ns)).for_each(|ns| out.entry(ns.clone()).or_default().used = true);
-        out
+        if whose != Whose::Lent {
+            for (ns, name) in &one.reads {
+                if !self.declared.contains_key(ns) {
+                    self.wants.entry(ns.clone()).or_default().variables.insert(name.clone());
+                }
+            }
+        }
+        for ns in &one.runs {
+            if !self.framework.owns_namespace(ns) && !self.declared.contains_key(ns) {
+                self.wants.entry(ns.clone()).or_default().used = true;
+            }
+        }
+        for (ns, name) in &one.resources {
+            if !self.framework.owns_namespace(ns) && !self.declared.get(ns).is_some_and(|names| names.contains(name)) {
+                self.missing.entry(ns.clone()).or_default().insert(name.clone());
+                self.wants.entry(ns.clone()).or_default().used = true;
+            }
+        }
     }
+}
+
+#[test]
+fn appended_files_match_fresh_reads_including_late_resource_requests() {
+    let files = [
+        Ini::own("a.ini", "[Present]\n$x = $\\b\\y\nrun = CommandList\\b\\draw\nps-t1 = Resource\\b\\coat"),
+        Ini::lent("b.ini", "namespace=b\n[ResourceHat]\n[Present]\n$x = $\\z\\v\nrun = CommandList\\c\\put"),
+        Ini::lent("c.ini", "namespace=c\n[CommandListPut]\nps-t2=Resource\\b\\hat"),
+        Ini::lent("d.ini", "namespace=b\n[ResourceCoat]\n"),
+    ];
+    let mut needs = Needs::new(&Framework::NONE);
+    for (i, ini) in files.iter().enumerate() {
+        assert_eq!(needs.add(std::slice::from_ref(ini)), wanted(&Framework::NONE, &files[..=i]).as_ref());
+    }
+    assert!(needs.add(&[Ini::own("bad.ini", &"x".repeat(70000))]).is_none());
+    assert!(needs.add(&[]).unwrap().is_empty());
 }

@@ -15,7 +15,7 @@ mod resolve;
 pub use files::Files;
 pub use include::{excluded, glob, ini, ini_named, load, miscased, walked, Include, Loaded, BUILT_IN, EXCLUDED};
 pub use loader::{loader_of, loaders_in, MAIN};
-pub use paths::{moved, paths, shaders};
+pub use paths::{locations, moved, paths, shaders, Location};
 pub use reach::Reached;
 pub use registry::{Beside, Registry};
 pub use resolve::Resolver;

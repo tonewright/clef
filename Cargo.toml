@@ -25,7 +25,7 @@ private_intra_doc_links = "deny"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
-mimalloc = { version = "0.1", default-features = false }
+mimalloc = { version = "3.7", default-features = false }
 
 clef = { path = "crates/door/clef" }
 crc32c = { path = "crates/base/crc32c" }

@@ -89,6 +89,9 @@ const CUSTOM_SHADER_KEYS: &[&str] = &[
     "antialiased_line_enable", "rasterizer_state_merge", "topology", "sampler",
 ];
 
+// `depth_stencil_state_merge`, the longest setting: a longer key is none of them.
+const LONGEST: usize = 25;
+
 impl SectionKind {
     /// The kind a section name gives, matched as the loader does: prefixes by
     /// "starts with", exact names whole, ASCII case ignored, command lists first.
@@ -183,7 +186,7 @@ impl SectionKind {
         if !matches!(self, Self::TextureOverride | Self::ShaderOverride | Self::ShaderRegex | Self::CustomShader | Self::BuiltInCustomShader) {
             return false;
         }
-        let mut buffer = [0u8; 25];
+        let mut buffer = [0u8; LONGEST];
         let Some(lower) = buffer.get_mut(..key.len()) else { return false };
         lower.copy_from_slice(key);
         lower.make_ascii_lowercase();

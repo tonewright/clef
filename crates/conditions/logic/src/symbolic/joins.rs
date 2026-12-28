@@ -15,6 +15,8 @@ use crate::Splits;
 pub(super) type Join = (Sym, Sym, Sym, bool);
 type Held = Vec<Option<Box<[u64]>>>;
 
+// Answers another run still reads cannot be joined with this one's, and each such layer is one more to look in. Past
+// this a run's are dropped, and worked out again by the next that needs them.
 const LAYERS: usize = 16;
 
 /// What many runs worked out, as long as this is held: [`super::Memo::beside`].

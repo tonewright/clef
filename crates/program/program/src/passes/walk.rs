@@ -4,6 +4,7 @@
 use xxmi_syntax::Work;
 
 use crate::program::{Source, Stmt};
+use super::OPEN;
 
 pub(super) type Bound = Vec<(u32, u32)>;
 
@@ -123,7 +124,7 @@ impl Seen<'_> {
     }
 
     fn bit(&self, slot: u32) -> u64 {
-        self.open.iter().position(|&open| open == slot).filter(|&at| at < 64).map_or(0, |at| 1 << at)
+        self.open.iter().position(|&open| open == slot).filter(|&at| at < OPEN).map_or(0, |at| 1 << at)
     }
 
     fn closed(&self, way: &Way) -> u64 {
@@ -131,7 +132,7 @@ impl Seen<'_> {
     }
 
     pub(super) fn slots(&self, closed: u64) -> Vec<u32> {
-        self.open.iter().take(64).enumerate().filter(|&(at, _)| closed & (1 << at) != 0).map(|(_, &slot)| slot).collect()
+        self.open.iter().take(OPEN).enumerate().filter(|&(at, _)| closed & (1 << at) != 0).map(|(_, &slot)| slot).collect()
     }
 }
 

@@ -378,6 +378,9 @@ impl Stack<'_> {
     }
 }
 
+// The variables a section is said to run under: those past this are left out. Real mods come to 38.
+const GUARDS: usize = 64;
+
 fn merge(into: &mut Context, from: &Context) -> bool {
     let every = |c: &Context| c.every.as_ref().map(Vec::len);
     let before = (into.classes, into.guards.len(), into.cursor, into.unlooked, every(into));
@@ -390,7 +393,7 @@ fn merge(into: &mut Context, from: &Context) -> bool {
         _ => {}
     }
     for &guard in &from.guards {
-        if into.guards.len() < 64 && !into.guards.contains(&guard) {
+        if into.guards.len() < GUARDS && !into.guards.contains(&guard) {
             into.guards.push(guard);
         }
     }

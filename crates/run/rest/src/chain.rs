@@ -8,9 +8,11 @@ use xxmi_logic::Diagram;
 use crate::{Holds, Places};
 pub use xxmi_answer::asked::Stream;
 
+// The passes a stream is followed back through, and the layers laid on one, before it is left unread: real mods have one.
 const CHAINED: usize = 8;
 
-const STEPS: usize = 4096;
+// The runs looked at on the way back, so that states splitting at each of them end. What is found by then is kept.
+const BACK: usize = 4096;
 
 type When = Diagram<bool>;
 
@@ -116,7 +118,7 @@ impl<B: Clone + PartialEq> Passes<'_, B> {
         let mut walk = Walk { link, hops, todo: Vec::new(), out: Vec::new() };
         from(&mut walk);
         let mut been: Vec<Back<B>> = Vec::new();
-        for _ in 0..STEPS {
+        for _ in 0..BACK {
             let Some(mut at) = walk.todo.pop() else { break };
             match been.iter_mut().find(|had| had.run == at.run && had.laid == at.laid) {
                 Some(had) => {

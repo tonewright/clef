@@ -14,6 +14,8 @@ use super::program::{Lowered, Source, Stmt};
 
 type Arm = (Option<Expr>, Vec<Stmt>);
 
+// The bits of 64 in which the hashes of two unrelated pictures differ on average: a test that lets so many through asks
+// for no one picture.
 const UNALIKE: f64 = 32.0;
 
 #[derive(Default)]

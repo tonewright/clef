@@ -9,6 +9,9 @@ use super::super::{Class, Drive, OVERRIDE};
 use super::within::Take;
 use super::{held, numbers, Local, Stack, Target, Walk};
 
+// A shorter list may name one variable twice: taking the repeats out only holds a long one small.
+const REPEATS: usize = 32;
+
 impl Walk<'_> {
     pub(super) fn local(&mut self, slot: usize, value: Option<Expr>, guards: &[u32], cursor: bool) {
         let (mut slots, mut atoms) = (std::mem::take(&mut self.slots), std::mem::take(&mut self.atoms));
@@ -42,7 +45,7 @@ impl Walk<'_> {
         }
         local.guards.extend(guards);
         for list in [&mut local.from, &mut local.guards] {
-            if list.len() > 32 {
+            if list.len() > REPEATS {
                 list.sort_unstable();
                 list.dedup();
             }

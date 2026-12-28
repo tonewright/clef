@@ -22,6 +22,8 @@ impl Lowered {
     }
 }
 
+// Each part asks of every hash at every register, so a few thousand lines could ask for billions. Past this the mod is
+// given up: real mods come to hundreds.
 const QUESTIONS: usize = 1 << 20;
 
 /// The questions `programs`, read together under the framework's tags `under`, ask of what the game binds.

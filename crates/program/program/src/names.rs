@@ -11,6 +11,9 @@ use xxmi_syntax::{Register, Stage};
 
 use xxmi_logic::{expr::{Names, Node}};
 
+// The golden ratio's bits, so that names of one hash are looked for far from it and from each other.
+const STEP: u64 = 0x9e37_79b9_7f4a_7c15;
+
 #[derive(Default)]
 pub(super) struct Namer {
     pub(super) slots: FxMap<String, usize>,
@@ -87,7 +90,7 @@ impl Namer {
         loop {
             match map.get(&probe) {
                 Some(&at) if names[at] == key => return at,
-                Some(_) => probe = probe.wrapping_add(0x9e37_79b9_7f4a_7c15),
+                Some(_) => probe = probe.wrapping_add(STEP),
                 None => {
                     names.push(key.to_string());
                     map.insert(probe, names.len() - 1);

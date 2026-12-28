@@ -5,6 +5,7 @@
 
 #![allow(unsafe_code)]
 
+// Castagnoli's polynomial with its lowest power in the highest bit, as the CRC itself is held.
 const POLY: u32 = 0x82f6_3b78;
 
 /// CRC-32C (Castagnoli) of `bytes`, continuing from `seed`, the CRC of what came before them (0 for none).
@@ -91,6 +92,7 @@ impl Shift {
     }
 }
 
+// The polynomials 1 and x, held as POLY is.
 const ONE: u32 = 1 << 31;
 const X: u32 = 1 << 30;
 

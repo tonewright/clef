@@ -9,6 +9,9 @@ use serde::{Deserialize, Serialize};
 /// The render targets a draw writes at most, D3D's eight, each with its own blend and channels.
 pub const TARGETS: usize = 8;
 
+// An opacity is kept to four places.
+const PLACES: f32 = 10_000.0;
+
 /// The render target a key such as `blend[2]` sets a `word` of, or every one's for the word alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Target {
@@ -103,12 +106,13 @@ impl Fade {
 
     /// An opacity held to 0 to 1 and to four places, past which the mean of three equal numbers is not one of them.
     pub fn held(opacity: f32) -> f32 {
-        ((opacity * 10_000.0).round() / 10_000.0).clamp(0.0, 1.0)
+        ((opacity * PLACES).round() / PLACES).clamp(0.0, 1.0)
     }
 
     /// An opacity as a description writes it: to the four places a `blend_factor` mean is read at.
     pub fn spelled(opacity: f32) -> f64 {
-        (f64::from(opacity) * 1e4).round() / 1e4
+        let places = f64::from(PLACES);
+        (f64::from(opacity) * places).round() / places
     }
 }
 

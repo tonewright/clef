@@ -167,6 +167,7 @@ fn sighted(nodes: &[Node], value: Expr, clock: Option<usize>) -> Option<(f64, bo
         }
     };
     let now = at(0.0)?;
+    // A second, far time too, as `time % 100` follows the clock only at first.
     let moves = |by: f32| at(f64::from(by)) == Some(f64::from(by + now as f32));
     (moves(1.0) && moves(1024.0)).then_some((now, true))
 }

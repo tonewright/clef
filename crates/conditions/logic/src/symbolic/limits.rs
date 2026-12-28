@@ -11,6 +11,9 @@ use crate::{give_up, limited, Diagram, STEPS};
 // would pay for.
 const CLAUSES: usize = 4096;
 
+// The steps a second, closer count of the clauses may take: a share of an operation's, as it only confirms the first.
+const RECOUNT: usize = STEPS / 16;
+
 impl Memo {
     /// What `work` gives, and whether an operation in it was given up as lost: one past [`crate::STEPS`], or whose
     /// answer is past [`Diagram::BUDGET`].
@@ -29,7 +32,7 @@ impl Memo {
         let joined = || {
             let made = self.and(above, &region());
             if self.table.had(WRITTEN, &made).is_none() {
-                if !made.cubes_within(CLAUSES) && limited(STEPS / 16, || made.covered_within(CLAUSES)) != Some(true) {
+                if !made.cubes_within(CLAUSES) && limited(RECOUNT, || made.covered_within(CLAUSES)) != Some(true) {
                     give_up();
                 }
                 self.table.keep(WRITTEN, made.clone(), ());

@@ -13,7 +13,7 @@ use xxmi_logic::{Condition, Rows};
 use xxmi_syntax::Stage;
 
 use super::rowed::{grouped, rowed, Left};
-use super::{Beside, Input, Outside, Param, Refused, Shaded};
+use super::{Beside, Input, Outside, Param, Refused, Shaded, CHANNELS};
 
 pub(super) struct Whole {
     pub(super) section: String,
@@ -87,7 +87,7 @@ fn stated((shaded, targets): (&Shaded, &[u32]), run: &Run) -> Result<(), Refused
             }
         }
     }
-    if let Some(bits) = shaded.write.and_then(|write| targets.iter().filter_map(|&n| write.get(n as usize).copied()).find(|bits| *bits != 0xF)) {
+    if let Some(bits) = shaded.write.and_then(|write| targets.iter().filter_map(|&n| write.get(n as usize).copied()).find(|bits| *bits != CHANNELS)) {
         return Err(Refused::Masked(bits));
     }
     match shaded.unstated.iter().find(|line| line.split_once(" = ").is_none_or(|(key, _)| Target::of(key, "alpha").is_none())) {

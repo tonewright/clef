@@ -5,7 +5,7 @@ use crate::args::{Args, Mode};
 use crate::{Context, Nodes};
 use crate::names::Referent;
 use crate::scan::starts;
-use crate::slot::{bracketed, lowered, read, scan_unsigned, stage, Register, Stage};
+use crate::slot::{bracketed, lowered, read, scan_unsigned, stage, Register, Stage, WORD};
 use crate::Span;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -125,7 +125,7 @@ fn lower_eq(bytes: &[u8], word: &str) -> bool {
 
 fn pipeline_slot(bytes: &[u8], is_source: bool) -> (Parsed, Type) {
     let found = |kind| (Parsed::Found, kind);
-    let mut buffer = [0u8; 24];
+    let mut buffer = [0u8; WORD];
     if let Some(lower) = lowered(bytes, &mut buffer) {
         match lower {
             b"this" => return found(Type::Slot),
@@ -291,6 +291,7 @@ impl Target {
         }
         let mut length = token.to as usize - from;
         let mut stripped = false;
+        // The shortest there is: `o0->mips`.
         if length >= 8 && self.evaluation.is_resource() {
             match member(context, Span::new(from, token.to as usize), &mut length, RESOURCE_MEMBERS, nodes) {
                 (Parsed::Refused, _) => return false,
@@ -467,6 +468,7 @@ pub(crate) fn shader(context: &Context, token: Span, nodes: &mut Nodes) -> bool 
         return false;
     }
     let mut length = bytes.len();
+    // The shortest there is: `ps->cb_mask`.
     if length >= 11 {
         let mark = nodes.len();
         if let (Parsed::Refused, _) = member(context, token, &mut length, SHADER_MEMBERS, nodes) {
@@ -504,10 +506,11 @@ pub fn ini_param_lane(bytes: &[u8]) -> Option<u32> {
 
 /// A keyword operand, and whether it is allowed outside a command list.
 pub(crate) fn keyword(bytes: &[u8]) -> Option<bool> {
+    // The shortest there are: `dxgi_format_p8` and `d3d11_bind_decoder`.
     if bytes.len() >= 14 && starts(bytes, "dxgi_format_") || bytes.len() >= 18 && starts(bytes, "d3d11_bind_") {
         return Some(true);
     }
-    let mut buffer = [0u8; 24];
+    let mut buffer = [0u8; WORD];
     match lowered(bytes, &mut buffer)? {
         b"res_width" | b"res_height" | b"time" | b"frame_number" | b"hunting" | b"effective_dpi" | b"sli" | b"stereo_active"
         | b"stereo_available" => Some(true),
@@ -521,13 +524,16 @@ pub(crate) fn keyword(bytes: &[u8]) -> Option<bool> {
     }
 }
 
+// How many scissor rectangles D3D11 has.
+const SCISSORS: u32 = 16;
+
 pub(crate) fn scissor(bytes: &[u8]) -> bool {
     if !starts(bytes, "scissor") {
         return false;
     }
     let Some((len, index)) = scan_unsigned(&bytes[7..]) else { return false };
     let rest = &bytes[7 + len..];
-    index < 16 && rest.first() == Some(&b'_') && ["left", "top", "right", "bottom"].iter().any(|side| lower_eq(&rest[1..], side))
+    index < SCISSORS && rest.first() == Some(&b'_') && ["left", "top", "right", "bottom"].iter().any(|side| lower_eq(&rest[1..], side))
 }
 
 #[cfg(test)]

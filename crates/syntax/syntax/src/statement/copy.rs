@@ -16,17 +16,31 @@ const OPTIONS: [(&str, u16); 11] = [
     ("reference", REFERENCE),
     ("copy_desc", DESCRIPTION),
     ("copy_description", DESCRIPTION),
-    ("unless_null", 0b100),
-    ("mono", 0b10_0000),
-    ("set_viewport", 0b1_0000_0000),
-    ("no_view_cache", 0b10_0000_0000),
-    ("raw", 0b100_0000_0000),
-    ("resolve_msaa", 0b1000),
+    ("unless_null", UNLESS_NULL),
+    ("mono", MONO),
+    ("set_viewport", SET_VIEWPORT),
+    ("no_view_cache", NO_VIEW_CACHE),
+    ("raw", RAW),
+    ("resolve_msaa", RESOLVE_MSAA),
 ];
 
-const COPY: u16 = 0b1;
-const REFERENCE: u16 = 0b10;
-const DESCRIPTION: u16 = 0b1000_0000;
+// The bits of the loader's `ResourceCopyOptions`.
+const COPY: u16 = 1 << 0;
+const REFERENCE: u16 = 1 << 1;
+/// The option bit of a copy that is left out where its source holds nothing.
+pub const UNLESS_NULL: u16 = 1 << 2;
+const RESOLVE_MSAA: u16 = 1 << 3;
+const MONO: u16 = 1 << 5;
+const DESCRIPTION: u16 = 1 << 7;
+const SET_VIEWPORT: u16 = 1 << 8;
+const NO_VIEW_CACHE: u16 = 1 << 9;
+const RAW: u16 = 1 << 10;
+
+// `copy_description`, the longest option: a longer word is none of them.
+const LONGEST: usize = 16;
+
+// The loader's own bound on a semantic's name (LOADER §6.5, `parse_layout_operation`).
+const SEMANTIC: usize = 256;
 
 /// What a copy line with these option bits hands its destination.
 pub fn hands(options: u16) -> Hands {
@@ -40,7 +54,7 @@ pub fn hands(options: u16) -> Hands {
 
 /// A whole option word (`lookup_enum_val` without a length).
 fn option(word: &[u8]) -> Option<u16> {
-    let mut buffer = [0u8; 16];
+    let mut buffer = [0u8; LONGEST];
     let lower = buffer.get_mut(..word.len())?;
     lower.copy_from_slice(word);
     lower.make_ascii_lowercase();
@@ -48,12 +62,12 @@ fn option(word: &[u8]) -> Option<u16> {
         b"copy" => Some(COPY),
         b"ref" | b"reference" => Some(REFERENCE),
         b"copy_desc" | b"copy_description" => Some(DESCRIPTION),
-        b"unless_null" => Some(0b100),
-        b"mono" => Some(0b10_0000),
-        b"set_viewport" => Some(0b1_0000_0000),
-        b"no_view_cache" => Some(0b10_0000_0000),
-        b"raw" => Some(0b100_0000_0000),
-        b"resolve_msaa" => Some(0b1000),
+        b"unless_null" => Some(UNLESS_NULL),
+        b"mono" => Some(MONO),
+        b"set_viewport" => Some(SET_VIEWPORT),
+        b"no_view_cache" => Some(NO_VIEW_CACHE),
+        b"raw" => Some(RAW),
+        b"resolve_msaa" => Some(RESOLVE_MSAA),
         _ => None,
     }
 }
@@ -158,7 +172,7 @@ fn layout(reader: &Reader, destination: &Target, key: Span, value: Span) -> Opti
     let offset = destination.evaluation() == Evaluation::LayoutOffset;
     let valid_value = if offset { wcstof(v).is_some_and(|(len, _)| len == v.len()) } else { xxmi_expr::dxgi_format(v).is_some() };
     let name = reader.bytes(semantic);
-    let valid_name = name.len() <= 256 && name.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_');
+    let valid_name = name.len() <= SEMANTIC && name.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_');
     (valid_value && valid_name).then_some(Statement::Layout { destination: key, slot, semantic, index, offset, value })
 }
 

@@ -125,7 +125,12 @@ impl Beside<'_> {
     }
 }
 
+// The mod's own ini, where a program of the load set is given by its place.
 const HOME: usize = usize::MAX;
+
+// D3D's colour write mask: a bit for each of red, green, blue and alpha.
+const CHANNELS: u8 = 0xF;
+const ALPHA: u8 = 0x8;
 
 /// What the custom shaders of `run` draw it with, `skins` the resources a skin of the mod binds and `tracked` the
 /// slots whose sheet the draw's own reading follows, none of them a buffer's, `besides` what the ways to the draw
@@ -174,10 +179,10 @@ fn read(run: &Run, conditions: &Conditions, host: &dyn Host, beside: &Beside, (s
     out.write = write;
     unread.into_iter().for_each(|line| said_once(&mut out.unstated, line));
     for target in run.bound.iter().filter(|(_, held)| *held == Binding::Null).filter_map(|(slot, _)| target(conditions.named(*slot)?)) {
-        out.write.get_or_insert([0xF; TARGETS])[target] = 0;
+        out.write.get_or_insert([CHANNELS; TARGETS])[target] = 0;
     }
     blended(&mut out, &said);
-    let writes_alpha = |n: usize| out.write.is_none_or(|w| w[n] & 8 != 0);
+    let writes_alpha = |n: usize| out.write.is_none_or(|w| w[n] & ALPHA != 0);
     let alpha_own: [bool; TARGETS] = std::array::from_fn(|n| said(&format!("alpha[{n}]")).is_some());
     let mut lines = Vec::new();
     for shader in &run.shaders {
@@ -322,10 +327,10 @@ fn masked<'s>(said: &dyn Fn(&str) -> Option<(usize, &'s str)>) -> (Option<[u8; T
     if lines.iter().all(Option::is_none) {
         return (None, Vec::new());
     }
-    let mut write = [0xF; TARGETS];
+    let mut write = [CHANNELS; TARGETS];
     let mut unread = Vec::new();
     for (n, (key, value)) in lines.into_iter().enumerate().filter_map(|(n, line)| Some((n, line?))) {
-        match number(value).filter(|bits| *bits <= 0xF) {
+        match number(value).filter(|bits| *bits <= CHANNELS) {
             Some(bits) => write[n] = bits,
             None => said_once(&mut unread, format!("{key} = {value}")),
         }

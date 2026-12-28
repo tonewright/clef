@@ -55,9 +55,12 @@ use xxmi_framework_table::Importer;
 use xxmi_syntax::{Register, Stage};
 pub use xxmi_answer::key::{Spelled, Taken};
 
+// A shot is kept by its row, its program and its line. These stand for a program or a line that is none: the mod's own
+// ini, then what a pass, an earlier frame and a list called hold.
 const HOME: u32 = u32::MAX;
 const STATE: u32 = u32::MAX - 1;
 const EARLIER: u32 = u32::MAX - 2;
+const CALLED: u32 = u32::MAX - 3;
 
 /// What each line of a program ran under at rest.
 #[derive(Debug, Clone, Default)]
@@ -118,10 +121,12 @@ pub struct Position {
 }
 
 // A shot of a run of a compute pass holds the variables the framework's passes read at these positions past
-// every slot, so they are enumerated with the slots; a reader of a shot's slots stops before them.
+// every slot, so they are enumerated with the slots; a reader of a shot's slots stops before them. There is
+// room for eight, and past them TESTED says that a draw stands under a test.
 const WATCHED: u32 = u32::MAX - 8;
 // A shot of a draw holds the custom shaders it is drawn under past SHADED, outermost first, and the ini parameters set
-// when it draws past PARAMS, each at its variable's slot.
+// when it draws past PARAMS, each at its variable's slot: room for 64 shaders, where a run goes `xxmi_program::DEPTH` deep,
+// and for a million variables.
 const SHADED: u32 = WATCHED - 64;
 const PARAMS: u32 = SHADED - (1 << 20);
 const TESTED: u32 = u32::MAX;

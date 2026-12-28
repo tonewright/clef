@@ -6,6 +6,9 @@ use xxmi_expr::Expr;
 use xxmi_expr::names::Referent;
 use crate::{SectionKind, Span};
 
+// `drawindexedinstancedindirect`, the longest command: a longer key is none of them.
+const LONGEST: usize = 28;
+
 fn named(reader: &Reader, referent: Referent, name: Span) -> bool {
     reader.names.section(referent, reader.bytes(name))
 }
@@ -34,7 +37,7 @@ pub(super) fn general(reader: &mut Reader, key: Span, value: Span) -> Option<Sta
         let referent = SectionKind::of(v).run()?;
         return named(reader, referent, value).then_some(Statement::Run { referent, target: value });
     }
-    let mut lower = [0u8; 28];
+    let mut lower = [0u8; LONGEST];
     if k.len() > lower.len() {
         return None;
     }
@@ -44,7 +47,7 @@ pub(super) fn general(reader: &mut Reader, key: Span, value: Span) -> Option<Sta
     match &*lower {
         b"checktextureoverride" => copy::check(reader, value),
         b"preset" | b"exclude_preset" => named(reader, Referent::Preset, value)
-            .then_some(Statement::Preset { name: value, exclude: lower.len() > 6 }),
+            .then_some(Statement::Preset { name: value, exclude: *lower == *b"exclude_preset" }),
         b"handling" if is(v, "skip") => Some(Statement::Skip),
         b"handling" if is(v, "abort") => Some(Statement::Abort),
         b"reset_per_frame_limits" => {

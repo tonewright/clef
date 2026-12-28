@@ -11,6 +11,9 @@ use fx_hash::FxSet;
 use crate::{Lowered, Section, Source, Stmt};
 use xxmi_facts::Range;
 
+// A texture's 32-bit hash written whole: one written shorter or longer names no texture a check is of.
+const HASH_DIGITS: usize = 8;
+
 /// The texture-hash sections a check runs, and the hashes they name.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Checks {
@@ -96,7 +99,7 @@ impl Checks {
 fn textures<'p>(program: &'p Lowered, objects: &'p FxSet<&str>) -> impl Iterator<Item = (usize, u32, &'p Section)> {
     let sections = program.sections.iter().enumerate().filter(|(_, section)| section.kind == SectionKind::TextureOverride);
     sections.filter_map(|(at, section)| {
-        let hash = section.hash().filter(|hash| hash.len() == 8 && !objects.contains(hash))?;
+        let hash = section.hash().filter(|hash| hash.len() == HASH_DIGITS && !objects.contains(hash))?;
         Some((at, u32::from_str_radix(hash, 16).ok()?, section))
     })
 }
@@ -193,7 +196,7 @@ fn swapped(program: &Lowered) -> (Vec<(u32, u32)>, Vec<u32>) {
     let (mut swapped, mut checked): (Vec<(u32, u32)>, Vec<u32>) = (Vec::new(), Vec::new());
     if let Some(this) = program.index.this {
         for section in program.sections.iter().filter(|s| s.kind == SectionKind::TextureOverride) {
-            let Some(hash) = section.hash().filter(|h| h.len() == 8).and_then(|h| u32::from_str_radix(h, 16).ok()) else { continue };
+            let Some(hash) = section.hash().filter(|h| h.len() == HASH_DIGITS).and_then(|h| u32::from_str_radix(h, 16).ok()) else { continue };
             handed(program, &section.body, this, 0, &mut |resource| swapped.push((resource, hash)));
         }
     }

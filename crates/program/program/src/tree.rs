@@ -407,7 +407,6 @@ impl<'s> Lower<'_, 's> {
     }
 
     fn bind(&mut self, at: u32) -> Option<Stmt> {
-        const UNLESS_NULL: u16 = 0b100;
         let line = self.list.lines[at as usize];
         let Statement::Copy { destination, source, options } = line.statement else { return None };
         if statement::hands(options) == statement::Hands::Description {
@@ -429,7 +428,7 @@ impl<'s> Lower<'_, 's> {
         }
         let source = plain(source, xxmi_syntax::slot(source));
         let from = if source.eq_ignore_ascii_case("null") { Source::Null } else if pooled && constants(held) { Source::Pool(self.namer.binding(&source)) } else { Source::Binding(self.namer.binding(&source)) };
-        Some(Stmt::Bind { to, from, unless_null: options & UNLESS_NULL != 0, post: line.phase == Phase::Post })
+        Some(Stmt::Bind { to, from, unless_null: options & statement::UNLESS_NULL != 0, post: line.phase == Phase::Post })
     }
 
     fn unphased(&self, at: u32) -> &'s str {

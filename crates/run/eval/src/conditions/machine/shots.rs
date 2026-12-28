@@ -8,10 +8,12 @@ use fx_hash::{FxMap, FxSet};
 use xxmi_program::{Program, Stmt};
 use xxmi_logic::symbolic::{num, unknown, Sym};
 use xxmi_host::Host;
-use super::super::{Holding, Passes, Shader, Shot, HOME, PARAMS, SHADED, STATE, TESTED, WATCHED};
+use super::super::{Holding, Passes, Shader, Shot, CALLED, HOME, PARAMS, SHADED, STATE, TESTED, WATCHED};
 use super::beside::Parameter;
 use super::{Beside, Machine, Path, Phase};
 
+// Set on a shot's program number while a run goes, and taken off by `apart`: a pass another ini's list dispatches, and a
+// draw merged into this one's.
 const AWAY: u32 = 1 << 31;
 const MERGED: u32 = 1 << 30;
 
@@ -353,7 +355,7 @@ impl Machine<'_> {
         if matches!(taken, Taken::Draw) && self.home() && (ranged.is_some() || self.watching.shaded.contains(&id)) {
             let index = &self.program.index;
             let (called, top) = (index.record(self.row, id), index.record(self.row, self.top));
-            self.keep_shot((called, HOME, super::super::ways::CALLED), path, Holding::default());
+            self.keep_shot((called, HOME, CALLED), path, Holding::default());
             self.keep_shot((top, HOME, id as u32), path, Arc::clone(&bound));
         }
         let at = self.shot_at(id);

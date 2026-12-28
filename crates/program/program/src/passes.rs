@@ -102,7 +102,11 @@ impl crate::Index {
     }
 }
 
+// Rounds over the lists before what still changes is left as it stands: real mods settle in five.
 const ROUNDS: usize = 16;
+
+// The slots a mask of `Seen::open` has a bit for: one past them is never said to be left closed. Real mods open 14 at most.
+const OPEN: usize = u64::BITS as usize;
 
 /// Whether a run reaches a dispatch, from whether its section of the ini dispatches or else the name of its target in
 /// another: a `[CustomShader*]` does; `None` where it is a list the ini cannot see into.
@@ -142,7 +146,7 @@ pub(crate) fn read(program: &mut Lowered) {
     let computes = |to: Option<usize>, id: usize| dispatches(to.map(|at| local[at]), elsewhere.get(&id).map(String::as_str)).unwrap_or(false);
     let away = |id: usize| elsewhere.contains_key(&id);
     let open: Vec<u32> = (0..held.len() as u32).filter(|&at| matches!(held[at as usize], Held::Written { .. })).collect();
-    let seen = Seen { computes: &computes, away: &away, held: &held, custom: &custom, open: &open, all: u64::MAX.checked_shr(64 - open.len().min(64) as u32).unwrap_or(0), drawing: custom.contains(&true) };
+    let seen = Seen { computes: &computes, away: &away, held: &held, custom: &custom, open: &open, all: u64::MAX.checked_shr((OPEN - open.len().min(OPEN)) as u32).unwrap_or(0), drawing: custom.contains(&true) };
     let (mut inherited, mut reached) = (vec![Bound::new(); sections.len()], vec![Reached::default(); sections.len()]);
     for _ in 0..ROUNDS {
         let mut changed = false;

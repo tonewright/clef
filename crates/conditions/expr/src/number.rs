@@ -63,6 +63,7 @@ fn exponent(bytes: &[u8], at: usize, marker: u8) -> Option<(usize, i64)> {
         return None;
     }
     let text = std::str::from_utf8(&bytes[at + 1 + sign..at + 1 + sign + count]).ok()?;
+    // A quarter of the range, so that the scale it is added to cannot overflow.
     let magnitude = text.parse::<i64>().unwrap_or(i64::MAX / 4).min(i64::MAX / 4);
     let value = if bytes[at + 1] == b'-' { -magnitude } else { magnitude };
     Some((1 + sign + count, value))
@@ -70,6 +71,7 @@ fn exponent(bytes: &[u8], at: usize, marker: u8) -> Option<(usize, i64)> {
 
 fn decimal(bytes: &[u8]) -> Option<(usize, f32)> {
     let whole = digits(bytes, 0, 10);
+    // Nine digits always fit a `u32`.
     let integer = whole > 0 && whole <= 9 && !matches!(bytes.get(whole), Some(b'.' | b'e' | b'E'));
     if integer {
         let value = bytes[..whole].iter().fold(0u32, |acc, b| acc * 10 + u32::from(b - b'0'));
@@ -124,6 +126,7 @@ fn hexadecimal(bytes: &[u8]) -> Option<(usize, f32)> {
         len += more;
         scale += power;
     }
+    // Far past an f32's exponents either way, and within an `i32`.
     let value = (mantissa * 2f64.powi(scale.clamp(-2000, 2000) as i32)) as f32;
     let underflowed = mantissa != 0.0 && (value == 0.0 || value.is_subnormal());
     Some((len, if underflowed { f32::INFINITY } else { value }))

@@ -67,10 +67,14 @@ fn pass_of(binary: Binary) -> u8 {
     }
 }
 
+// The longest chain folded without allocating: a longer one goes through the loader's passes.
+const OPERANDS: usize = 16;
+const OPERATORS: usize = OPERANDS - 1;
+
 /// Operands alternating with binary operators, nothing else: the loader's passes fold this exactly as
 /// precedence climbing does, so it is folded in one pass. `None` for any other shape.
 fn chain(tokens: &[Token], nodes: &mut Nodes) -> Option<Expr> {
-    if tokens.len() < 3 || tokens.len().is_multiple_of(2) || tokens.len() > 31 {
+    if tokens.len() < 3 || tokens.len().is_multiple_of(2) || tokens.len() > OPERANDS + OPERATORS {
         return None;
     }
     for (index, token) in tokens.iter().enumerate() {
@@ -82,10 +86,10 @@ fn chain(tokens: &[Token], nodes: &mut Nodes) -> Option<Expr> {
             return None;
         }
     }
-    let mut operands: [Expr; 16] = [Expr(0); 16];
-    let mut operators: [Binary; 15] = [Binary::Or; 15];
+    let mut operands = [Expr(0); OPERANDS];
+    let mut operators = [Binary::Or; OPERATORS];
     let (mut values, mut pending) = (0, 0);
-    let mut reduce_top = |operands: &mut [Expr; 16], values: &mut usize, operator: Binary| {
+    let mut reduce_top = |operands: &mut [Expr; OPERANDS], values: &mut usize, operator: Binary| {
         let rhs = operands[*values - 1];
         let lhs = operands[*values - 2];
         operands[*values - 2] = nodes.push(Node::Binary(operator, lhs, rhs));

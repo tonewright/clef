@@ -162,6 +162,7 @@ fn made_up<'a>(texts: impl Iterator<Item = &'a str> + Clone) -> Seen {
     })
 }
 
+// DXGI's BC7, BC3 and BC1, the first two also as sRGB, then R8G8B8A8, and nothing bound.
 const FORMATS: [u32; 7] = [98, 99, 77, 78, 71, 28, 0];
 
 struct Hash(u64);

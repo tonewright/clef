@@ -27,6 +27,7 @@ pub(crate) fn lines(source: &[u8]) -> Lines<'_> {
 
 impl Lines<'_> {
     pub(crate) fn estimate(&self) -> usize {
+        // Most lines are longer than 16 bytes, so this is seldom too few.
         self.read_to / 16 + 1
     }
 }
@@ -58,6 +59,7 @@ impl Iterator for Lines<'_> {
     }
 }
 
+// The lowest and the highest bit of each of eight bytes.
 const LOW: u64 = 0x0101_0101_0101_0101;
 const HIGH: u64 = 0x8080_8080_8080_8080;
 

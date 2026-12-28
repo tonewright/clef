@@ -9,7 +9,7 @@ use fx_hash::{FxBuild, FxMap};
 use xxmi_logic::{Condition, Rows};
 
 use xxmi_logic::{symbolic::{Leaf, Sym}};
-use super::{Binding, Conditions, Param, Run, Shot, When, HOME, PARAMS, SHADED};
+use super::{Binding, Conditions, Param, Run, Shot, When, CALLED, HOME, PARAMS, SHADED};
 
 impl Run<'_> {
     /// The count and first index a `drawindexed` reading a variable drew on this way, where each held a whole number.
@@ -50,8 +50,6 @@ impl Distinct {
 fn key(run: &Run<'_>) -> u64 {
     FxBuild::default().hash_one((&*run.when, &run.bound))
 }
-
-pub(super) const CALLED: u32 = u32::MAX - 3;
 
 impl Conditions {
     /// What [`Self::runs_beside`] is asked by of a `drawindexed` reading a variable, on the line `at` of this program.

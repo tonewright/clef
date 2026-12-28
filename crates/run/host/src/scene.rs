@@ -11,6 +11,9 @@ use xxmi_program::Program;
 use super::Host;
 pub use xxmi_answer::asked::Weighs;
 
+// The screen a mod is taken to be drawn on, the most common one.
+const SCREEN: (f64, f64) = (1920.0, 1080.0);
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Drawn<'s> {
     Shown,
@@ -88,8 +91,8 @@ impl Host for Scene<'_> {
             // not null, which names a pass drawing depth alone, a shadow's.
             "o0" => Some(xxmi_program::Program::BOUND_TARGET),
             "cursor_x" | "cursor_y" | "cursor_screen_x" | "cursor_screen_y" => Some(-1.0),
-            "res_width" | "window_width" => Some(1920.0),
-            "res_height" | "window_height" => Some(1080.0),
+            "res_width" | "window_width" => Some(SCREEN.0),
+            "res_height" | "window_height" => Some(SCREEN.1),
             _ if xxmi_syntax::is_resource(name) => Some(1.0),
             _ => None,
         }

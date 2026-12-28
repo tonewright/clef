@@ -10,6 +10,8 @@ use xxmi_syntax::SectionKind;
 
 use crate::{Index, Lowered, Section, Stmt};
 
+// Every part of a mesh is paired with every section drawing after it, so a few thousand lines could ask for millions of
+// pairs. Past this the mod is given up: real mods seldom have one.
 const PAIRS: usize = 1 << 18;
 
 pub(crate) fn follows(program: &Lowered) -> Vec<(usize, usize)> {

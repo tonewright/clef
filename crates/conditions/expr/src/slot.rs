@@ -179,7 +179,7 @@ pub(crate) fn read(bytes: &[u8]) -> Option<(Register, Option<u32>, bool)> {
 
 pub(crate) fn bracketed(bytes: &[u8]) -> Option<(Slots, &[u8])> {
     let open = bytes.iter().position(|&b| b == b'[').filter(|_| bytes.ends_with(b"]"))?;
-    let mut buffer = [0u8; 24];
+    let mut buffer = [0u8; WORD];
     let slots = lowered(&bytes[..open], &mut buffer).and_then(slots_named)?;
     Some((slots, &bytes[open + 1..bytes.len() - 1]))
 }
@@ -213,7 +213,10 @@ pub fn slot_number(rest: &[u8]) -> Option<u32> {
     scan_unsigned(rest).filter(|(len, _)| *len == rest.len()).map(|(_, number)| number)
 }
 
-pub(crate) fn lowered<'b>(bytes: &[u8], buffer: &'b mut [u8; 24]) -> Option<&'b [u8]> {
+// Room for the longest word a name is held against, `thread_group_count_x` of twenty: a longer name is none of them.
+pub(crate) const WORD: usize = 24;
+
+pub(crate) fn lowered<'b>(bytes: &[u8], buffer: &'b mut [u8; WORD]) -> Option<&'b [u8]> {
     let lower = buffer.get_mut(..bytes.len())?;
     lower.copy_from_slice(bytes);
     lower.make_ascii_lowercase();
@@ -227,6 +230,7 @@ pub(crate) struct Slots {
     pub staged: bool,
 }
 
+// How many slots of each kind D3D11 has, which the loader holds a number to.
 pub(crate) fn slots_named(name: &[u8]) -> Option<Slots> {
     let plain = |held, count| Some(Slots { held, count, ranges: false, staged: true });
     match name {

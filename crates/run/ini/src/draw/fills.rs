@@ -93,9 +93,11 @@ fn met(sources: &BTreeSet<String>, to: &str, filled: &BTreeMap<String, String>) 
     (!filling(end, filled).any(|link| link == to)).then(|| end.to_string())
 }
 
+// A bound, as a mod may write `A = copy B` and `B = copy A`: real mods copy through four at most.
+const COPIES: usize = 9;
+
 pub(super) fn filling<'a>(name: &'a str, filled: &'a BTreeMap<String, String>) -> impl Iterator<Item = &'a str> {
-    // A bound: a mod may write `A = copy B` and `B = copy A`, and nothing in an ini forbids it.
-    std::iter::successors(Some(name), |at| filled.get(*at).map(String::as_str)).take(9)
+    std::iter::successors(Some(name), |at| filled.get(*at).map(String::as_str)).take(COPIES)
 }
 
 #[cfg(test)]

@@ -3,16 +3,19 @@
 
 use crc32c::crc32c_before;
 
-const DYNAMIC: u32 = 2;
-const CONSTANT_BUFFER: u32 = 4;
-const CPU_WRITE: u32 = 0x1_0000;
-const MOST: u32 = 65_536;
+// `D3D11_BUFFER_DESC`'s six numbers as the game fills them in for a constant buffer: its length, `D3D11_USAGE_DYNAMIC`,
+// `D3D11_BIND_CONSTANT_BUFFER`, `D3D11_CPU_ACCESS_WRITE` and two zeros.
+const DESCRIPTION: [u32; 6] = [0, 2, 4, 0x1_0000, 0, 0];
+
+// A constant buffer is whole registers of four floats, and D3D11 lets a shader see 4096 of them.
+const REGISTER: u32 = 16;
+const MOST: u32 = 4096 * REGISTER;
 
 pub(crate) fn bytes(hash: u32) -> Option<u32> {
-    let mut description = [0u8; 24];
-    description.as_chunks_mut::<4>().0.iter_mut().zip([0, DYNAMIC, CONSTANT_BUFFER, CPU_WRITE, 0, 0]).for_each(|(to, field)| *to = field.to_le_bytes());
+    let mut description = [0u8; size_of_val(&DESCRIPTION)];
+    description.as_chunks_mut::<4>().0.iter_mut().zip(DESCRIPTION).for_each(|(to, field)| *to = field.to_le_bytes());
     let bytes = crc32c_before(hash, &description);
-    (bytes.is_multiple_of(16) && (16..=MOST).contains(&bytes)).then_some(bytes)
+    (bytes.is_multiple_of(REGISTER) && (REGISTER..=MOST).contains(&bytes)).then_some(bytes)
 }
 
 #[cfg(test)]

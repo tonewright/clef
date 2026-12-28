@@ -156,6 +156,9 @@ pub enum Fault {
     Unexpected,
 }
 
+// Room for the tokens of nearly any line, so that reading one allocates nothing.
+const TOKENS: usize = 32;
+
 /// Expression nodes, shared by every expression of one read.
 #[derive(Debug, Default, Clone)]
 pub struct Nodes {
@@ -165,7 +168,7 @@ pub struct Nodes {
 
 impl Nodes {
     pub fn with_capacity(nodes: usize) -> Self {
-        Self { nodes: Vec::with_capacity(nodes), tokens: Vec::with_capacity(16) }
+        Self { nodes: Vec::with_capacity(nodes), tokens: Vec::with_capacity(TOKENS) }
     }
 
     pub fn get(&self, expr: Expr) -> Node {
@@ -188,7 +191,7 @@ impl Nodes {
     /// Room for `nodes` more nodes.
     pub fn reserve(&mut self, nodes: usize) {
         self.nodes.reserve(nodes);
-        self.tokens.reserve(32);
+        self.tokens.reserve(TOKENS);
     }
 
     /// Forget every node.

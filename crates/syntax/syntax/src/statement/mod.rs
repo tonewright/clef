@@ -7,7 +7,7 @@ mod general;
 mod variables;
 
 pub use constants::declarations;
-pub use copy::hands;
+pub use copy::{hands, UNLESS_NULL};
 
 use crate::document::{Document, Kind};
 use xxmi_expr::{Context, Expr, Nodes};
@@ -277,6 +277,7 @@ pub fn read_parts_into(parts: &[Part], list: &mut List) {
         scopes: Scopes::new(),
         nodes: std::mem::take(&mut list.nodes),
     };
+    // A guess at the nodes a line takes, to save growing the list: more still fit.
     reader.nodes.reserve(capacity * 3);
     let mut globals: Vec<Option<Statement>> = Vec::new();
     if kind == SectionKind::Constants {

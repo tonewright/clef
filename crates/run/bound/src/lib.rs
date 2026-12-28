@@ -14,7 +14,10 @@ pub use window::Window;
 /// What a slot holds once bound to null.
 pub const NULL: f64 = 0.0;
 
+// A slot the game bound holds a number from GAME up to OWN, and a resource of the mod's its place past OWN.
 const GAME: f64 = 1.0;
+const OWN: f64 = 2.0;
+// A slot is told in the 24 bits below the point and a cell in the 24 below those: an f64 holds 52.
 const SAVED: f64 = (1u64 << 24) as f64;
 
 /// What a binding holds until a line binds it, by its place among the bindings: a `[Resource*]` or a `[Filter*]` itself, a slot what
@@ -28,18 +31,18 @@ pub fn unbound(binding: &str, at: usize) -> f64 {
 
 /// What the resource at the place `at` among the bindings holds of itself.
 pub fn resource(at: usize) -> f64 {
-    at as f64 + 2.0
+    at as f64 + OWN
 }
 
 /// The place among the bindings of the binding whose own value a run's number is, as [`unbound`] spells it, whether
 /// or not a pass wrote into it since.
 pub fn standing(value: f64) -> Option<usize> {
-    (value >= 2.0).then(|| value as usize - 2)
+    (value >= OWN).then_some((value - OWN) as usize)
 }
 
 /// Whether a run's number is what some slot the game bound holds, as [`unbound`] spells it.
 pub fn is_game(value: f64) -> bool {
-    (GAME..2.0).contains(&value)
+    (GAME..OWN).contains(&value)
 }
 
 /// The place among the bindings of the slot whose game texture a run's number is, saved or not, as [`unbound`] spells it.
@@ -80,7 +83,7 @@ pub fn wrote(held: f64, run: usize) -> f64 {
 
 /// The run whose pass wrote what `value` marks, where one did.
 pub fn writer(value: f64) -> Option<usize> {
-    (value >= 2.0).then(|| ((value.fract() * SAVED).round() as usize).checked_sub(1)).flatten()
+    (value >= OWN).then(|| ((value.fract() * SAVED).round() as usize).checked_sub(1)).flatten()
 }
 
 #[cfg(test)]

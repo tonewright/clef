@@ -7,6 +7,7 @@ pub use xxmi_answer::asked::Places;
 /// The bytes of a position: three floats.
 pub const POSITION: usize = 12;
 
+// Four 32-bit numbers, as the passes' `R32G32B32A32` tables hold: a position and a count, or four vertices.
 const TEXEL: usize = 16;
 
 /// Positions by vertex, zeros at a vertex nothing gave one, and which vertices have one.

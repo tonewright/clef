@@ -91,7 +91,8 @@ impl Composing {
 
 /// Whether a sheet the mod draws may be of this DXGI format.
 pub fn drawn_in(format: u32) -> bool {
-    matches!(format, 10 | 11 | 28 | 29 | 35 | 49 | 61 | 87 | 91)
+    let named = dxgi_family::NAMES.get(format as usize);
+    named.is_some_and(|name| matches!(*name, "R16G16B16A16_FLOAT" | "R16G16B16A16_UNORM" | "R8G8B8A8_UNORM" | "R8G8B8A8_UNORM_SRGB" | "R16G16_UNORM" | "R8G8_UNORM" | "R8_UNORM" | "B8G8R8A8_UNORM" | "B8G8R8A8_UNORM_SRGB"))
 }
 
 fn input_left(input: &Input) -> Option<Left> {

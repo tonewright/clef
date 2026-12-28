@@ -144,13 +144,39 @@ is not read, and where an answer can be wrong.
 
 ## Performance
 
-Half of the real mods Clef is tested on are read whole in under 50 ms, and nine in ten in under 0.5 s. The heaviest,
-with a menu of its own and a dozen shaders, takes 12 s. This is one thread of an i9-13900KF, with nothing kept from an
-earlier run. Lend an ask more threads with `Hands`. An answer [kept by your program](docs/DESIGN.md#kept-answers) is
-read back instead. [Comparing answers](docs/COMPARE.md) has the command to time your own mods.
+Half of the real mods Clef is tested on are read whole in under 10 ms, and nine in ten in under 50 ms. The heaviest
+takes 6 s. Seven of them, with what is in their ini files:
 
-Build Clef with `opt-level = 3`. If your tool is built for size, or runs in debug, set it under
-`[profile.release.package."*"]` or `[profile.dev.package."*"]`. Cargo takes this from your workspace alone.
+| Mod | Files | Lines | `if`s | Keys | Draws | First read | Read back |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| One outfit, nothing to switch | 1 | 446 | 32 | 0 | 7 | 5 ms | 1 ms |
+| An outfit with toggles, as most mods are | 1 | 1,184 | 130 | 13 | 30 | 7 ms | 1 ms |
+| Toggles and a menu on screen | 1 | 3,275 | 241 | 24 | 84 | 46 ms | 7 ms |
+| Many files and a menu | 8 | 9,310 | 990 | 30 | 129 | 0.12 s | 14 ms |
+| Very long, but no menu | 7 | 22,356 | 608 | 23 | 185 | 0.37 s | 30 ms |
+| As long, with a menu and three times the `if`s | 4 | 20,125 | 1,806 | 55 | 220 | 1.3 s | 63 ms |
+| One of the heaviest: a menu, and four times the `if`s | 4 | 22,657 | 2,561 | 58 | 243 | 5.6 s | 0.13 s |
+
+**Length alone costs little.** What costs is how many ways the mod can reach a draw. Each `if` on a key, a menu's state or
+the game's textures can split a way in two, and a menu that the mod draws itself is run again for every key it reads. So
+the last mod takes fifteen times as long as one of the same length without a menu.
+
+*Lines* leaves out blank lines and comments. *Read back* is the same question asked again by a program that [kept the
+answer](docs/DESIGN.md#kept-answers). The times are one thread of an i9-13900KF, best of several, with the
+[mimalloc](https://crates.io/crates/mimalloc) allocator. Windows' own allocator takes about a quarter longer.
+
+To see where your own mods stand, run this. It prints the same counts, and writes nothing:
+
+```sh
+cargo run --release -p clef-digest -- <mod folder>...
+```
+
+To make your program fast:
+
+- Build Clef with `opt-level = 3`. If your tool is built for size, or runs in debug, set it under
+  `[profile.release.package."*"]` or `[profile.dev.package."*"]`. Cargo takes this from your workspace alone.
+- Lend a heavy ask more threads with `Hands`.
+- Keep answers, so that only a mod that changed is read again.
 
 ## Crates
 

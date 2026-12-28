@@ -74,7 +74,8 @@ fn said(asked: &Asked) -> Result<(), String> {
         let took = started.elapsed();
         let questions = said.iter().flat_map(|answer| answer.asked.keys()).collect::<BTreeSet<_>>().len();
         let text = spelled(&said);
-        println!("{:>8} ms  {:>3} inis  {:>5} asked  {:016x}  {}", took.as_millis(), inis.len(), questions, fnv_hash::bytes(text.as_bytes()), folder.display());
+        let [lines, ifs, keys, draws] = ["", "if ", "[key", "draw"].map(|word| lines_of(&inis, word));
+        println!("{:>8} ms  {:>3} inis  {:>6} lines  {:>4} ifs  {:>3} keys  {:>4} draws  {:>5} asked  {:016x}  {}", took.as_millis(), inis.len(), lines, ifs, keys, draws, questions, fnv_hash::bytes(text.as_bytes()), folder.display());
         if asked.kept {
             kept(&open, &asks, (&seen, &said))?;
         }
@@ -86,6 +87,11 @@ fn said(asked: &Asked) -> Result<(), String> {
         Some(file) => std::fs::write(file, texts).map_err(|why| format!("{}: {why}", file.display())),
         None => Ok(()),
     }
+}
+
+fn lines_of(inis: &[(String, String)], word: &str) -> usize {
+    let lines = inis.iter().flat_map(|(_, text)| text.lines()).map(str::trim).filter(|line| !line.is_empty() && !line.starts_with(';'));
+    lines.filter(|line| line.get(..word.len()).is_some_and(|start| start.eq_ignore_ascii_case(word))).count()
 }
 
 #[derive(Default)]

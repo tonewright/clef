@@ -54,7 +54,11 @@ question it answers. A rule belongs to the first layer that can hold it.
 - **Fix the cause where it is.** If a change only hides a problem, say so.
 - **Few dependencies**, each named once in the root manifest. A commit that adds one says what it saves.
 - **Comments document the public API**: what an item does and when it fails, never its signature again. Private code and
-  tests have none, except for a hazard or a quirk of the loader that the code cannot show.
+  tests have none, except for a hazard, a quirk of the loader or the reason for a number, which the code cannot show.
+- **No magic numbers.** A number whose meaning its line does not show is a named constant. One that was chosen (a limit, a
+  size, a tolerance), or that comes from the loader, D3D or a file format, also has a one-line comment with its reason or
+  source. A number used in two places is one constant. An obvious one needs neither: 0 or 1, the bits of a byte, a number
+  base, or the length of the word beside it.
 - **Every `.rs` file begins** with `// SPDX-FileCopyrightText: 2026 stringwright` and
   `// SPDX-License-Identifier: GPL-3.0-or-later`. Someone else's file names them in the first line.
 - **Never run `cargo fmt`.** The code is formatted by hand.

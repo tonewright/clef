@@ -54,6 +54,9 @@ shared work nor threads move them. Under a time limit, a slow machine would read
 
 **A mod may name what only another mod holds.** `clef::wanted` says so before opening and `Mod::wants` after. A host lends
 what it finds with `Ini::lent`, or says which variables would be there with `Ini::stating`, and opens the mod again.
+When providers arrive in batches, `Needs::add` keeps the names already read so the host can check the next batch
+without parsing the previous files again. Each batch has its own work limit. Open the full group to check it as a whole.
+`xxmi_syntax::link::locations` gives the spelling and span of each path setting, including the shader stage where applicable.
 
 **Folders opened apart can be played together.** `Mod::interactive` gives a whole answer and a `Control` for each ini, and
 `Sequence` presses keys over the controls of several mods. It and the ask `Pressed` press by one rule, as `clicks` and

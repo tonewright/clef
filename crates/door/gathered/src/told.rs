@@ -30,12 +30,7 @@ impl Told {
         let (writes, mut fills) = written_into(document);
         fills.retain(|ns| !framework.owns_namespace(ns));
         let (mesh, claims) = xxmi_ini::claims(&ini.text);
-        let read = namespace::read_in(&ini.text).map(|(ns, name)| (ns.to_ascii_lowercase(), name.to_ascii_lowercase()));
         Self {
-            namespace: namespace::of_document(document),
-            reads: read.filter(|(ns, name)| !ns.is_empty() && !name.is_empty() && !framework.owns_namespace(ns)).collect(),
-            runs: namespace::ran_in(document),
-            resources: names_in(document),
             writes,
             fills,
             computes: computed_in(document),
@@ -43,6 +38,18 @@ impl Told {
             claims,
             draws: xxmi_ini::drawn(framework, &ini.text).into_iter().collect(),
             constants: document.sections().iter().all(|section| section.kind == SectionKind::Constants),
+            ..Self::names(framework, ini, document)
+        }
+    }
+
+    pub(crate) fn names(framework: &Framework, ini: &Ini, document: &Document) -> Self {
+        let read = namespace::read_in(&ini.text).map(|(ns, name)| (ns.to_ascii_lowercase(), name.to_ascii_lowercase()));
+        Self {
+            namespace: namespace::of_document(document),
+            reads: read.filter(|(ns, name)| !ns.is_empty() && !name.is_empty() && !framework.owns_namespace(ns)).collect(),
+            runs: namespace::ran_in(document),
+            resources: names_in(document),
+            ..Self::default()
         }
     }
 

@@ -5,7 +5,7 @@ use std::path::Path;
 
 use xxmi_syntax::link::fixture::Held;
 use xxmi_syntax::link::{load, Beside, File, Include, Linked, LoadSet, Loaded, Registry};
-use xxmi_syntax::{Names, Origin, Referent, Variable};
+use xxmi_syntax::{link, Names, Origin, Referent, Variable};
 use xxmi_syntax::statement::Statement;
 
 fn disk(files: &[(&str, &str)]) -> Held {
@@ -246,4 +246,15 @@ fn a_name_declared_in_the_file_s_namespace_and_bare_is_the_namespace_s() {
     let files = loaded(&d).0;
     let reached = linked(&files).reaches(2);
     assert_eq!((reached.sections, reached.globals), ([2].into(), [2].into()));
+}
+
+#[test]
+fn locations_keep_the_stage_and_span_beside_the_unquoted_path() {
+    let doc = xxmi_syntax::Document::parse(b"[CustomShaderX]\nps = \"a.hlsl\"\nvs = NULL\n[ResourceA]\nfilename = a.dds", Origin::Included);
+    let at = link::locations(&doc).collect::<Vec<_>>();
+    assert_eq!(at.len(), 2);
+    assert_eq!(link::paths(&doc), [("filename", at[0].path.clone())]);
+    assert_eq!(link::shaders(&doc), [at[1].path.clone()]);
+    assert_eq!((at[1].section, at[1].key, at[1].path.as_str()), (0, "ps", "a.hlsl"));
+    assert_eq!(doc.text(at[1].value), b"\"a.hlsl\"");
 }

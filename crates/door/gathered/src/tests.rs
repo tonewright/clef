@@ -118,3 +118,19 @@ fn a_lent_ini_that_asks_for_too_much_is_read_for_the_variables_it_declares_and_s
     let wants = |ini: Ini| wanted(&WWMI, &[Ini::own(r"Mods\p\a.ini", "[Present]\nrun = CommandList\\Pack\\X\n"), ini]).map(|wants| wants.len());
     assert_eq!([wants(Ini::lent(r"Mods\q\b.ini", &long("$x = "))), wants(Ini::own(r"Mods\p\b.ini", &long("$x = ")))], [Some(0), None]);
 }
+
+#[test]
+fn appended_files_match_fresh_reads_including_late_resource_requests() {
+    let files = [
+        Ini::own("a.ini", "[Present]\n$x = $\\b\\y\nrun = CommandList\\b\\draw\nps-t1 = Resource\\b\\coat"),
+        Ini::lent("b.ini", "namespace=b\n[ResourceHat]\n[Present]\n$x = $\\z\\v\nrun = CommandList\\c\\put"),
+        Ini::lent("c.ini", "namespace=c\n[CommandListPut]\nps-t2=Resource\\b\\hat"),
+        Ini::lent("d.ini", "namespace=b\n[ResourceCoat]\n"),
+    ];
+    let mut needs = Needs::new(&Framework::NONE);
+    for (i, ini) in files.iter().enumerate() {
+        assert_eq!(needs.add(std::slice::from_ref(ini)), wanted(&Framework::NONE, &files[..=i]).as_ref());
+    }
+    assert!(needs.add(&[Ini::own("bad.ini", &"x".repeat(70000))]).is_none());
+    assert!(needs.add(&[]).unwrap().is_empty());
+}

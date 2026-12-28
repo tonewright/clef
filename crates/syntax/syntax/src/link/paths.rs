@@ -43,17 +43,6 @@ fn under<'a, const N: usize>(document: &'a Document, keys: [&'static str; N]) ->
     }))
 }
 
-#[test]
-fn locations_keep_the_stage_and_span_beside_the_unquoted_path() {
-    let doc = Document::parse(b"[CustomShaderX]\nps = \"a.hlsl\"\nvs = NULL\n[ResourceA]\nfilename = a.dds", crate::Origin::Included);
-    let at = locations(&doc).collect::<Vec<_>>();
-    assert_eq!(at.len(), 2);
-    assert_eq!(paths(&doc), [("filename", at[0].path.clone())]);
-    assert_eq!(shaders(&doc), [at[1].path.clone()]);
-    assert_eq!((at[1].section, at[1].key, at[1].path.as_str()), (0, "ps", "a.hlsl"));
-    assert_eq!(doc.text(at[1].value), b"\"a.hlsl\"");
-}
-
 /// `file`, named from the folder `there`, as an ini in the folder `here` names it: no `..` past a folder it goes into.
 pub fn moved(there: &str, here: &str, file: &str) -> String {
     if there.eq_ignore_ascii_case(here) {

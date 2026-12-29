@@ -61,8 +61,8 @@ Add Clef and its framework tables to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-clef = { git = "https://github.com/tonewright/clef", tag = "v0.1.1" }
-xxmi-frameworks = { git = "https://github.com/tonewright/clef", tag = "v0.1.1" }
+clef = { git = "https://github.com/tonewright/clef", tag = "v0.2.0" }
+xxmi-frameworks = { git = "https://github.com/tonewright/clef", tag = "v0.2.0" }
 ```
 
 Before 1.0 the interface may change in any minor version, and the [changelog](CHANGELOG.md) says how to move. Clef is not

@@ -2,13 +2,17 @@
 
 Changes that matter to a program that links Clef, newest first.
 
-## Unreleased
+## 0.2.0
 
-- Merge conditional writes in first-write order without sorting either branch.
+Rebuild cached answers with `READING` 13. When constructing records, set
+`PictureFilter::fingerprint` to `None` for dHash filters and initialize
+`Stated::fingerprint_queries` to an empty vector when there are no queries.
 
-- Conditional pixel texture captures preserve fallback draws. Conflicting filter bindings now report an unknown texture. The reading number is 13.
-- Pool ranges accept copies and references. Literal, locally sized ranges expand into individual bindings.
-- `PictureFilter` now includes `fingerprint`. Use `None` for existing dHash filters. A fingerprint declaration never substitutes a dHash match. Query-only uses appear in `Stated::fingerprint_queries`.
+- Keep fallback draws when a pixel texture may be absent. Report an unknown texture when game state selects between conflicting filter bindings.
+- Expand literal ranges in locally sized pools into individual copies or references.
+- Distinguish fingerprint declarations from dHash filters. Sampled fingerprint distances remain unresolved.
+- Run zero and one worker budgets serially. Nested jobs share the caller's budget.
+- Index conditional writes, skip disjoint draw ranges and reuse shader answers within a trial search.
 
 ## 0.1.1
 

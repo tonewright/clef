@@ -4,7 +4,7 @@ members = ["crates/*/*", "tools/*"]
 exclude = ["tools/checks"]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/tonewright/clef"
@@ -32,13 +32,13 @@ crc32c = { path = "crates/base/crc32c" }
 dxgi-family = { git = "https://github.com/tonewright/tessitura", rev = "303e2c717aa9558aaf7907f91226f0f434de7aca", features = ["serde"] }
 fnv-hash = { path = "crates/base/fnv-hash" }
 fx-hash = { git = "https://github.com/tonewright/tacet", rev = "9f21c6be231d7b249ba30eb8a24cf6a7f127d2e9" }
-key-chord = { git = "https://github.com/tonewright/lexicon", rev = "e68bb672b3be987ebc1716f772505715d948c92c", features = ["capture", "serde", "xxmi"] }
+key-chord = { git = "https://github.com/tonewright/lexicon", rev = "4dab5ae69238ac363e3dd6b2e2ea73b5571ecd6b", features = ["capture", "serde", "xxmi"] }
 packed = { path = "crates/base/packed" }
 side-by-side = { path = "crates/base/side-by-side" }
 tangled = { path = "crates/base/tangled" }
 tacet = { git = "https://github.com/tonewright/tacet", rev = "9f21c6be231d7b249ba30eb8a24cf6a7f127d2e9" }
 texture-name = { path = "crates/base/texture-name" }
-texture-words = { git = "https://github.com/tonewright/lexicon", rev = "e68bb672b3be987ebc1716f772505715d948c92c" }
+texture-words = { git = "https://github.com/tonewright/lexicon", rev = "4dab5ae69238ac363e3dd6b2e2ea73b5571ecd6b" }
 xxmi-answer = { path = "crates/answers/answer" }
 xxmi-blend = { path = "crates/answers/blend" }
 xxmi-bound = { path = "crates/run/bound" }

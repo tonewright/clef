@@ -78,3 +78,40 @@ fn a_scratch_value_a_line_still_to_come_reads_is_joined() {
     let used = format!("[Constants]\nglobal $q = 0\n[CommandListClear]\n$\\Mask\\m = 5\n[TextureOverrideBody]\nhash = 01234567\nrun = CommandList\\Mask\\Set\nrun = CommandList\\Mask\\Use\nif $\\Mask\\shown == 1\n{DRAW}\nendif\n");
     assert_eq!(beside(&[("mine.ini", &used), ("theirs.ini", &shows)])[0].line(line_of(&used, DRAW)), switched);
 }
+
+#[test]
+fn successive_joins_pair_the_last_writes_by_cell_and_keep_the_unwritten_side() {
+    let source = format!("{SWITCH}[TextureOverrideBody]
+hash = 12345678
+match_first_index = 0
+local $n = 0
+local $left = 0
+local $right = 0
+$m = 0
+if $s == 1
+    $m = 8
+    $left = 1
+    $n = 2
+    $m = 3
+else
+    $n = 4
+    $right = 1
+    $m = 5
+endif
+if $s == 1
+    $right = 6
+else
+    $left = 7
+endif
+if $m == 3 && $n == 2 && $left == 1 && $right == 6
+    drawindexed = 3, 0, 0
+endif
+if $m == 5 && $n == 4 && $left == 7 && $right == 1
+    drawindexed = 3, 3, 0
+endif
+");
+    let found = run(&[&source]);
+    let at = |line| found[0].line(line_of(&source, line));
+    assert_eq!(at(DRAW), Condition::term(r"\mask\s", Compare::Eq, 1));
+    assert_eq!(at("drawindexed = 3, 3, 0"), Condition::term(r"\mask\s", Compare::Ne, 1));
+}

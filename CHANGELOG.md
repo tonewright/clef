@@ -4,6 +4,8 @@ Changes that matter to a program that links Clef, newest first.
 
 ## Unreleased
 
+- Merge conditional writes in first-write order without sorting either branch.
+
 - Conditional pixel texture captures preserve fallback draws. Conflicting filter bindings now report an unknown texture. The reading number is 13.
 - Pool ranges accept copies and references. Literal, locally sized ranges expand into individual bindings.
 - `PictureFilter` now includes `fingerprint`. Use `None` for existing dHash filters. A fingerprint declaration never substitutes a dHash match. Query-only uses appear in `Stated::fingerprint_queries`.

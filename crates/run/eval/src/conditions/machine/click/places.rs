@@ -83,7 +83,8 @@ impl Machine<'_> {
             self.held.push(true);
             self.domains.push(Some((0..places[axis].len()).map(|place| place as f64).collect()));
             self.values.push(None);
-            self.stamps.push(0);
+            self.write_index.push(0);
+            self.roles.push(super::super::joined::Role::Variable);
             self.resting.push(false);
         }
         self.state().ready = true;

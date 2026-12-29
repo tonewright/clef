@@ -12,17 +12,17 @@ impl Machine<'_> {
     }
 
     pub(super) fn undo(&mut self, mark: usize) -> Vec<(u32, Option<Sym>)> {
-        self.stamp += 1;
         self.flags.undone(mark);
         let mut after = self.spare.pop().unwrap_or_default();
         for &(slot, _) in &self.journal[mark..] {
-            if self.stamps[slot as usize] != self.stamp {
-                self.stamps[slot as usize] = self.stamp;
-                after.push((slot, self.values[slot as usize].clone()));
+            if self.write_index[slot as usize] == 0 {
+                self.write_index[slot as usize] = 1;
+                after.push((slot, self.values[slot as usize].take()));
             }
         }
         while self.journal.len() > mark {
             let (slot, before) = self.journal.pop().expect("a write to take back");
+            self.write_index[slot as usize] = 0;
             self.values[slot as usize] = before;
             self.forks.wrote(slot as usize);
         }

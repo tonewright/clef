@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use xxmi_logic::{expr::Expr, symbolic::Sym};
-use super::Machine;
+use super::{joined::{role, Role}, Machine};
 
 impl Machine<'_> {
     pub(super) fn flagged(&mut self) {
+        self.roles = (0..self.values.len()).map(|slot| role(self.binding(slot))).collect();
         let home = self.at;
         for q in 0..self.beside.as_ref().map_or(1, |b| b.programs.len()) {
             if self.beside.as_ref().is_some_and(|b| b.home != q && b.cells[q].is_empty()) {
@@ -14,8 +15,8 @@ impl Machine<'_> {
             self.at = q;
             let index = &self.here().index;
             for (at, capture) in self.here().picture_sources() {
-                let cell = self.cell(index.names.len() + at as usize) as u32;
-                *self.picture_sources.entry(cell).or_default() |= capture;
+                let cell = self.cell(index.names.len() + at as usize);
+                self.roles[cell] = if capture || self.roles[cell] == Role::Capture { Role::Capture } else { Role::Source };
             }
             for &at in self.here().fed_flags() {
                 self.flags.flag(self.cell(at));

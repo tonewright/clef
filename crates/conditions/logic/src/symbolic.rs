@@ -31,6 +31,8 @@ pub enum Leaf {
     Lost,
     /// An input, as itself.
     Input(u32),
+    /// A named input whose domain includes fractions. It keeps its identity when copied, but has no integer condition.
+    Fractional(u32),
     /// The loader's `time`, in seconds, times a number: only scaling keeps it, anything else of it is unknown.
     Clock(f64),
     /// Unknown, as what the game binds that no fact states at every draw: kept through what is worked out of it, so a
@@ -47,12 +49,12 @@ pub enum Leaf {
 
 impl Leaf {
     /// What it comes to where it is worked with rather than kept: a screen's side as the model's number, one of several
-    /// numbers as unknown.
+    /// numbers or an input that can hold fractions as unknown.
     pub fn modelled(self) -> Leaf {
         match self {
             Self::Screen(_, n) if n.is_nan() => Self::Unknown,
             Self::Screen(_, n) => Self::Num(n),
-            Self::Either(_) => Self::Unknown,
+            Self::Either(_) | Self::Fractional(_) => Self::Unknown,
             other => other,
         }
     }
@@ -68,7 +70,7 @@ impl PartialEq for Leaf {
         match (self, other) {
             (Self::Num(a), Self::Num(b)) => a.to_bits() == b.to_bits(),
             (Self::Unknown, Self::Unknown) | (Self::Lost, Self::Lost) => true,
-            (Self::Input(a), Self::Input(b)) => a == b,
+            (Self::Input(a), Self::Input(b)) | (Self::Fractional(a), Self::Fractional(b)) => a == b,
             (Self::Clock(a), Self::Clock(b)) => a.to_bits() == b.to_bits(),
             (Self::Sighted(a), Self::Sighted(b)) => a.to_bits() == b.to_bits(),
             (Self::Screen(a, x), Self::Screen(b, y)) => a == b && x.to_bits() == y.to_bits(),
@@ -91,6 +93,7 @@ impl Hash for Leaf {
             Self::Screen(side, model) => (5u8, *side, model.to_bits()).hash(state),
             Self::Either(values) => (6u8, *values).hash(state),
             Self::Lost => 7u8.hash(state),
+            Self::Fractional(slot) => (8u8, *slot).hash(state),
         }
     }
 }
@@ -167,6 +170,7 @@ pub fn worked(value: Sym) -> Sym {
 pub fn spelled(value: &Sym, domain: Domain, memo: &Memo) -> Sym {
     value.bind(|held| match held {
         Leaf::Input(slot) => over(*slot, domain, memo, num),
+        Leaf::Fractional(_) => unknown(),
         other => Diagram::leaf(*other),
     })
 }
@@ -341,7 +345,7 @@ impl Memo {
         let work = || condition.bind(|leaf| match &leaf.modelled() {
             Leaf::Num(n) if *n != 0.0 => taken.clone(),
             Leaf::Num(_) => passed.clone(),
-            Leaf::Unknown | Leaf::Clock(_) | Leaf::Screen(..) | Leaf::Either(_) => agreed(Leaf::Unknown),
+            Leaf::Unknown | Leaf::Clock(_) | Leaf::Screen(..) | Leaf::Either(_) | Leaf::Fractional(_) => agreed(Leaf::Unknown),
             &mark @ (Leaf::Lost | Leaf::Sighted(_)) => agreed(mark),
             Leaf::Input(slot) => self.compared(*slot, Compare::Ne, 0).select(taken, passed),
         });
@@ -360,7 +364,7 @@ impl Memo {
         let of = |leaf: &Leaf| match &leaf.modelled() {
             Leaf::Num(n) => Diagram::leaf((*n != 0.0) == taken),
             Leaf::Sighted(colour) if !colour.is_nan() => Diagram::leaf((*colour != 0.0) == taken),
-            Leaf::Unknown | Leaf::Lost | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) => Diagram::always(),
+            Leaf::Unknown | Leaf::Lost | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) | Leaf::Fractional(_) => Diagram::always(),
             Leaf::Input(slot) => self.compared(*slot, if taken { Compare::Ne } else { Compare::Eq }, 0),
         };
         if let Some(leaf) = value.constant() {
@@ -515,7 +519,7 @@ fn lifted(value: &Sym, op: Unary, domain: Domain, memo: &Memo) -> Sym {
     memo.within(|| value.bind(|held| match &held.modelled() {
         Leaf::Num(n) => leaf(unary(op, *n)),
         Leaf::Lost => lost(),
-        Leaf::Unknown | Leaf::Clock(_) | Leaf::Screen(..) | Leaf::Either(_) => unknown(),
+        Leaf::Unknown | Leaf::Clock(_) | Leaf::Screen(..) | Leaf::Either(_) | Leaf::Fractional(_) => unknown(),
         Leaf::Sighted(colour) => sighted(known(*colour, 0.0, |x, _| unary(op, x))),
         Leaf::Input(slot) => over(*slot, domain, memo, |v| leaf(unary(op, v))),
     }))
@@ -578,7 +582,7 @@ fn combine(op: Op, a: Leaf, b: Leaf, domain: Domain, memo: &Memo) -> Sym {
         (Leaf::Sighted(_), _) | (_, Leaf::Sighted(_)) => sighted(known(colour(a), colour(b), |x, y| apply(op, x, y))),
         (Leaf::Clock(scale), Leaf::Num(by)) | (Leaf::Num(by), Leaf::Clock(scale)) if op == Op::Mul => clock(scale * by),
         (Leaf::Clock(scale), Leaf::Num(by)) if op == Op::Div && by != 0.0 => clock(scale / by),
-        (Leaf::Clock(_) | Leaf::Screen(..) | Leaf::Either(_), _) | (_, Leaf::Clock(_) | Leaf::Screen(..) | Leaf::Either(_)) => unknown(),
+        (Leaf::Clock(_) | Leaf::Screen(..) | Leaf::Either(_) | Leaf::Fractional(_), _) | (_, Leaf::Clock(_) | Leaf::Screen(..) | Leaf::Either(_) | Leaf::Fractional(_)) => unknown(),
         (Leaf::Input(slot), Leaf::Num(y)) if comparison(op).is_some() && whole(y).is_some() => {
             memo.picked(comparison(op).expect("a comparison"), slot, whole(y).expect("a whole number"))
         }

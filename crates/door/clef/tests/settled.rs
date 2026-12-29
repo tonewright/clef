@@ -100,6 +100,13 @@ fn a_switch_a_draw_or_a_key_tests_between_two_whole_numbers_is_named_and_a_slide
         let ini = format!("[Constants]\nglobal persist $x = 0\nglobal $z = 0\n[KeyX]\nkey = X\ntype = cycle\n$x = {steps}\n[KeyZ]\nkey = Z\ntype = cycle\n$z = 0,1\n{lines}\n");
         drawn(&[ini], "x", 0).1
     };
+    let branch = |steps: &str, at| {
+        let ini = format!("[Constants]\nglobal persist $x = 0\n[KeyX]\nkey = X\ntype = cycle\n$x = {steps}\n{PART}if $x != 0\ndrawindexed = 3, 0, 0\nelse\ndrawindexed = 6, 3, 0\nendif\n");
+        drawn(&[ini], "x", at)
+    };
+    assert_eq!(branch("0,0.5", 0), (vec![3, 6], 1));
+    assert_eq!(branch("0,1", 0), (vec![6], 0));
+    assert_eq!(branch("0,1", 1), (vec![3], 0));
     let draw = format!("{PART}if $x == 1.5\ndrawindexed = 30, 0, 0\nendif");
     assert_eq!([named("0.5,1.5", &draw), named("0.5,1.5", "condition = $x == 1.5"), named("0,1,2", &draw)], [1, 1, 0]);
     assert_eq!(named("0.5,1.5", "[Present]\nif $x < 0\n$x = 0\nendif"), 0);

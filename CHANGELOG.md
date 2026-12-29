@@ -2,6 +2,21 @@
 
 Changes that matter to a program that links Clef, newest first.
 
+## 0.2.0
+
+Rebuild cached answers with `READING` 16. When constructing records, set
+`PictureFilter::fingerprint` to `None` for dHash filters and initialize
+`Stated::fingerprint_queries` to an empty vector when there are no queries.
+Code matching `xxmi_logic::symbolic::Leaf` must handle `Fractional`. It keeps
+the input slot for shader parameters and menu placement.
+
+- Keep both possible draws when a switch can hold fractions and an integer condition cannot distinguish them.
+- Keep fallback draws when a pixel texture may be absent. Report an unknown texture when game state selects between conflicting filter bindings.
+- Expand literal ranges in locally sized pools into individual copies or references.
+- Distinguish fingerprint declarations from dHash filters. Sampled fingerprint distances remain unresolved.
+- Run zero and one worker budgets serially. Nested jobs share the caller's budget.
+- Index conditional writes, skip disjoint draw ranges and reuse shader answers within a trial search.
+
 ## 0.1.1
 
 No answer changes, and answers kept by 0.1.0 are still read.

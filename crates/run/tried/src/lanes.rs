@@ -156,7 +156,24 @@ impl<S: Copy + PartialEq, A: Clone + PartialEq, X: Clone> Lanes<S, A, X> {
                 continue;
             }
             let shader = lane.runs[0];
-            let again = done.iter().rposition(|trial| lane.held.enters(&trial.done, fresh) && answers(&trial.done.asked, shader) == trial.told);
+            // Trials often ask the same questions under different shaders. The
+            // answers for this shader are valid only for this section and lane.
+            let mut last: Option<(&Asked, Vec<Value>)> = None;
+            let again = done.iter().rposition(|trial| {
+                if !lane.held.enters(&trial.done, fresh) {
+                    return false;
+                }
+                let asked = &trial.done.asked;
+                if let Some((had, told)) = &last {
+                    if *had == asked {
+                        return *told == trial.told;
+                    }
+                }
+                let told = answers(asked, shader);
+                let same = told == trial.told;
+                last = Some((asked, told));
+                same
+            });
             let spent = lane.spent.clone();
             let which = again.unwrap_or_else(|| {
                 let one = runs.run(lane, shader);
@@ -248,6 +265,21 @@ mod tests {
         let spent = Spent::default();
         (0..count).for_each(|_| spent.statement());
         format!("{spent:?}")
+    }
+
+    #[test]
+    fn equal_questions_share_answers_only_within_one_shader_search() {
+        let calls = std::cell::Cell::new(0);
+        let answers = |_: &Asked, run: usize| {
+            calls.set(calls.get() + 1);
+            vec![Value::Num(run as f64)]
+        };
+        let mut lanes = lanes(4);
+        lanes.section(&Section { at: 0, part: Some(0), fresh: &|_| false, answers: &answers }, &mut Counted::default());
+        // Four trials, six checks to split the remaining runs and three searches
+        // through prior trials. A search answers the same questions once.
+        assert_eq!(lanes.trials, 4);
+        assert_eq!(calls.get(), 4 + 6 + 3);
     }
 
     #[test]

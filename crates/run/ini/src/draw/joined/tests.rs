@@ -147,3 +147,21 @@ fn an_object_an_ini_building_a_palette_draws_in_several_branches_draws_each_bran
     assert_eq!(drawn([&zero, &one, &own]), [file("I0"), file("I1"), vec![None]]);
     assert_eq!(drawn([&own, &bare, &own]), [vec![None], vec![], vec![None]]);
 }
+
+#[test]
+fn only_overlapping_ranges_cover_a_layer_and_a_gap_stays_open() {
+    let layered = |next| {
+        let ini = wrapped(&format!("match_first_index = 0
+match_index_count = 60
+drawindexed = 9, 0, 0
+drawindexed = 6, 9, 0
+drawindexed = 6, {next}, 0
+drawindexed = 9, 21, 0
+run = CustomShaderFilm
+[CustomShaderFilm]
+ps = Film.hlsl
+drawindexed = 12, 9, 0"));
+        draws(&ini).layers.len()
+    };
+    assert_eq!((layered(15), layered(18)), (1, 0));
+}

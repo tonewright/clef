@@ -125,7 +125,12 @@ impl<'a> Machine<'a> {
         self.click = Some(Box::new(Click { tables, home, hover: true, press: false, over: false, axes, cuts: Default::default(), laps: None, placed: Vec::new(), pins: FxMap::default(), places: Default::default(), ready: false, first: self.values.len(), points: RefCell::default(), spreads: RefCell::default(), turned: Vec::new(), placing: Vec::new(), dragged: Vec::new() }));
         self.hovering(tables, home);
         let (first, waits) = (self.initial(), self.among(tables, |table| &table.waits));
-        self.state().dragged = self.among(tables, |table| &table.drags);
+        let dragged = self.among(tables, |table| &table.drags);
+        // Trace a drag back through clamping before the placement pass pins the coordinate to its initial value.
+        for &cell in &dragged {
+            if let Some(&Leaf::Fractional(slot)) = self.resolved(cell as u32, &self.values[cell]).constant() { self.values[cell] = Some(input(slot)); }
+        }
+        self.state().dragged = dragged;
         let (mut turned, mut opens): (Vec<(usize, f64)>, FxMap<usize, f64>) = Default::default();
         for (&cell, &at) in &first {
             let rest = self.resolved(cell as u32, &self.values[cell]);
@@ -154,7 +159,7 @@ impl<'a> Machine<'a> {
             let hovered = self.values.clone();
             self.state().hover = false;
             self.frame(sections);
-            if page.held.iter().any(|&(cell, at)| self.spread(&self.resolved(cell as u32, &self.values[cell]))[0][0].constant() != Some(&Leaf::Num(at))) {
+            if page.held.iter().any(|&(cell, at)| self.resolved(cell as u32, &self.values[cell]).fixed(NAMES[0], 0).fixed(NAMES[1], 0).constant() != Some(&Leaf::Num(at))) {
                 self.pressing = false;
                 self.click = None;
                 return Some(Found::default());
@@ -306,12 +311,6 @@ impl<'a> Machine<'a> {
         let mut found: Vec<(When, Writes, [usize; 2])> = Vec::new();
         let mut seen: FxMap<(When, Writes), ()> = FxMap::default();
         for (x, y) in (0..places[0].len()).flat_map(|x| (0..places[1].len()).map(move |y| (x, y))) {
-            let writes: Writes = changed
-                .iter()
-                .enumerate()
-                .filter(|(n, (_, at, itself))| at[x][y] != *itself && !(outside && at[x][y] == at[0][0]) && lone.as_ref().is_none_or(|lone| lone[*n][x][y] != at[x][y]))
-                .map(|(_, (cell, at, _))| (*cell, at[x][y].clone()))
-                .collect();
             if guards[x][y].is_never() {
                 continue;
             }
@@ -330,13 +329,19 @@ impl<'a> Machine<'a> {
                     turns.push((turn, Press { key: key.clone(), at: (places[0][x], places[1][y]) }));
                 }
             }
-            let writes: Writes = writes.into_iter().filter(|(_, value)| !(turning && unknown(value))).collect();
-            if writes.is_empty() {
-                continue;
-            }
-            if seen.insert((guards[x][y].clone(), writes.clone()), ()).is_none() {
+            let writes: Writes = changed
+                .iter()
+                .enumerate()
+                .filter(|(n, (_, at, itself))| at[x][y] != *itself && !(outside && at[x][y] == at[0][0]) && lone.as_ref().is_none_or(|lone| lone[*n][x][y] != at[x][y]))
+                .filter(|(_, (_, at, _))| !turning || !unknown(&at[x][y]))
+                .map(|(_, (cell, at, _))| (*cell, at[x][y].clone()))
+                .collect();
+            if !writes.is_empty() && seen.insert((guards[x][y].clone(), writes.clone()), ()).is_none() {
                 found.push((guards[x][y].clone(), writes, [x, y]));
             }
+        }
+        if found.is_empty() {
+            return Vec::new();
         }
         let held: Vec<(String, f64)> = click.placed.iter().filter_map(|cell| Some((names[*cell].clone(), *click.pins.get(cell)?))).collect();
         let cell_of = |name: &str| self.program.index.slots.get(name).copied().or_else(|| names.iter().position(|had| had == name));
@@ -354,7 +359,7 @@ impl<'a> Machine<'a> {
                     _ => None,
                 }
             };
-            moving.iter().filter_map(|(cell, spread)| Some((names[*cell].clone(), at(spread)?))).collect()
+            moving.iter().filter_map(|(cell, spread)| at(spread).map(|value| (names[*cell].clone(), value))).collect()
         };
         found
             .into_iter()

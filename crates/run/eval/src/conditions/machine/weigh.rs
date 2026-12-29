@@ -26,12 +26,6 @@ impl Machine<'_> {
         lost()
     }
 
-    // A condition is over whole numbers, so none tells a draw a value between two of them decides.
-    fn fractional(&self) -> impl Iterator<Item = String> + '_ {
-        let moves = |slot: &usize| self.domains.get(*slot).and_then(Option::as_ref).is_some_and(|values| values.iter().any(|value| value.fract() != 0.0));
-        self.program.deciding().into_iter().filter(moves).map(|slot| format!("${}", self.program.index.names[slot]))
-    }
-
     pub(super) fn given_up(&self) -> Vec<String> {
         let names = self.memo.names();
         let spelled = |cell: usize| match names[cell].as_str() {
@@ -39,7 +33,8 @@ impl Machine<'_> {
             name => Some(xxmi_program::parameter_of(name).map_or_else(|| format!("${name}"), str::to_string)),
         };
         let mut out: Vec<String> = self.given_up.iter().enumerate().filter(|(_, up)| **up).filter_map(|(cell, _)| spelled(cell)).collect();
-        out.extend(self.fractional());
+        let fractional = |slot: &usize| matches!(self.fallback[*slot].constant(), Some(Leaf::Fractional(_)));
+        out.extend(self.program.deciding().into_iter().filter(fractional).map(|slot| format!("${}", self.program.index.names[slot])));
         out.extend(self.work.wide.iter().map(|section| format!("[{section}]")));
         out.sort_unstable();
         out.dedup();

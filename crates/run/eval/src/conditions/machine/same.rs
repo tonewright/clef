@@ -55,7 +55,7 @@ impl Machine<'_> {
             Leaf::Lost => Leaf::Lost,
             _ => Leaf::Unknown,
         };
-        held.leaves().any(|leaf| matches!(leaf, Leaf::Lost | Leaf::Num(NULL)) || target && !game(leaf)).then(|| held.map(filled))
+        held.leaves().any(|leaf| matches!(leaf, Leaf::Lost | Leaf::Num(NULL)) || *leaf == Leaf::Unknown && self.roles[cell] == super::joined::Role::Capture || target && !game(leaf)).then(|| held.map(filled))
     }
 
     pub(super) fn held_read(&self, atom: usize) -> Option<Sym> {

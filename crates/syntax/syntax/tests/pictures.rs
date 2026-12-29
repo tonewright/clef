@@ -46,7 +46,7 @@ fn a_filter_stands_for_another_filter_or_for_itself_again() {
 
 #[test]
 fn a_filter_is_read_by_its_identity_format_and_confidence_and_nothing_else() {
-    for line in ["$x = @FilterA", "$x = FilterA->Format", "$x = filtera->CONFIDENCE", "$x = ResourceFoo->HammingDistance(FilterA)"] {
+    for line in ["$x = @FilterA", "$x = FilterA->Format", "$x = filtera->CONFIDENCE", "$x = ResourceFoo->HammingDistance(FilterA)", "$x = ps-t0->FingerprintDistance(FilterA)"] {
         assert!(matches!(read(line).1, Statement::Assign { .. }), "{line}");
     }
     for line in ["$x = FilterA", "$x = @FilterA->Format", "$x = FilterA->HammingDistance(FilterB)", "$x = @FilterC", "ResourceFoo = @FilterA"] {

@@ -77,15 +77,12 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
     let mut held = vec![false; total];
     let mut domains: Vec<Option<Box<[f64]>>> = vec![None; total];
     let mut named: Vec<String> = index.names.iter().cloned().chain(index.bindings.iter().map(|_| String::new())).chain(beside.iter().flat_map(Beside::named).map(str::to_string)).collect();
-    let switch = |name: &str| inputs.switch(name);
     let mut fallback: Vec<Sym> = (0..slots)
         .map(|slot| {
             let name = &index.names[slot];
-            let input = || input(slot as u32);
-            if let Some(values) = switch(name) {
+            if let Some(values) = inputs.switch(name) {
                 held[slot] = true;
-                domains[slot] = Some(values.clone().into());
-                return input();
+                return copied::switch(slot, values, &mut domains[slot]);
             }
             if program.zero[slot] {
                 return num(given.starts.get(name).copied().unwrap_or(0.0));
@@ -98,7 +95,7 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
                 None if inputs.hosted.contains(name.as_str()) => unknown(),
                 None => {
                     held[slot] = true;
-                    input()
+                    input(slot as u32)
                 }
             }
         })
@@ -109,10 +106,9 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
     for (at, cell) in extra.iter().enumerate() {
         let here = slots + index.bindings.len() + at;
         fallback.push(match cell {
-            Cell::Variable { name: Some(name), .. } if switch(name).is_some() => {
+            Cell::Variable { name: Some(name), .. } if inputs.switch(name).is_some() => {
                 held[here] = true;
-                domains[here] = switch(name).map(|values| values.clone().into());
-                input(here as u32)
+                copied::switch(here, &inputs.values[name], &mut domains[here])
             }
             Cell::Variable { zero: true, name } => num(name.as_ref().and_then(|name| given.starts.get(name)).copied().unwrap_or(0.0)),
             Cell::Variable { name, .. } => name.as_ref().and_then(|name| given.variables.get(name)).cloned().unwrap_or_else(unknown),
@@ -177,8 +173,8 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
         journal: Vec::new(),
         forks: xxmi_logic::forks::Forks::default(),
         flags: xxmi_logic::flags::Flags::default(),
-        stamps: vec![0; total],
-        stamp: 0,
+        roles: Vec::new(),
+        write_index: vec![0; total],
         row: 0,
         parted: false,
         savers: vec![None; total].into(),
@@ -187,7 +183,6 @@ fn work(program: &Program, host: &dyn Host, inputs: &Inputs, given: &Given, mut 
         memo,
         spare: Vec::new(),
         holdings: Holdings::default(),
-        slots: Vec::new(),
         engine,
         pictured,
         look,
@@ -366,8 +361,8 @@ struct Machine<'a> {
     journal: Vec<(u32, Option<Sym>)>,
     forks: xxmi_logic::forks::Forks<joined::Side>,
     flags: xxmi_logic::flags::Flags,
-    stamps: Vec<u32>,
-    stamp: u32,
+    roles: Vec<joined::Role>,
+    write_index: Vec<u32>,
     row: usize,
     parted: bool,
     savers: Cells<super::Saver>,
@@ -375,7 +370,6 @@ struct Machine<'a> {
     took: laps::Took,
     memo: Memo,
     spare: Vec<Vec<(u32, Option<Sym>)>>,
-    slots: Vec<Vec<u32>>,
     engine: engine::Engine,
     pictured: xxmi_program::PictureCells,
     look: Option<u32>,

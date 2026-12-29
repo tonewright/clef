@@ -148,3 +148,14 @@ fn a_register_bound_under_one_test_of_several_or_where_its_picture_is_another_or
     let held = drawn("if ps-t7->HammingDistance(FilterHair) == 0\n    ResourceUse = ref ResourceHair\n    ps-t7 = ref ResourceUse\nendif\ndrawindexed = 100, 0, 0", "");
     assert!(worn(&held, "drawindexed = 100, 0, 0", 1).is_empty());
 }
+
+#[test]
+fn a_filter_keeps_only_the_texture_both_paths_agree_on() {
+    for (slot, bind) in [("ps-t[FilterHair]", ""), ("ResourceFallback", "ps-t[FilterHair] = ref ResourceFallback\n"), ("ResourceFirst", "ResourceFallback = ref ResourceFirst\nps-t[FilterHair] = ref ResourceFallback\n")] {
+        for (before, other, expected) in [("", "Other", "unknown"), ("ResourceHair", "Other", "unknown"), ("", "Hair", "resourcehair")] {
+            let first = if before.is_empty() { String::new() } else { format!("{slot} = ref {before}\n") };
+            let source = drawn(&format!("{first}if ps-t3->format == 99\n    {slot} = ref ResourceHair\nelse\n    {slot} = ref Resource{other}\nendif\n{bind}drawindexed = 100, 0, 0"), "[ResourceFirst]");
+            assert_eq!(at(&source, "drawindexed = 100, 0, 0"), bound(&[("ps-t[filterhair]", expected)]), "{source}");
+        }
+    }
+}

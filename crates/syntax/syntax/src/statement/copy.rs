@@ -132,6 +132,9 @@ pub(super) fn resource_copy(reader: &mut Reader, key: Span, value: Span) -> Opti
     if destination.evaluation() == Evaluation::SlotRange || source.evaluation() == Evaluation::SlotRange {
         return slot_range(&destination, &source).then_some(copy);
     }
+    if destination.evaluation() == Evaluation::PoolRange || source.evaluation() == Evaluation::PoolRange {
+        return (destination.evaluation() == Evaluation::PoolRange && source.evaluation() == Evaluation::PoolRange).then_some(copy);
+    }
     match source.kind() {
         Type::Variable => None,
         Type::Pool if destination.kind() != Type::Pool || options & COPY != 0 => None,

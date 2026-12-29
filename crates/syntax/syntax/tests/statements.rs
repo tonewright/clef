@@ -233,6 +233,23 @@ fn a_slot_numbered_by_an_expression_is_a_slot_of_its_kind() {
 }
 
 #[test]
+fn a_pool_range_pairs_only_with_another_range_and_accepts_copy_as_well_as_ref() {
+    for line in [
+        "PoolFoo[0:3] = copy PoolBar[1:4]",
+        "PoolFoo[-1:$x] = ref PoolFoo[0:3] unless_null",
+    ] {
+        assert!(matches!(pooled(line), Statement::Copy { .. }), "{line}");
+    }
+    for line in [
+        "PoolFoo[0:3] = ref PoolBar", "PoolFoo = ref PoolBar[0:3]",
+        "PoolFoo[0:3] = ref PoolBar[1]", "PoolFoo[0] = ref PoolBar[0:3]",
+        "PoolFoo[0:3] = ResourceFoo", "PoolFoo[0:3] = null",
+    ] {
+        assert_eq!(pooled(line), Statement::Unrecognised, "{line}");
+    }
+}
+
+#[test]
 fn a_slot_range_binds_a_pool_range_a_resource_or_null_and_fills_a_pool_range() {
     assert!(matches!(pooled("ps-t[0:9] = ref PoolFoo[0:9]"), Statement::Copy { .. }));
     assert!(matches!(pooled("ps-t[0:3] = ref ResourceFoo"), Statement::Copy { .. }));

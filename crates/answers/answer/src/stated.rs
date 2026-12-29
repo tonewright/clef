@@ -35,6 +35,8 @@ pub struct Stated {
     pub textures_read: Vec<u32>,
     /// The pixel-stage constant buffer registers its conditions read.
     pub buffers_read: Vec<u32>,
+    /// Resource expressions whose result needs a sampled texture fingerprint.
+    pub fingerprint_queries: Vec<String>,
     /// Each test of a constant buffer's size, in a part it matches, that no tag asks the size bound there.
     pub unmatched: Vec<Unmatched>,
     /// The hashes, lowercased, of the game textures it swaps only while one of its own draws is on screen.

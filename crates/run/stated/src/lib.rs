@@ -21,6 +21,7 @@ pub fn stated(framework: &Framework, program: &Program, menu: &Menu, assignments
         keys: program.keys().iter().map(|key| key_section(program, key)).collect(),
         textures_read: program.textures_read(),
         buffers_read: program.buffers_read(),
+        fingerprint_queries: program.index.atoms.iter().filter(|atom| atom.contains("->fingerprintdistance(")).cloned().collect(),
         unmatched: program.unmatched(framework.tags()),
         shown_only: program.shown_only(),
         layouts: program.layouts().into_iter().cloned().collect(),

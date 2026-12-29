@@ -34,7 +34,7 @@ pub fn pieces<'d>(
     let name_of = |slot: u32| names.get(slot as usize).map(String::as_str);
     let known = |own: &str, leaf: &Leaf| match leaf.modelled() {
         Leaf::Num(_) => true,
-        Leaf::Unknown | Leaf::Lost | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) => false,
+        Leaf::Unknown | Leaf::Lost | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) | Leaf::Fractional(_) => false,
         Leaf::Input(slot) => name_of(slot).is_some_and(|name| name == own || domain(name).is_some()),
     };
     let itself = |name: &str| -> Sym {
@@ -76,7 +76,7 @@ pub fn pieces<'d>(
             Post::Fixed(value) => value.bind(|leaf| match leaf.modelled() {
                 Leaf::Num(n) => Diagram::leaf((from == i64::MIN || n >= from as f64) && (to == i64::MAX || n < to as f64)),
                 Leaf::Input(u32::MAX) => range(name, from, to),
-                Leaf::Unknown | Leaf::Lost | Leaf::Input(_) | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) => Diagram::never(),
+                Leaf::Unknown | Leaf::Lost | Leaf::Input(_) | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) | Leaf::Fractional(_) => Diagram::never(),
             }),
             Post::Itself => range(name, from, to),
             Post::Unsaid => {
@@ -106,7 +106,7 @@ pub fn pieces<'d>(
                 Leaf::Num(n) => num(n),
                 Leaf::Input(slot) => name_of(slot).map_or_else(unknown, |var| held(var, own)),
                 Leaf::Lost => lost(),
-                Leaf::Unknown | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) => unknown(),
+                Leaf::Unknown | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) | Leaf::Fractional(_) => unknown(),
             };
             composed = taken.select(&leaf, &composed);
         }

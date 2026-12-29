@@ -3,10 +3,16 @@
 
 use fx_hash::FxMap;
 
-use xxmi_logic::{symbolic::{input, Sym}};
+use xxmi_logic::symbolic::{input, Leaf, Sym};
 use xxmi_given::Inputs;
 
 pub(super) type Cells<'a> = (&'a mut [Sym], &'a mut [bool], &'a mut [Option<Box<[f64]>>]);
+
+// Conditions use integers. A fractional switch cannot safely take either side of an integer comparison.
+pub(super) fn switch(cell: usize, values: &[f64], domain: &mut Option<Box<[f64]>>) -> Sym {
+    *domain = Some(values.into());
+    if values.iter().any(|value| value.fract() != 0.0) { Sym::leaf(Leaf::Fractional(cell as u32)) } else { input(cell as u32) }
+}
 
 pub(super) fn answer(named: &mut [String], inputs: &Inputs, (fallback, held, domains): Cells<'_>) {
     if inputs.copies.is_empty() {
@@ -19,7 +25,7 @@ pub(super) fn answer(named: &mut [String], inputs: &Inputs, (fallback, held, dom
         match cells.get(source.as_str()) {
             Some(&from) => (fallback[cell], domains[cell]) = (fallback[from].clone(), domains[from].clone()),
             None => {
-                (fallback[cell], domains[cell]) = (input(cell as u32), inputs.switch(source).map(|values| values.clone().into()));
+                fallback[cell] = switch(cell, &inputs.values[source], &mut domains[cell]);
                 cells.insert(source, cell);
                 renamed.push((cell, source.clone()));
             }

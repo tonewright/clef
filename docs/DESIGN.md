@@ -43,6 +43,8 @@ rests on come with it, in an order of their own, and are the same at any number 
 runs an ini. An answer holds no program. What a caller may want of one, such as a key's section or the registers it
 tests, is told beside the draws, in `Stated`.
 
+A picture filter carries its [fingerprint status](EXPRESSIONS.md#fingerprint-filters) so a host can explain an unsupported match without interpreting the ini a second time.
+
 **What cannot be worked out is unknown.** What it decides may then happen in any state, so a draw behind it counts as made.
 A value or an `if` that grows past the limits is named in `Draws::given_up`, and what a test asked of the game is in
 `Answer::asked`. The rest is answered. A mod that nests too deep, runs too
@@ -164,8 +166,9 @@ Not yet done:
   state, and nothing in the answer says that it hangs on `$t`.
 - **A timer that stops by itself**, `if $t < 5` then `$t = $t + 1`, stands where it starts, as a counter does: what it
   shows once it has run out is not told. No real mod known has one.
-- **A test between two whole numbers.** A condition is over whole numbers, so a switch that holds fractions, where a draw
-  or a key hangs by it, is named among what was given up.
+- **A switch that can hold fractions.** Conditions use whole numbers. The symbolic run keeps the input slot for shader
+  parameters and for locating a dragged window. In a condition its value is unknown. A draw or key that tests it
+  names it in `given_up`. Other switches still constrain the draw.
 - **A draw made twice in one pass at one state**, wearing another texture each time, plainly and by a shader or by two, is
   one draw wearing one of them: nothing tells it from a draw each pass makes one way.
 - **A global spelled by the path of an ini that declares no namespace** is read as another variable.

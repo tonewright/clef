@@ -66,10 +66,14 @@ fn resources(program: &Lowered) -> Vec<u32> {
     let mut pairs = Vec::new();
     program.sections.iter().for_each(|section| bound(&section.body, &mut pairs));
     pairs.retain(|(_, from)| slot(&bindings[*from as usize]).is_none());
+    sources(&mut into, &pairs)
+}
+
+pub(crate) fn sources(into: &mut [bool], pairs: &[(u32, u32)]) -> Vec<u32> {
     let mut out = Vec::new();
     loop {
         let before = out.len();
-        for (to, from) in &pairs {
+        for (to, from) in pairs {
             if into[*to as usize] && !std::mem::replace(&mut into[*from as usize], true) {
                 out.push(*from);
             }

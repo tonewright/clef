@@ -150,7 +150,7 @@ impl Conditions {
     fn param(&self, leaf: Leaf) -> Param<'_> {
         match leaf {
             Leaf::Num(n) => Param::Number(n),
-            Leaf::Input(slot) => self.inputs.get(slot as usize).filter(|name| !name.is_empty()).map_or(Param::Unknown, |name| Param::Variable(name)),
+            Leaf::Input(slot) | Leaf::Fractional(slot) => self.inputs.get(slot as usize).filter(|name| !name.is_empty()).map_or(Param::Unknown, |name| Param::Variable(name)),
             Leaf::Clock(scale) => Param::Time(scale),
             Leaf::Screen(side, _) => Param::Screen(side),
             Leaf::Unknown | Leaf::Lost | Leaf::Sighted(_) | Leaf::Either(_) => Param::Unknown,

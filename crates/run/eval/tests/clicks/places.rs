@@ -5,7 +5,7 @@ use super::*;
 
 #[test]
 fn a_button_placed_by_what_a_person_drags_is_read_where_the_window_first_sits_and_the_drag_is_no_button() {
-    let found = one("[Constants]
+    let source = "[Constants]
 global persist $top = 0
 global persist $skirt = 0
 global persist $x_off = 0.25
@@ -33,7 +33,10 @@ if $clicked == 1
         $centre = $left
     endif
 endif
-");
+";
+    let read = menus(&[&format!("namespace = m\n{source}{PART}if $x_off != 0\ndrawindexed = 3, 0, 0\nendif\n")]).remove(0);
+    assert_eq!(read.given_up, [r"$\m\x_off"]);
+    let found = one(source);
     assert_eq!(found.len(), 2, "{found:#?}");
     assert_eq!(after(&found[0], &[("clicked", 1), ("top", 0)]), set("top", 1.0));
     assert_eq!(after(&found[1], &[("clicked", 1), ("skirt", 0)]), set("skirt", 1.0));

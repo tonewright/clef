@@ -4,10 +4,11 @@ Changes that matter to a program that links Clef, newest first.
 
 ## 0.2.0
 
-Rebuild cached answers with `READING` 13. When constructing records, set
+Rebuild cached answers with `READING` 14. When constructing records, set
 `PictureFilter::fingerprint` to `None` for dHash filters and initialize
 `Stated::fingerprint_queries` to an empty vector when there are no queries.
 
+- Keep both possible draws when a switch can hold fractions and an integer condition cannot distinguish them.
 - Keep fallback draws when a pixel texture may be absent. Report an unknown texture when game state selects between conflicting filter bindings.
 - Expand literal ranges in locally sized pools into individual copies or references.
 - Distinguish fingerprint declarations from dHash filters. Sampled fingerprint distances remain unresolved.

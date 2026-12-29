@@ -166,8 +166,8 @@ Not yet done:
   state, and nothing in the answer says that it hangs on `$t`.
 - **A timer that stops by itself**, `if $t < 5` then `$t = $t + 1`, stands where it starts, as a counter does: what it
   shows once it has run out is not told. No real mod known has one.
-- **A test between two whole numbers.** A condition is over whole numbers, so a switch that holds fractions, where a draw
-  or a key hangs by it, is named among what was given up.
+- **A switch that can hold fractions.** Conditions use whole numbers. The symbolic run leaves this switch unknown
+  and names it in `given_up` when a draw or key depends on it. Other switches still constrain the draw.
 - **A draw made twice in one pass at one state**, wearing another texture each time, plainly and by a shader or by two, is
   one draw wearing one of them: nothing tells it from a draw each pass makes one way.
 - **A global spelled by the path of an ini that declares no namespace** is read as another variable.

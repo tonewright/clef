@@ -142,3 +142,13 @@ fn a_deep_job_runs_on_a_thread_set_up_as_the_hands_are_with_the_hands_and_the_li
     assert_eq!(limited(7, || deep(|| give_up())), None::<()>);
     assert_eq!(limited(7, || hands.lend(|| side_by_side(&[0, 1], |_| give_up()))), None::<Vec<()>>);
 }
+
+#[test]
+fn nested_jobs_share_the_callers_hand_even_without_helpers() {
+    for count in [0, 1, 2] {
+        let hands = Hands::of(count);
+        let width = hands.lend(|| hands.lend(width));
+        assert_eq!(width, count.max(1));
+        assert_eq!(hands.now().free, width as isize);
+    }
+}

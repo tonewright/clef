@@ -74,19 +74,23 @@ impl Drop for Over<'_> {
 }
 
 impl Hands {
-    /// `count` hands, all free.
+    /// `count` hands including the caller. Zero runs serially.
     pub fn of(count: usize) -> Arc<Hands> {
         Hands::beginning(count, || {})
     }
 
     /// `count` hands, all free, each thread started for one running `begin` first.
     pub fn beginning(count: usize, begin: fn()) -> Arc<Hands> {
+        let count = count.clamp(1, isize::MAX as usize);
         Arc::new(Hands { count, begin, now: Mutex::new(Now { free: count as isize, helpers: 0 }), to_help: Condvar::new(), to_begin: Condvar::new() })
     }
 
     /// `job` on the calling thread, as one of these hands once one is free, the lists it works [`side_by_side`] shared
-    /// with the others.
+    /// with the others. A nested call on the same budget keeps its hand.
     pub fn lend<R>(self: &Arc<Hands>, job: impl FnOnce() -> R) -> R {
+        if LENT.with_borrow(|lent| lent.as_ref().is_some_and(|had| Arc::ptr_eq(had, self))) {
+            return job();
+        }
         let now = self.to_begin.wait_while(self.now(), |now| now.free <= 0 || now.helpers > 0).unwrap_or_else(PoisonError::into_inner);
         let _hand = self.taken(now);
         let _lent = Lent::now(self);
@@ -144,7 +148,7 @@ impl Hands {
 /// `work` over each of `items`, answers in item order: shared with the hands the caller was lent, and one after another on
 /// a thread lent none. No hand waits on an item of another list than its own.
 pub fn side_by_side<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let lent = LENT.with_borrow(Option::clone).filter(|_| items.len() > 1);
+    let lent = LENT.with_borrow(Option::clone).filter(|hands| hands.count > 1 && items.len() > 1);
     let Some(hands) = lent else { return items.iter().map(work).collect() };
     let next = AtomicUsize::new(0);
     let claimed = || Some(next.fetch_add(1, Ordering::Relaxed)).filter(|at| *at < items.len());

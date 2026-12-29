@@ -154,7 +154,7 @@ impl<'a> Machine<'a> {
             let hovered = self.values.clone();
             self.state().hover = false;
             self.frame(sections);
-            if page.held.iter().any(|&(cell, at)| self.spread(&self.resolved(cell as u32, &self.values[cell]))[0][0].constant() != Some(&Leaf::Num(at))) {
+            if page.held.iter().any(|&(cell, at)| self.resolved(cell as u32, &self.values[cell]).fixed(NAMES[0], 0).fixed(NAMES[1], 0).constant() != Some(&Leaf::Num(at))) {
                 self.pressing = false;
                 self.click = None;
                 return Some(Found::default());
@@ -306,15 +306,15 @@ impl<'a> Machine<'a> {
         let mut found: Vec<(When, Writes, [usize; 2])> = Vec::new();
         let mut seen: FxMap<(When, Writes), ()> = FxMap::default();
         for (x, y) in (0..places[0].len()).flat_map(|x| (0..places[1].len()).map(move |y| (x, y))) {
+            if guards[x][y].is_never() {
+                continue;
+            }
             let writes: Writes = changed
                 .iter()
                 .enumerate()
                 .filter(|(n, (_, at, itself))| at[x][y] != *itself && !(outside && at[x][y] == at[0][0]) && lone.as_ref().is_none_or(|lone| lone[*n][x][y] != at[x][y]))
                 .map(|(_, (cell, at, _))| (*cell, at[x][y].clone()))
                 .collect();
-            if guards[x][y].is_never() {
-                continue;
-            }
             let (mut together, mut apart): (Held, Vec<Held>) = Default::default();
             for (cell, now, at) in pages.iter().filter(|(_, _, at)| at[x][y] != at[0][0]) {
                 let mut to = at[x][y].leaves().filter_map(|leaf| match leaf {
@@ -338,6 +338,9 @@ impl<'a> Machine<'a> {
                 found.push((guards[x][y].clone(), writes, [x, y]));
             }
         }
+        if found.is_empty() {
+            return Vec::new();
+        }
         let held: Vec<(String, f64)> = click.placed.iter().filter_map(|cell| Some((names[*cell].clone(), *click.pins.get(cell)?))).collect();
         let cell_of = |name: &str| self.program.index.slots.get(name).copied().or_else(|| names.iter().position(|had| had == name));
         let domain = |name: &str| cell_of(name).and_then(|cell| self.domains[cell].as_deref());
@@ -354,7 +357,7 @@ impl<'a> Machine<'a> {
                     _ => None,
                 }
             };
-            moving.iter().filter_map(|(cell, spread)| Some((names[*cell].clone(), at(spread)?))).collect()
+            moving.iter().filter_map(|(cell, spread)| at(spread).map(|value| (names[*cell].clone(), value))).collect()
         };
         found
             .into_iter()

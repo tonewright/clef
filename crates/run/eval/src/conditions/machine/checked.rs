@@ -86,10 +86,7 @@ impl Machine<'_> {
         self.watching.window.next_arm();
         self.left.other_way();
         self.checked(rest, phase, &Path::within(path, condition, Want::Passed), depth);
-        let passed = self.undo(mark);
-        self.watching.window.join();
-        self.left.joined();
-        self.rejoin(condition, taken, passed);
+        self.rejoin(condition, mark, taken, &[], None);
     }
 
     pub(super) fn target_of(&self, binding: u32) -> Option<usize> {

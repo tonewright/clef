@@ -18,7 +18,7 @@ mod table;
 pub use either::widened;
 pub use joins::Joins;
 use joins::Join;
-use table::{Table, AND, COMPARED, NUMBER, OR, PAIRED, PICKED, REGION, SELECTED};
+use table::{Table, AND, COMPARED, OR, PAIRED, PICKED, REGION, SELECTED};
 pub use xxmi_expr::Side;
 
 /// What a value comes to at one state.
@@ -287,10 +287,9 @@ impl Memo {
         &self.names
     }
 
-    /// One number whatever the inputs are, made once a run.
+    /// One number whatever the inputs are. Tacet stores a single leaf inline.
     pub fn num(&self, n: f64) -> Sym {
-        // A whole number's bits lie at the top, which the hash leaves in a few buckets under one tag.
-        self.table.or(NUMBER, n.to_bits().swap_bytes(), || num(n))
+        num(n)
     }
 
     /// Where both hold, looked up where the same two were joined before.

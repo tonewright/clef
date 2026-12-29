@@ -36,7 +36,6 @@ macro_rules! answers {
 }
 
 answers! {
-    NUMBER numbers: u64 => Sym;
     AND anded: (Diagram<bool>, Diagram<bool>) => Diagram<bool>;
     OR ored: (Diagram<bool>, Diagram<bool>) => Diagram<bool>;
     COMPARED compared: (Compare, u32, i32) => Diagram<bool>;

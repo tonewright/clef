@@ -16,6 +16,7 @@ the input slot for shader parameters and menu placement.
 - Distinguish fingerprint declarations from dHash filters. Sampled fingerprint distances remain unresolved.
 - Run zero and one worker budgets serially. Nested jobs share the caller's budget.
 - Index conditional writes, skip disjoint draw ranges and reuse shader answers within a trial search.
+- Restore repeated conditions in write order and borrow branch values when joining them.
 
 ## 0.1.1
 

@@ -309,12 +309,6 @@ impl<'a> Machine<'a> {
             if guards[x][y].is_never() {
                 continue;
             }
-            let writes: Writes = changed
-                .iter()
-                .enumerate()
-                .filter(|(n, (_, at, itself))| at[x][y] != *itself && !(outside && at[x][y] == at[0][0]) && lone.as_ref().is_none_or(|lone| lone[*n][x][y] != at[x][y]))
-                .map(|(_, (cell, at, _))| (*cell, at[x][y].clone()))
-                .collect();
             let (mut together, mut apart): (Held, Vec<Held>) = Default::default();
             for (cell, now, at) in pages.iter().filter(|(_, _, at)| at[x][y] != at[0][0]) {
                 let mut to = at[x][y].leaves().filter_map(|leaf| match leaf {
@@ -330,11 +324,14 @@ impl<'a> Machine<'a> {
                     turns.push((turn, Press { key: key.clone(), at: (places[0][x], places[1][y]) }));
                 }
             }
-            let writes: Writes = writes.into_iter().filter(|(_, value)| !(turning && unknown(value))).collect();
-            if writes.is_empty() {
-                continue;
-            }
-            if seen.insert((guards[x][y].clone(), writes.clone()), ()).is_none() {
+            let writes: Writes = changed
+                .iter()
+                .enumerate()
+                .filter(|(n, (_, at, itself))| at[x][y] != *itself && !(outside && at[x][y] == at[0][0]) && lone.as_ref().is_none_or(|lone| lone[*n][x][y] != at[x][y]))
+                .filter(|(_, (_, at, _))| !turning || !unknown(&at[x][y]))
+                .map(|(_, (cell, at, _))| (*cell, at[x][y].clone()))
+                .collect();
+            if !writes.is_empty() && seen.insert((guards[x][y].clone(), writes.clone()), ()).is_none() {
                 found.push((guards[x][y].clone(), writes, [x, y]));
             }
         }

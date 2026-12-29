@@ -14,7 +14,7 @@ use xxmi_program::Program;
 use xxmi_host::filters::Pinned;
 
 /// Conditions met, by their program among those run and by the condition.
-#[derive(Default)]
+#[derive(Default, PartialEq)]
 pub struct Asked(BTreeSet<(usize, u32)>);
 
 /// The conditions a run meets.

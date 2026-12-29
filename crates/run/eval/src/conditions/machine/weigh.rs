@@ -33,7 +33,7 @@ impl Machine<'_> {
             name => Some(xxmi_program::parameter_of(name).map_or_else(|| format!("${name}"), str::to_string)),
         };
         let mut out: Vec<String> = self.given_up.iter().enumerate().filter(|(_, up)| **up).filter_map(|(cell, _)| spelled(cell)).collect();
-        let fractional = |slot: &usize| self.domains.get(*slot).and_then(Option::as_deref).is_some_and(super::copied::fractional);
+        let fractional = |slot: &usize| matches!(self.fallback[*slot].constant(), Some(Leaf::Fractional(_)));
         out.extend(self.program.deciding().into_iter().filter(fractional).map(|slot| format!("${}", self.program.index.names[slot])));
         out.extend(self.work.wide.iter().map(|section| format!("[{section}]")));
         out.sort_unstable();

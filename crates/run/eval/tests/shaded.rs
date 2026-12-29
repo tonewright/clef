@@ -80,13 +80,15 @@ fn a_register_the_game_bound_saved_and_bound_back_elsewhere_says_which_and_where
 
 #[test]
 fn the_ini_parameters_a_draw_reads_are_their_numbers_or_the_variables_they_hold() {
-    let found = run(&[LAYERED]).remove(0);
-    let names = Program::read(LAYERED).index.names.clone();
-    let ways = found.runs(found.entry("textureoverridecomponent0"), line_of(LAYERED, "drawindexed = 4, 5, 0"));
-    let params: BTreeMap<&str, Param> = ways[0].params.iter().filter_map(|(name, rows)| Some((*name, *rows.at(&BTreeMap::new())?))).collect();
-    assert_eq!(params.get("y200"), Some(&Param::Number(2.0)));
-    let Some(Param::Variable(shoe)) = params.get("x200") else { panic!("x200 holds {:?}", params.get("x200")) };
-    assert!(names.iter().any(|name| name == shoe) && shoe.ends_with("shoe"));
+    for source in [LAYERED, &LAYERED.replace("$shoe = 0,1", "$shoe = 0,0.5")] {
+        let found = run(&[source]).remove(0);
+        let names = Program::read(source).index.names.clone();
+        let ways = found.runs(found.entry("textureoverridecomponent0"), line_of(source, "drawindexed = 4, 5, 0"));
+        let params: BTreeMap<&str, Param> = ways[0].params.iter().filter_map(|(name, rows)| Some((*name, *rows.at(&BTreeMap::new())?))).collect();
+        assert_eq!(params.get("y200"), Some(&Param::Number(2.0)));
+        let Some(Param::Variable(shoe)) = params.get("x200") else { panic!("x200 holds {:?}", params.get("x200")) };
+        assert!(names.iter().any(|name| name == shoe) && shoe.ends_with("shoe"));
+    }
 }
 
 fn composite() -> String {

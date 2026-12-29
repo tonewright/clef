@@ -217,7 +217,7 @@ impl Machine<'_> {
                 for leaf in value.leaves() {
                     match leaf {
                         Leaf::Num(n) => out.push(Form::number(*n)),
-                        Leaf::Input(slot) => {
+                        Leaf::Input(slot) | Leaf::Fractional(slot) => {
                             needs.0.push(*slot as usize);
                             out.push(Form::number(STAND_IN));
                         }

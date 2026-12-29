@@ -504,7 +504,7 @@ fn watched(bound: &[(u32, Sym)], at: Option<usize>) -> [Option<Vec<f64>>; 4] {
 fn number(leaf: Leaf) -> Option<f64> {
     match leaf.modelled() {
         Leaf::Num(n) => Some(n),
-        Leaf::Unknown | Leaf::Lost | Leaf::Input(_) | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) => None,
+        Leaf::Unknown | Leaf::Lost | Leaf::Input(_) | Leaf::Clock(_) | Leaf::Sighted(_) | Leaf::Screen(..) | Leaf::Either(_) | Leaf::Fractional(_) => None,
     }
 }
 

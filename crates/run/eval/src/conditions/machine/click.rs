@@ -125,7 +125,12 @@ impl<'a> Machine<'a> {
         self.click = Some(Box::new(Click { tables, home, hover: true, press: false, over: false, axes, cuts: Default::default(), laps: None, placed: Vec::new(), pins: FxMap::default(), places: Default::default(), ready: false, first: self.values.len(), points: RefCell::default(), spreads: RefCell::default(), turned: Vec::new(), placing: Vec::new(), dragged: Vec::new() }));
         self.hovering(tables, home);
         let (first, waits) = (self.initial(), self.among(tables, |table| &table.waits));
-        self.state().dragged = self.among(tables, |table| &table.drags);
+        let dragged = self.among(tables, |table| &table.drags);
+        // Trace a drag back through clamping before the placement pass pins the coordinate to its initial value.
+        for &cell in &dragged {
+            if let Some(&Leaf::Fractional(slot)) = self.fallback[cell].constant() { self.fallback[cell] = input(slot); }
+        }
+        self.state().dragged = dragged;
         let (mut turned, mut opens): (Vec<(usize, f64)>, FxMap<usize, f64>) = Default::default();
         for (&cell, &at) in &first {
             let rest = self.resolved(cell as u32, &self.values[cell]);

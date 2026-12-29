@@ -23,7 +23,7 @@ pub fn exported(program: &Program, frames: &[Vec<Option<Sym>>], (held, cells): (
         let spell = |value: &Sym| {
             value.bind(|leaf| match leaf {
                 Leaf::Input(at) => among(&cells[*at as usize], inputs.values.get(&cells[*at as usize])),
-                Leaf::Sighted(_) | Leaf::Either(_) => unknown(),
+                Leaf::Sighted(_) | Leaf::Either(_) | Leaf::Fractional(_) => unknown(),
                 other => Diagram::leaf(*other),
             })
         };

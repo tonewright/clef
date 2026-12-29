@@ -80,7 +80,7 @@ source = "git+https://github.com/tonewright/tacet?rev=9f21c6be231d7b249ba30eb8a2
 [[package]]
 name = "key-chord"
 version = "0.1.0"
-source = "git+https://github.com/tonewright/lexicon?rev=e68bb672b3be987ebc1716f772505715d948c92c#e68bb672b3be987ebc1716f772505715d948c92c"
+source = "git+https://github.com/tonewright/lexicon?rev=4dab5ae69238ac363e3dd6b2e2ea73b5571ecd6b#4dab5ae69238ac363e3dd6b2e2ea73b5571ecd6b"
 dependencies = [
  "serde",
 ]
@@ -217,7 +217,7 @@ version = "0.1.1"
 [[package]]
 name = "texture-words"
 version = "0.1.0"
-source = "git+https://github.com/tonewright/lexicon?rev=e68bb672b3be987ebc1716f772505715d948c92c#e68bb672b3be987ebc1716f772505715d948c92c"
+source = "git+https://github.com/tonewright/lexicon?rev=4dab5ae69238ac363e3dd6b2e2ea73b5571ecd6b#4dab5ae69238ac363e3dd6b2e2ea73b5571ecd6b"
 
 [[package]]
 name = "unicode-ident"

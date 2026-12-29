@@ -4,7 +4,7 @@ Changes that matter to a program that links Clef, newest first.
 
 ## 0.2.0
 
-Rebuild cached answers with `READING` 15. When constructing records, set
+Rebuild cached answers with `READING` 16. When constructing records, set
 `PictureFilter::fingerprint` to `None` for dHash filters and initialize
 `Stated::fingerprint_queries` to an empty vector when there are no queries.
 Code matching `xxmi_logic::symbolic::Leaf` must handle `Fractional`. It keeps

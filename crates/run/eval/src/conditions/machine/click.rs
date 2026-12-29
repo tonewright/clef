@@ -128,7 +128,7 @@ impl<'a> Machine<'a> {
         let dragged = self.among(tables, |table| &table.drags);
         // Trace a drag back through clamping before the placement pass pins the coordinate to its initial value.
         for &cell in &dragged {
-            if let Some(&Leaf::Fractional(slot)) = self.fallback[cell].constant() { self.fallback[cell] = input(slot); }
+            if let Some(&Leaf::Fractional(slot)) = self.resolved(cell as u32, &self.values[cell]).constant() { self.values[cell] = Some(input(slot)); }
         }
         self.state().dragged = dragged;
         let (mut turned, mut opens): (Vec<(usize, f64)>, FxMap<usize, f64>) = Default::default();

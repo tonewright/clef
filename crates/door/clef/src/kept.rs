@@ -12,7 +12,7 @@ use crate::{asks, Answer, Ask, Mod, Question, Refused, World};
 
 /// The number of the rules an answer is read by. It moves with the answer a case expects, or how one is spelled, and only
 /// with them; an answer kept under another is never found.
-pub const READING: u32 = 15;
+pub const READING: u32 = 16;
 
 /// Where a host keeps answers. A name is digits and letters and says all its bytes rest on, so what lies under one is
 /// never wrong, only gone: a host may lose or throw away any at any time, and throws away by age, as a name is not looked

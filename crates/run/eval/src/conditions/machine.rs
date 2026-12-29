@@ -470,7 +470,11 @@ impl<'a> Machine<'a> {
     }
 
     fn resolved(&self, slot: u32, value: &Option<Sym>) -> Sym {
-        value.clone().unwrap_or_else(|| self.fallback[slot as usize].clone())
+        self.value_at(slot, value).clone()
+    }
+
+    fn value_at<'v>(&'v self, slot: u32, value: &'v Option<Sym>) -> &'v Sym {
+        value.as_ref().unwrap_or_else(|| &self.fallback[slot as usize])
     }
 
     fn spelled(&self, value: &Sym) -> Sym {
@@ -492,7 +496,7 @@ impl<'a> Machine<'a> {
     }
 
     fn guard(&self, expr: Expr, fallen: &dyn Fn(usize) -> bool) -> Sym {
-        let look = |slot: usize| self.values[slot].clone().unwrap_or_else(|| self.fallback[slot].clone());
+        let look = |slot: usize| self.resolved(slot as u32, &self.values[slot]);
         let domain = |slot: u32| self.domains[slot as usize].as_deref();
         symbolic::guard(&self.program.nodes, expr, &look, self.unmarked(&look, true).unwrap_or(&self.atom_sets[self.atom_set]), &domain, &self.memo, fallen)
     }

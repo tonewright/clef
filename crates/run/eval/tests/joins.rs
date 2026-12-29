@@ -115,3 +115,41 @@ endif
     assert_eq!(at(DRAW), Condition::term(r"\mask\s", Compare::Eq, 1));
     assert_eq!(at("drawindexed = 3, 3, 0"), Condition::term(r"\mask\s", Compare::Ne, 1));
 }
+
+#[test]
+fn a_repeated_fractional_test_restores_each_side_and_skips_an_overwritten_cell() {
+    let source = format!("{}[TextureOverrideBody]
+hash = 12345678
+match_first_index = 0
+local $n = 0
+local $other = 0
+if $s != 0
+    $m = 1
+    $other = 2
+    $n = 3
+else
+    $n = 4
+    $other = 5
+    $m = 6
+endif
+$other = 7
+if $s == 0
+    $n = $n + 1
+else
+    $m = $m + 1
+endif
+if $s != 0
+    if $m != 2 || $n != 3 || $other != 7
+        drawindexed = 3, 0, 0
+    endif
+else
+    if $m != 6 || $n != 5 || $other != 7
+        drawindexed = 3, 3, 0
+    endif
+endif
+", SWITCH.replace("$s = 0,1", "$s = 0,0.5"));
+    let found = run(&[&source]);
+    for line in [DRAW, "drawindexed = 3, 3, 0"] {
+        assert_eq!(found[0].line(line_of(&source, line)), Condition::never());
+    }
+}

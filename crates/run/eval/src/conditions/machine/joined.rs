@@ -65,9 +65,6 @@ impl<'a> Machine<'a> {
     }
 
     fn joined(&mut self, slot: u32, condition: &Sym, (a, b, before): (&Option<Sym>, &Option<Sym>, &Option<Sym>), wrote: (bool, bool), dressed: Option<(bool, bool)>) -> Option<Sym> {
-        if a == b {
-            return a.clone();
-        }
         let role = self.roles[slot as usize];
         let sheet = matches!(role, Role::Texture | Role::Filter);
         let bound = role != Role::Variable;
@@ -75,29 +72,29 @@ impl<'a> Machine<'a> {
         if let Some((taken_dresses, _)) = dressed.filter(|(t, p)| sighted && t != p && own(if *t { a } else { b })) {
             let side = if taken_dresses { 1.0 } else { 0.0 };
             let told = condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Num(side) } else { *leaf });
-            return Some(self.memo.select(&told, &self.resolved(slot, a), &self.resolved(slot, b)));
+            return Some(self.memo.select(&told, self.value_at(slot, a), self.value_at(slot, b)));
         }
         if self.tells(slot) {
             let unsighted = condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Unknown } else { *leaf });
-            return Some(self.memo.either(&unsighted, &self.resolved(slot, a), &self.resolved(slot, b)));
+            return Some(self.memo.either(&unsighted, self.value_at(slot, a), self.value_at(slot, b)));
         }
         if sighted && !bound {
             if self.answers(slot, condition, [a, b, before]) {
                 self.flags.tell(slot, before.clone());
                 let told = condition.map(|leaf| if let Leaf::Sighted(colour) = leaf { Leaf::Num(if *colour == 0.0 { 0.0 } else { 1.0 }) } else { *leaf });
-                return Some(self.memo.select(&told, &self.resolved(slot, a), &self.resolved(slot, b)));
+                return Some(self.memo.select(&told, self.value_at(slot, a), self.value_at(slot, b)));
             }
             if matches!(condition.constant(), Some(Leaf::Sighted(_))) {
                 return before.clone();
             }
             let unsighted = condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Num(0.0) } else { *leaf });
-            let joined = self.memo.select(&unsighted, &self.resolved(slot, a), &self.resolved(slot, b));
-            return Some(condition.map(|leaf| matches!(leaf, Leaf::Sighted(_))).select(&self.resolved(slot, before), &joined));
+            let joined = self.memo.select(&unsighted, self.value_at(slot, a), self.value_at(slot, b));
+            return Some(condition.map(|leaf| matches!(leaf, Leaf::Sighted(_))).select(self.value_at(slot, before), &joined));
         }
         if sighted && bound && wrote.0 != wrote.1 && !condition.leaves().any(|leaf| *leaf == Leaf::Unknown) {
             let written = if wrote.0 { 1.0 } else { 0.0 };
             let told = condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Num(written) } else { *leaf });
-            return Some(self.memo.select(&told, &self.resolved(slot, a), &self.resolved(slot, b)));
+            return Some(self.memo.select(&told, self.value_at(slot, a), self.value_at(slot, b)));
         }
         let unsighted = sighted.then(|| condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Unknown } else { *leaf }));
         let condition = unsighted.as_ref().unwrap_or(condition);
@@ -111,9 +108,9 @@ impl<'a> Machine<'a> {
         if bound && !compare && !sheet && condition.leaves().any(|leaf| *leaf == Leaf::Unknown) && (pass_wrote(a) || pass_wrote(b) || self.takes_written()) {
             let written = if wrote.0 { 1.0 } else { 0.0 };
             let told = condition.map(|leaf| if *leaf == Leaf::Unknown { Leaf::Num(written) } else { *leaf });
-            return Some(self.memo.select(&told, &self.resolved(slot, a), &self.resolved(slot, b)));
+            return Some(self.memo.select(&told, self.value_at(slot, a), self.value_at(slot, b)));
         }
-        Some(self.memo.select(condition, &self.resolved(slot, a), &self.resolved(slot, b)))
+        Some(self.memo.select(condition, self.value_at(slot, a), self.value_at(slot, b)))
     }
 
     fn answers(&self, slot: u32, condition: &Sym, values: [&Option<Sym>; 3]) -> bool {
@@ -161,21 +158,17 @@ impl<'a> Machine<'a> {
         self.branch(&arms[1..], phase, &Path::within(path, condition, Want::Passed), depth);
         let key = if split { self.forks.leave() } else { None };
         self.work.up();
-        let passed = self.undo(mark);
-        self.watching.window.join();
-        self.left.joined();
         let mut forks = key.as_ref().map(|_| Vec::new());
-        self.rejoin_keeping(condition, (taken, passed), &again, forks.as_mut());
+        self.rejoin(condition, mark, taken, &again, forks.as_mut());
         if let (Some(key), Some(forks)) = (key, forks) {
             self.forks.keep(key, forks.into_iter().map(|fork| if holds { fork } else { fork.turned() }).collect());
         }
     }
 
-    pub(super) fn rejoin(&mut self, condition: &Sym, taken: Vec<(u32, Option<Sym>)>, passed: Vec<(u32, Option<Sym>)>) {
-        self.rejoin_keeping(condition, (taken, passed), &[], None);
-    }
-
-    fn rejoin_keeping(&mut self, condition: &Sym, (mut taken, mut passed): (Wrote, Wrote), again: &[(usize, Side, Side)], mut forks: Option<&mut Vec<Fork<Side>>>) {
+    pub(super) fn rejoin(&mut self, condition: &Sym, mark: usize, mut taken: Wrote, again: &[(usize, Side, Side)], mut forks: Option<&mut Vec<Fork<Side>>>) {
+        let mut passed = self.undo(mark);
+        self.watching.window.join();
+        self.left.joined();
         // Undo returns one entry per cell in first-write order. Consume the opposite index once
         // so a cell written on both paths keeps its first place and is joined only once.
         for (at, &(slot, _)) in passed.iter().enumerate() {
@@ -191,15 +184,22 @@ impl<'a> Machine<'a> {
             let before = self.values[slot as usize].clone();
             let a = if left { value } else { &before };
             let b = if from == 0 { &before } else { &passed[from as usize - 1].1 };
-            let streams = (a != b && self.roles[slot as usize] == Role::Stream).then(|| *dressed.get_or_insert_with(|| (self.dresses(&taken), self.dresses(&passed))));
-            let begun = again.iter().find(|(cell, ..)| *cell == slot as usize);
+            let equal = a == b;
+            let streams = (!equal && self.roles[slot as usize] == Role::Stream).then(|| *dressed.get_or_insert_with(|| (self.dresses(&taken), self.dresses(&passed))));
+            // Both arms restore the saved cells first. Undo keeps that prefix in first-write order.
+            let begun = again.get(at);
+            debug_assert!(begun.is_none_or(|(cell, ..)| *cell == slot as usize));
             let same = begun.is_some_and(|(_, taken, passed)| a == &taken.value && b == &passed.value);
             let repeated = left && from != 0 && matches!(self.roles[slot as usize], Role::Source | Role::Capture | Role::Filter);
-            let wrote = begun.map_or((repeated || a != &before, repeated || b != &before), |(_, taken, passed)| (taken.wrote || a != &taken.value, passed.wrote || b != &passed.value));
-            let joined = if self.unread(slot as usize) { Some(unknown()) } else if same { before.clone() } else { self.joined(slot, condition, (a, b, &before), wrote, streams).map(|joined| self.weigh(slot as usize, joined)) };
+            let wrote = begun.map_or_else(|| (repeated || left && a != &before, repeated || from != 0 && b != &before),
+                |(_, taken, passed)| (taken.wrote || a != &taken.value, passed.wrote || b != &passed.value));
+            let joined = if self.unread(slot as usize) { Some(unknown()) } else if same { before.clone() } else {
+                let value = if equal { a.clone() } else { self.joined(slot, condition, (a, b, &before), wrote, streams) };
+                value.map(|joined| self.weigh(slot as usize, joined))
+            };
             self.flags.met(slot as usize, joined.as_ref());
             self.assign(slot as usize, joined);
-            if let Some(forks) = forks.as_deref_mut().filter(|_| a != b || self.values[slot as usize].as_ref().is_some_and(unknowable)) {
+            if let Some(forks) = forks.as_deref_mut().filter(|_| !equal || self.values[slot as usize].as_ref().is_some_and(unknowable)) {
                 forks.push(self.forks.fork(slot as usize, (Side { value: a.clone(), wrote: wrote.0 }, Side { value: b.clone(), wrote: wrote.1 })));
             }
         }

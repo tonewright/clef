@@ -56,14 +56,14 @@ impl<'a> Machine<'a> {
             return a;
         }
         let binding = self.binding(slot as usize);
-        let sheet = binding.is_some_and(|name| xxmi_syntax::pixel_texture(name).is_some());
+        let sheet = binding.is_some_and(|name| xxmi_syntax::pixel_texture(name).is_some() || xxmi_program::picture_of(name).is_some());
         let bound = binding.is_some();
-        if let Some((taken_dresses, _)) = dressed.filter(|(t, p)| t != p && own(if *t { &a } else { &b }) && condition.leaves().any(|leaf| matches!(leaf, Leaf::Sighted(_)))) {
+        let sighted = condition.leaves().any(|leaf| matches!(leaf, Leaf::Sighted(_)));
+        if let Some((taken_dresses, _)) = dressed.filter(|(t, p)| sighted && t != p && own(if *t { &a } else { &b })) {
             let side = if taken_dresses { 1.0 } else { 0.0 };
             let told = condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Num(side) } else { *leaf });
             return Some(self.memo.select(&told, &self.resolved(slot, &a), &self.resolved(slot, &b)));
         }
-        let sighted = condition.leaves().any(|leaf| matches!(leaf, Leaf::Sighted(_)));
         if self.tells(slot) {
             let unsighted = condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Unknown } else { *leaf });
             return Some(self.memo.either(&unsighted, &self.resolved(slot, &a), &self.resolved(slot, &b)));
@@ -88,22 +88,19 @@ impl<'a> Machine<'a> {
         }
         let unsighted = sighted.then(|| condition.map(|leaf| if matches!(leaf, Leaf::Sighted(_)) { Leaf::Unknown } else { *leaf }));
         let condition = unsighted.as_ref().unwrap_or(condition);
-        if bound && condition.constant() == Some(&Leaf::Unknown) {
-            // On game state no switch decides, a resource holds what the way that writes it gave it; two ways giving a
-            // texture register different sheets leave it unknown, since which one the game binds is not in the ini.
-            return match (wrote.0, wrote.1 && sheet) {
-                (true, true) => Some(unknown()),
-                (true, false) => a,
-                (false, _) => b,
-            };
+        // A resource the game may leave empty and textures that disagree need both paths.
+        let game = condition.constant() == Some(&Leaf::Unknown);
+        let both = wrote.0 && wrote.1;
+        let compare = sheet && both || (game || both) && self.picture_sources.contains_key(&slot);
+        if bound && !compare && game {
+            return if wrote.0 { a } else { b };
         }
-        let (taken, passed) = (self.resolved(slot, &a), self.resolved(slot, &b));
-        if bound && !sheet && condition.leaves().any(|leaf| *leaf == Leaf::Unknown) && (pass_wrote(&a) || pass_wrote(&b) || self.takes_written()) {
+        if bound && !compare && !sheet && condition.leaves().any(|leaf| *leaf == Leaf::Unknown) && (pass_wrote(&a) || pass_wrote(&b) || self.takes_written()) {
             let written = if wrote.0 { 1.0 } else { 0.0 };
             let told = condition.map(|leaf| if *leaf == Leaf::Unknown { Leaf::Num(written) } else { *leaf });
-            return Some(self.memo.select(&told, &taken, &passed));
+            return Some(self.memo.select(&told, &self.resolved(slot, &a), &self.resolved(slot, &b)));
         }
-        Some(self.memo.select(condition, &taken, &passed))
+        Some(self.memo.select(condition, &self.resolved(slot, &a), &self.resolved(slot, &b)))
     }
 
     fn answers(&self, slot: u32, condition: &Sym, values: [&Option<Sym>; 3]) -> bool {
@@ -183,18 +180,15 @@ impl<'a> Machine<'a> {
             }
             self.stamps[slot as usize] = self.stamp;
             let before = self.values[slot as usize].clone();
-            let find = |from: &[(u32, Option<Sym>)]| match from.binary_search_by_key(&slot, |(s, _)| *s) {
-                Ok(at) => from[at].1.clone(),
-                Err(_) => before.clone(),
-            };
-            let (a, b) = (find(&taken), find(&passed));
+            let find = |from: &[(u32, Option<Sym>)]| from.binary_search_by_key(&slot, |(s, _)| *s).ok().map(|at| from[at].1.clone());
+            let (left, right) = (find(&taken), find(&passed));
+            let both_written = left.is_some() && right.is_some();
+            let (a, b) = (left.unwrap_or_else(|| before.clone()), right.unwrap_or_else(|| before.clone()));
             let streams = (a != b && self.stream(slot)).then(|| *dressed.get_or_insert_with(|| (self.dresses(&taken), self.dresses(&passed))));
             let begun = again.iter().find(|(cell, ..)| *cell == slot as usize);
             let same = begun.is_some_and(|(_, taken, passed)| a == taken.value && b == passed.value);
-            let wrote = match begun {
-                Some((_, taken, passed)) => (taken.wrote || a != taken.value, passed.wrote || b != passed.value),
-                None => (a != before, b != before),
-            };
+            let repeated = both_written && (self.picture_sources.contains_key(&slot) || self.binding(slot as usize).and_then(xxmi_program::picture_of).is_some());
+            let wrote = begun.map_or((repeated || a != before, repeated || b != before), |(_, taken, passed)| (taken.wrote || a != taken.value, passed.wrote || b != passed.value));
             let sides = forks.is_some().then(|| (Side { value: a.clone(), wrote: wrote.0 }, Side { value: b.clone(), wrote: wrote.1 }));
             let joined = if self.unread(slot as usize) { Some(unknown()) } else if same { before } else { self.joined(slot, condition, (a, b, before), wrote, streams).map(|joined| self.weigh(slot as usize, joined)) };
             self.flags.met(slot as usize, joined.as_ref());

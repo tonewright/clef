@@ -12,9 +12,13 @@ impl Machine<'_> {
                 continue;
             }
             self.at = q;
-            for at in 0..self.here().fed_flags().len() {
-                let cell = self.cell(self.here().fed_flags()[at]);
-                self.flags.flag(cell);
+            let index = &self.here().index;
+            for (at, capture) in self.here().picture_sources() {
+                let cell = self.cell(index.names.len() + at as usize) as u32;
+                *self.picture_sources.entry(cell).or_default() |= capture;
+            }
+            for &at in self.here().fed_flags() {
+                self.flags.flag(self.cell(at));
             }
         }
         self.at = home;

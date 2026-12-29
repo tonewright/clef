@@ -206,3 +206,41 @@ fn the_game_s_texture_is_a_resource_of_the_mod_s_only_where_a_check_s_hash_swaps
     let unchecked = direct.replace("checktextureoverride = ps-t0\n", "");
     assert_eq!(crate::checks::held_in(&unchecked, "textureoverridebody", "drawindexed = 30, 30, 0", "ps-t0"), ["unknown"]);
 }
+
+#[test]
+fn a_conditional_capture_can_leave_the_cache_empty_on_the_next_draw() {
+    let source = r"[TextureOverrideBody]
+hash = 12345678
+match_first_index = 0
+match_index_count = 3
+if ps-t3->format == 99
+    ResourceCache = ref ps-t3
+endif
+if ResourceCache !== null
+    drawindexed = 3, 0, 0
+else
+    drawindexed = 3, 3, 0
+endif
+if ResourceCache !== null
+    ResourceCache = null
+endif
+[ResourceCache]
+";
+    for clear in ["", "ResourceCache = null\n"] {
+        let source = source.replace("if ps-t3", &format!("{clear}if ps-t3"));
+        for (test, expected) in [("ps-t3->format == 99", [true, true]), ("1", [true, false]), ("0", [false, true])] {
+            let text = source.replace("ps-t3->format == 99", test);
+            let found = crate::conditions::run(&[&text]);
+            let reached = |line| !found[0].at("TextureOverrideBody", crate::conditions::line_of(&text, line)).is_never();
+            assert_eq!([reached("drawindexed = 3, 0, 0"), reached("drawindexed = 3, 3, 0")], expected, "{text}");
+        }
+    }
+}
+
+#[test]
+fn an_unknown_choice_between_two_filled_buffers_does_not_make_the_buffer_empty() {
+    let source = CACHED.replace("ResourceSaved = ref ps-t0", "if ps-t3->format == 99\n    ResourceSaved = ref ResourceA\nelse\n    ResourceSaved = ref ResourceB\nendif")
+        .replace("!== ResourceCached", "=== null") + "[ResourceA]\nfilename = a.buf\n[ResourceB]\nfilename = b.buf\n";
+    assert!(ran(&source).is_empty());
+    assert_eq!(ran(&source.replace("=== null", "!== null")), ["customshaderbake"]);
+}

@@ -8,7 +8,7 @@ use fx_hash::{FxMap, FxSet};
 use xxmi_logic::expr::Value;
 use xxmi_syntax::{Document, Fate, Register, SectionKind, Stage};
 
-use crate::{Lowered, Stmt};
+use crate::{Lowered, Source, Stmt};
 use xxmi_answer::texture::Fingerprint;
 pub use xxmi_answer::texture::PictureFilter;
 
@@ -17,6 +17,8 @@ pub(crate) struct Pictures {
     filters: Vec<PictureFilter>,
     proxied: FxSet<String>,
     bound: bool,
+    sources: Vec<u32>,
+    captures: Vec<u32>,
 }
 
 /// The binding a draw's picture bind through the filter bound as `filter` is kept at: `ps-t[filterfoo]`.
@@ -140,19 +142,51 @@ pub(crate) fn read(source: &str, document: &Document, program: &Lowered) -> Pict
     });
     let mut proxied = FxSet::default();
     let bindings = &program.index.bindings;
-    program.sections.iter().for_each(|section| bound(&section.body, &mut |to| {
-        if SectionKind::of(bindings[to as usize].as_bytes()) == SectionKind::Filter {
-            proxied.insert(bindings[to as usize].clone());
+    let bound = bindings.iter().any(|binding| binding == SNAPSHOT);
+    let mut inputs = Vec::new();
+    let mut pairs = Vec::new();
+    let tested: FxSet<u32> = program.index.resources.iter().flatten().map(|&(at, _)| at).collect();
+    let mut captures = Vec::new();
+    program.sections.iter().for_each(|section| Stmt::each(&section.body, &mut |stmt| match stmt {
+        Stmt::Bind { to, from, .. } => {
+            let name = &bindings[*to as usize];
+            if SectionKind::of(name.as_bytes()) == SectionKind::Filter {
+                proxied.insert(name.clone());
+            }
+            if let Source::Binding(from) = from {
+                let source = &bindings[*from as usize];
+                if !tested.is_empty() && tested.contains(to) && xxmi_syntax::pixel_texture(source).is_some() && xxmi_syntax::is_resource(name) {
+                    captures.push(*to);
+                }
+                if bound && xxmi_syntax::is_resource(name) && xxmi_syntax::is_resource(source) {
+                    pairs.push((*to, *from));
+                }
+            }
         }
+        Stmt::Picture { from: Some(from), .. } if xxmi_syntax::is_resource(&bindings[*from as usize]) => inputs.push(*from),
+        _ => {}
     }));
-    Pictures { filters: filters.collect(), proxied, bound: bindings.iter().any(|binding| binding == SNAPSHOT) }
-}
-
-fn bound(body: &[Stmt], seen: &mut dyn FnMut(u32)) {
-    Stmt::each(body, &mut |stmt| if let Stmt::Bind { to, .. } = stmt { seen(*to) });
+    if !inputs.is_empty() && !pairs.is_empty() {
+        let mut into = vec![false; bindings.len()];
+        for &at in &inputs {
+            into[at as usize] = true;
+        }
+        inputs.extend(crate::fed::sources(&mut into, &pairs));
+    }
+    captures.sort_unstable();
+    captures.dedup();
+    inputs.sort_unstable();
+    inputs.dedup();
+    Pictures { filters: filters.collect(), proxied, bound, sources: inputs, captures }
 }
 
 impl Lowered {
+    /// Resources a filter binds, including aliases, then saved pixel textures tested for null.
+    /// The second field is true for a capture. A resource can have both uses.
+    pub fn picture_sources(&self) -> impl Iterator<Item = (u32, bool)> + '_ {
+        self.pictures.sources.iter().map(|&at| (at, false)).chain(self.pictures.captures.iter().map(|&at| (at, true)))
+    }
+
     /// Whether a line binds a picture or saves or restores a draw's textures, so a run keeps cells for them.
     pub fn binds_pictures(&self) -> bool {
         self.pictures.bound

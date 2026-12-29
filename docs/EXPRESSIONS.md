@@ -6,6 +6,13 @@ Read in CL `tokenise` 4681, `group_parenthesis`, `transform_operators_visit`, `C
 
 ## Resource expressions
 
+### Conditional bindings
+
+When game state decides whether a pixel texture was saved, Clef keeps both outcomes of a later null test.
+If two branches assign different textures to a numbered pixel slot, a filter or a resource that feeds a filter,
+Clef reports an unknown binding where the condition cannot be resolved. Where the branches agree,
+Clef retains the texture.
+
 ### Pool ranges
 
 [Pool ranges in v1.4.6](https://github.com/SpectrumQT/XXMI-Libs-Package/blob/v1.4.6/docs/ini-language-extensions/resources/slot-indexing.md#pool-ranges) take `copy` (the default) or `ref`. Clef follows element bindings for integer bounds and locally declared sizes. Ring and static indices wrap. Ranges on keyed pools address physical elements separately from keys. Sizes must agree and overlapping moves run in the safe direction. A move onto itself or with neither direction safe does nothing. Clef leaves dynamic bounds, unknown sizes and expansions beyond a 1 MiB work budget per file unresolved. It tracks resource identity and `unless_null` per element, without simulating GPU memory.

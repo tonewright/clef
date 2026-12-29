@@ -136,7 +136,7 @@ fn an_answer_that_moved_or_is_spelled_otherwise_is_read_by_another_number() {
         digest(&|store| _ = own.ask_kept(&Clicked { inis: &inis, clicks: &clicks }, &drawn_with(98), store).unwrap()),
         digest(&|store| _ = own.ask_kept(&Pressed { inis: &inis, runs: &runs, guarding: &guarding }, &drawn_with(98), store).unwrap()),
     ];
-    assert_eq!((READING, found), (12, [4576712278783415053, 15885920482568787270, 5568106139551049416, 15321176570187708649]), "raise READING, and pin both here");
+    assert_eq!((READING, found), (13, [4576712278783415053, 15885920482568787270, 5568106139551049416, 15321176570187708649]), "raise READING, and pin both here");
 }
 
 #[test]

@@ -3,19 +3,24 @@
 
 //! One call per object: an object an ini draws in several branches is one draw wherever any of them draws it.
 
+use fx_hash::FxMap;
 use super::walked::{self, Walked};
 use super::{Bound, Condition, DrawCall, Over, Shaded};
 
 pub(super) fn joined(walked: Vec<Walked>) -> (Vec<Walked>, Vec<Walked>) {
     let mut out: Vec<Walked> = Vec::with_capacity(walked.len());
     let mut reached: Vec<(usize, (usize, Condition))> = Vec::with_capacity(walked.len());
+    // A join never changes the component or index range. Keep insertion order within
+    // each range for both the forward coverage check and the last matching draw.
+    let mut ranges: FxMap<(u32, u32, u32), Vec<usize>> = FxMap::default();
     for mut one in walked {
+        let range = ranges.entry((one.call.component, one.call.first_index, one.call.count)).or_default();
         let when = one.call.condition.clone();
         let sights = std::mem::take(&mut one.sights);
         let once = sights.len() == 1;
         let seen = |at: usize| sights.into_iter().map(|(place, sight)| (place, (at, if once { when.clone() } else { when.and(&sight) }))).filter(|(_, (_, when))| !when.is_never()).collect::<Vec<_>>();
         let redrawn = |had: &Walked| one.handed.is_some() && had.handed != one.handed && apart(&had.call) == apart(&one.call) && redrawn(&had.call, &one.call);
-        let drawn: Vec<usize> = (0..out.len()).filter(|&at| redrawn(&out[at])).collect();
+        let drawn: Vec<usize> = range.iter().copied().filter(|&at| redrawn(&out[at])).collect();
         if let Some(&last) = drawn.last() {
             let left = drawn.iter().fold(when.clone(), |left, &at| left.and(&out[at].call.condition.not()));
             if left.is_never() {
@@ -28,7 +33,7 @@ pub(super) fn joined(walked: Vec<Walked>) -> (Vec<Walked>, Vec<Walked>) {
             }
             only_where(&mut one, left);
         }
-        match out.iter().rposition(|had| alike(had, &one)) {
+        match range.iter().rev().copied().find(|&at| alike(&out[at], &one)) {
             Some(at) => {
                 join(&mut out[at], one);
                 reached.extend(seen(at));
@@ -39,6 +44,7 @@ pub(super) fn joined(walked: Vec<Walked>) -> (Vec<Walked>, Vec<Walked>) {
                     false => over(&out, &one.call),
                 };
                 reached.extend(seen(out.len()));
+                range.push(out.len());
                 out.push(one);
             }
         }
@@ -78,11 +84,11 @@ fn apart(call: &DrawCall) -> bool {
 
 fn over(earlier: &[Walked], call: &DrawCall) -> Option<Over> {
     call.shaded.as_ref().filter(|s| s.ships())?;
-    let drawing = |c: &&DrawCall| c.layer.is_none() && c.shaded != call.shaded && (c.component, &c.source.vertex, &c.skeleton, &c.palettes) == (call.component, &call.source.vertex, &call.skeleton, &call.palettes);
+    let drawing = |c: &&DrawCall| c.layer.is_none() && (c.component, &c.source.vertex, &c.skeleton, &c.palettes) == (call.component, &call.source.vertex, &call.skeleton, &call.palettes) && c.shaded != call.shaded;
     let end = |c: &DrawCall| u64::from(c.first_index) + u64::from(c.count);
     let inside = |c: &DrawCall| c.source.index != call.source.index || (c.first_index <= call.first_index && end(call) <= end(c));
     let covers = |c: &DrawCall| call.condition.and(&c.condition.not()).is_never();
-    if let Some(under) = earlier.iter().rfind(|one| drawing(&&one.call) && inside(&one.call) && covers(&one.call)) {
+    if let Some(under) = earlier.iter().rfind(|one| inside(&one.call) && drawing(&&one.call) && covers(&one.call)) {
         return Some(Over::Run(under.call.first_index, under.call.count, Some(under.line)));
     }
     let own = |c: &&DrawCall| c.source.index != call.source.index;
@@ -90,8 +96,10 @@ fn over(earlier: &[Walked], call: &DrawCall) -> Option<Over> {
     if overlays && walked::calls(earlier).filter(drawing).any(|c| own(&c)) && walked::calls(earlier).filter(drawing).all(|c| own(&c)) {
         return Some(Over::Part);
     }
+    // Only intersecting ranges of this index buffer can extend the covered prefix.
+    let overlaps = |c: &&DrawCall| u64::from(c.first_index) < end(call) && u64::from(call.first_index) < end(c) && !own(c);
     let held = |covered: &dyn Fn(&DrawCall) -> bool| {
-        let mut ranges: Vec<(u64, u64)> = walked::calls(earlier).filter(drawing).filter(|c| !own(c) && covered(c)).map(|c| (u64::from(c.first_index), end(c))).collect();
+        let mut ranges: Vec<(u64, u64)> = walked::calls(earlier).filter(overlaps).filter(drawing).filter(|c| covered(c)).map(|c| (u64::from(c.first_index), end(c))).collect();
         ranges.sort_unstable();
         let mut reached = u64::from(call.first_index);
         for (from, to) in ranges {

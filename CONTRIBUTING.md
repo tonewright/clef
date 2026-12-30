@@ -2,7 +2,7 @@
 
 You need Rust, installed with rustup. You do not need a game or a mod: the tests write every ini they read. Read [the
 rules](CLAUDE.md) first, and [what belongs in Clef](docs/DESIGN.md#what-belongs-in-clef). Follow the [code of
-conduct](CODE_OF_CONDUCT.md).
+conduct](https://github.com/tonewright/.github/blob/main/CODE_OF_CONDUCT.md).
 
 The most useful report is a mod that Clef reads wrongly, cut down to the smallest ini that shows it.
 

@@ -6,6 +6,9 @@ conduct](CODE_OF_CONDUCT.md).
 
 The most useful report is a mod that Clef reads wrongly, cut down to the smallest ini that shows it.
 
+Use invented names. Include the revision, framework, output of `describe` and what the game draws
+instead. For ZZMI, include the `zzmi` argument.
+
 ## Checks
 
 While you work, run the tests of one crate: `cargo test --locked -p xxmi-eval latched`. Before you open a pull request,

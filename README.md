@@ -1,6 +1,6 @@
 <h1 align="center">Clef</h1>
 
-<p align="center">Find out what an XXMI mod does from its ini files, in Rust, without the game.</p>
+<p align="center">Read XXMI mod files and inspect draw conditions in Rust.</p>
 
 <p align="center">
   <a href="https://github.com/tonewright/clef/actions/workflows/check.yml"><img src="https://github.com/tonewright/clef/actions/workflows/check.yml/badge.svg?branch=main&amp;event=push" alt="Check Clef"></a>
@@ -18,20 +18,18 @@
   <a href="docs/DESIGN.md">Design</a>
 </p>
 
-An XXMI mod is a small program: its ini files decide what is drawn, with which textures, after which key. Clef runs that
-program with every switch left open, and gives you each draw with the condition it is made under. It is a library for
-mod managers, viewers, converters and checkers.
+Find which key shows a hat, which texture a switch selects or when a draw can run.
+Give Clef the mod’s INI files. It returns each draw with a condition that covers all switch
+combinations. You can inspect the result without running the game.
 
-- **Every state at once.** You get one condition for each draw, not one answer for each combination of keys.
-- **As the loader reads it.** Clef follows the source of the XXMI build of 3DMigoto, quirks included, and its docs
-  [name the lines](docs/LOADER.md).
-- **Never a guess.** What the ini files cannot say, such as the format of a game's texture, Clef asks your program, and
-  lists the question beside the answer. A draw that hangs on something unknown counts as made.
-- **Safe with untrusted mods.** It opens no file and starts no program, and a mod that asks for too much work is refused.
+Clef follows [the loader’s rules](docs/LOADER.md), including its quirks. If a decision depends on
+game data, such as a texture format, Clef asks your application and records the reply.
+It keeps a draw if the answer is unknown. Clef opens no files, starts no programs and refuses
+requests that exceed its work limits.
 
 ## Try it
 
-Print what a WWMI mod does:
+Run the [example](crates/door/clef/examples/describe.rs) on a WWMI mod. For ZZMI, append `zzmi`.
 
 ```sh
 git clone https://github.com/tonewright/clef
@@ -39,9 +37,7 @@ cd clef
 cargo run --release --example describe -- "path/to/a/mod"
 ```
 
-For a ZZMI mod, add `zzmi` at the end.
-
-A mod with a hat to take off and two colours of it gives:
+Here, **H** toggles the hat and **C** switches between red and blue.
 
 ```text
 Mods\Hat\mod.ini
@@ -53,11 +49,9 @@ Mods\Hat\mod.ini
   key C (Cycle): colour = 0, 1
 ```
 
-[The example](crates/door/clef/examples/describe.rs) is short, and a good start for a tool of your own.
-
 ## Install
 
-Add Clef and its framework tables to your `Cargo.toml`:
+Add Clef and its framework tables to `Cargo.toml`.
 
 ```toml
 [dependencies]
@@ -70,13 +64,20 @@ on crates.io. It needs Rust 1.95 or later. Every change is tested on Windows and
 
 ## Library
 
-Open a mod from all of its ini files, then ask. This one draws a hat only while a switch is on:
+In this smaller mod, the hat draw uses **900 indices** when `hat` is 1 and disappears
+when `hat` is 0. One call to `Mod::ask` covers both states.
+
+<details>
+<summary><strong>Try it in Rust</strong> · Check when the hat appears</summary>
+
+Paste this into `src/main.rs` and run `cargo run`. The assertions check both switch positions.
 
 ```rust
 use clef::{Ini, Mod, Silent, Whole};
 use xxmi_frameworks::WWMI;
 
-let text = "
+fn main() -> Result<(), clef::Refused> {
+    let text = "
 [Constants]
 global persist $hat = 1
 
@@ -94,22 +95,25 @@ if $hat == 1
 endif
 ";
 
-// Name each file as the loader sees it, from the folder that holds `Mods`.
-let hat = Mod::open(&WWMI, vec![Ini::own(r"Mods\Hat\mod.ini", text)])?;
-let whole = hat.ask(&Whole { inis: &[r"Mods\Hat\mod.ini"] }, &Silent)?;
+    // Use the path relative to the folder containing Mods.
+    let hat = Mod::open(&WWMI, vec![Ini::own(r"Mods\Hat\mod.ini", text)])?;
+    let whole = hat.ask(&Whole { inis: &[r"Mods\Hat\mod.ini"] }, &Silent)?;
 
-let draw = &whole.said.draws[0].calls[0];
-assert_eq!(draw.count, 900);
-assert!(draw.condition.holds(&[("hat".to_string(), 1)].into()));
-assert!(!draw.condition.holds(&[("hat".to_string(), 0)].into()));
+    let draw = &whole.said.draws[0].calls[0];
+    assert_eq!(draw.count, 900);
+    assert!(draw.condition.holds(&[("hat".to_string(), 1)].into()));
+    assert!(!draw.condition.holds(&[("hat".to_string(), 0)].into()));
 
-// Nothing in this mod depends on what the game draws.
-assert!(whole.asked.is_empty());
-# Ok::<(), clef::Refused>(())
+    assert!(whole.asked.is_empty());
+    Ok(())
+}
 ```
 
-`whole.said` is the answer, and `whole.asked` is every question about the game that it rests on, with the reply. `Silent`
-knows nothing of the game. To do better, implement [`World`](crates/run/world/src/lib.rs), which has one method.
+</details>
+
+`whole.said` holds the result. `whole.asked` lists the questions Clef asked about the game and
+the replies it received. The example uses `Silent` because the hat depends only on the switch.
+Implement [`World`](crates/run/world/src/lib.rs) to supply game data.
 
 | Task | Start with |
 | :--- | :--- |
@@ -135,12 +139,9 @@ The same ini files and replies give the same answer, on any machine and any numb
 | Libraries it knows | RabbitFX, ModManagerAGL | SlotFix, RabbitFX |
 | Compared over real mods | many | fewer |
 
-The loader is the same for every XXMI game. What differs is a [table for each framework](crates/frameworks/xxmi-frameworks),
-and GIMI, SRMI and HIMI have none yet.
-
-Clef reads ini files alone. It does not hash or decode a texture, read a vertex buffer, compile a shader or change a mod.
-It does not follow presets, `store`, or lists copied into one another. [Left out](docs/DESIGN.md#left-out) says what else
-is not read, and where an answer can be wrong.
+The loader uses [framework tables](crates/frameworks/xxmi-frameworks). GIMI, SRMI and HIMI have no tables yet.
+Clef reads only INI files and leaves the mod untouched. See [limitations](docs/DESIGN.md#left-out)
+for unsupported features such as presets, `store` and lists copied into one another.
 
 ## Performance
 
@@ -165,13 +166,9 @@ the last mod takes fifteen times as long as one of the same length without a men
 answer](docs/DESIGN.md#kept-answers). The times are one thread of an i9-13900KF, best of several, with the
 [mimalloc](https://crates.io/crates/mimalloc) allocator. Windows' own allocator takes about a quarter longer.
 
-To see where your own mods stand, run this. It prints the same counts, and writes nothing:
+Run `cargo run --release -p clef-digest -- <mod folder>...` to print the same counts without writing files.
 
-```sh
-cargo run --release -p clef-digest -- <mod folder>...
-```
-
-To make your program fast:
+For faster analysis in your application, start with these settings.
 
 - Build Clef with `opt-level = 3`. If your tool is built for size, or runs in debug, set it under
   `[profile.release.package."*"]` or `[profile.dev.package."*"]`. Cargo takes this from your workspace alone.

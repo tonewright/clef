@@ -249,8 +249,8 @@ pub enum Refused {
     Worn(String),
 }
 
-/// A draw of the mod's own with no buffer of its own: what `draw = N`, `draw = N, 0` or `drawinstanced = N, I, 0, 0`
-/// and `topology` say.
+/// A draw of the mod's own with no buffer of its own: what `draw = N, S` or `drawinstanced = N, I, S, T` and `topology`
+/// say. Where it starts is left out, as no buffer is read from there and D3D counts a shader's vertices and instances from 0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Drawn {
     /// The vertices its shader places each instance.

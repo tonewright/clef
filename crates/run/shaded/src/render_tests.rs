@@ -175,6 +175,8 @@ fn what_a_description_cannot_state_is_left_out_with_its_reason() {
 
 #[test]
 fn a_target_of_another_shape_or_space_is_drawn_as_its_section_states() {
+    let started = |draw: &str| read(&LAYERED.replace("draw = 4, 0\n", draw)).expect("a render").drawn;
+    assert_eq!([started("draw = 4, 2\n"), started("drawinstanced = 4, 1, 3, 0\n")], [Drawn { vertices: 4, instances: 1, strip: true }; 2]);
     let linear = read(&LAYERED.replace("_UNORM_SRGB", "_UNORM").replace("topology = triangle_strip\n", "")).expect("a render");
     assert_eq!((linear.srgb, linear.drawn.strip), (false, false));
     assert!(!read(&LAYERED.replace("topology = triangle_strip\n", "topology = triangle_list\n")).expect("a render").drawn.strip);
@@ -189,8 +191,6 @@ fn a_pass_that_is_not_a_render_says_why() {
         ("draw = 4, 0\n", "oD = ResourceMain\ndraw = 4, 0\n", Refused::Writes(String::from("oD = ResourceMain"))),
         ("draw = 4, 0\n", "draw = 4, 0\ndraw = 4, 0\n", Refused::Draws(2)),
         ("draw = 4, 0\n", "drawinstanced = 4, 2, 0, 0\n", Refused::Instances(2)),
-        ("draw = 4, 0\n", "drawinstanced = 4, 1, 3, 0\n", Refused::DrawnBy(String::from("drawinstanced = 4, 1, 3, 0"))),
-        ("draw = 4, 0\n", "draw = 4, 2\n", Refused::DrawnBy(String::from("draw = 4, 2"))),
         ("draw = 4, 0\n", "draw = 0, 0\n", Refused::DrawnBy(String::from("draw = 0, 0"))),
         ("draw = 4, 0\n", "drawinstanced = 4, 0, 0, 0\n", Refused::DrawnBy(String::from("drawinstanced = 4, 0, 0, 0"))),
         ("topology = triangle_strip\n", "topology = point_list\n", Refused::Topology(String::from("point_list"))),

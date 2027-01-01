@@ -79,6 +79,8 @@ pub(super) fn unfilled(lines: &[(&str, &str)], targets: &[&str]) -> Result<(), R
     }
 }
 
+// D3D counts `SV_VertexID` and `SV_InstanceID` from 0 whatever vertex and instance a draw starts at, so where it starts is
+// read by its buffers alone, and a draw of none draws the same from any.
 pub(super) fn drawn(lines: &[(&str, &str)], beside: &[&str]) -> Result<Drawn, Refused> {
     let keyed: Vec<(String, &str, &str)> = lines.iter().map(|&(key, value)| (xxmi_syntax::statement::unphased(&key.to_ascii_lowercase()).trim().to_string(), key, value)).collect();
     for (key, spelled, value) in &keyed {
@@ -92,8 +94,8 @@ pub(super) fn drawn(lines: &[(&str, &str)], beside: &[&str]) -> Result<Drawn, Re
     let [(key, spelled, value)] = draws.as_slice() else { return Err(Refused::Draws(draws.len())) };
     let numbers: Vec<Option<u32>> = value.split(',').map(|n| n.trim().parse().ok()).collect();
     let counted = match (key.as_str(), numbers.as_slice()) {
-        ("draw", [Some(vertices)] | [Some(vertices), Some(0)]) => Some((*vertices, 1)),
-        ("drawinstanced", [Some(vertices), Some(instances), Some(0), Some(0)]) => Some((*vertices, *instances)),
+        ("draw", [Some(vertices)] | [Some(vertices), _]) => Some((*vertices, 1)),
+        ("drawinstanced", [Some(vertices), Some(instances), _, _]) => Some((*vertices, *instances)),
         _ => None,
     };
     let (vertices, instances) = counted.filter(|&(vertices, instances)| vertices != 0 && instances != 0).ok_or_else(|| Refused::DrawnBy(format!("{spelled} = {value}")))?;

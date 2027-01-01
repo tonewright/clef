@@ -147,6 +147,11 @@ impl DrawCall {
         let (bound, skeleton, shaded, layer, ordinal) = (None, Skeleton::Unknown, None, None, None);
         DrawCall { component, first_index, count, base_vertex: None, whole: false, label, condition: Condition::always(), opacity: None, fade: None, cut: None, listed: Vec::new(), slots: Vec::new(), source: DrawSource::default(), bound, skeleton, palettes: Vec::new(), written_by: None, remapped: None, shaded, layer, ordinal, ordinals: Vec::new(), into: None, left: Vec::new(), reached: 0 }
     }
+
+    /// A layer of no range, drawn as `shaded` with the part this draw is of, in the bones and the buffers it is drawn with.
+    pub fn beside(&self, condition: Condition, shaded: Shaded, layer: Over) -> DrawCall {
+        DrawCall { condition, shaded: Some(shaded), layer: Some(layer), source: self.source.clone(), skeleton: self.skeleton.clone(), palettes: self.palettes.clone(), ..DrawCall::drawn(self.component, 0, 0, None) }
+    }
 }
 
 /// What a draw's index or position slot holds.
@@ -220,6 +225,9 @@ pub enum Over {
     Part,
     /// None of its part's triangles: a draw of no buffer whose shader places its vertices, drawn beside the part.
     Placed(Drawn),
+    /// None of its part's triangles: a draw of no buffer over the frame's scene once it is lit, from a
+    /// `[ShaderOverride*]` of a shader the framework names, on the first part its ini draws.
+    AfterScene(Drawn),
     /// Its own range of an index buffer of its own over its part's vertices, drawn as one draw, as a reader of the
     /// buffers decides.
     Own,

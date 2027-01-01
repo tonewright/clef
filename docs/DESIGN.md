@@ -1,6 +1,6 @@
 # Design
 
-**Status:** built, 2026-12-27. What belongs in Clef and what in the program that uses it, and the choices behind its interface, its kept answers and its speed.
+**Status:** built, 2027-01-01. What belongs in Clef and what in the program that uses it, and the choices behind its interface, its kept answers and its speed.
 
 A clef is the sign that says how the notes after it are read.
 
@@ -50,6 +50,18 @@ A value or an `if` that grows past the limits is named in `Draws::given_up`, and
 `Answer::asked`. The rest is answered. A mod that nests too deep, runs too
 much or joins too much in one draw is refused whole, with `Refused::TooLarge`: what is left of it would be a guess. A lent
 ini that alone is past the limits is read for the variables it declares, and `Mod::cut` names it.
+
+**A draw over the lit scene is a layer.** Some mods draw once the game has lit its scene, from the `[ShaderOverride*]` of a
+shader the game then draws with. Which shaders those are is a row of the framework's table. Such a draw is in
+`Draws::layers` as `Over::AfterScene`, with the first part the ini draws, since an answer has no place for a draw of no part. The
+passes its section runs are that part's too, by `RunBy::Scene`. A draw there that is read as no layer in some state is
+named in `Draws::unplaced`, so a host can say what it leaves out.
+
+**A list that a section runs again is a list of its own.** An answer tells a pass from another by its section. So where a
+list poses by a pass and then draws, and a section runs it twice on one way, the second run is read as the list
+`Name~2`, which runs copies of its passes. Runs no one way passes both, by an `else` or by what a key's variable equals,
+stay one list. `xxmi_syntax::repeats::original` gives the name the ini spells. The copies stand
+after the last line of the ini, so every line and every draw keeps its number.
 
 **Limits count work, never time.** They are fixed before the work starts and charge the size of what it uses, so neither
 shared work nor threads move them. Under a time limit, a slow machine would read another mod than a fast one.

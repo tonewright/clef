@@ -51,6 +51,20 @@ pub struct Framework {
     /// How many pixel texture registers from `t0` the game's draws bind, where measured: a register past them is read
     /// only by a shader a mod patches.
     pub pixel_registers: Option<u32>,
+    /// The shaders the game draws with once the frame's scene is lit, whose `[ShaderOverride*]` a mod draws over the scene
+    /// from.
+    pub after_scene: &'static [AfterScene],
+}
+
+/// A shader the game draws with after a frame's scene is lit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AfterScene {
+    /// Its hash, as a `[ShaderOverride*]` names it.
+    pub hash: u64,
+    /// The render target the game draws it onto, which holds the scene's colour then.
+    pub colour: &'static str,
+    /// The pixel texture register the game binds the camera's depth at for it, where it does.
+    pub depth: Option<&'static str>,
 }
 
 /// What writing a framework's variable does with the value written.
@@ -77,7 +91,7 @@ pub fn pass_named<'n>(run: &str, names: impl Iterator<Item = &'n str>) -> Option
         let namespace = before.strip_prefix('\\').unwrap_or(before).to_string();
         return names.into_iter().find(|name| *name == bare).map(|name| (name, Some(namespace)));
     }
-    let unnumbered = rest.trim_end_matches(|c: char| c.is_ascii_digit());
+    let unnumbered = xxmi_syntax::repeats::copied(rest).trim_end_matches(|c: char| c.is_ascii_digit());
     let copy = |name: &&str| run == *name || (kind == xxmi_syntax::SectionKind::CustomShader && unnumbered.ends_with(name));
     names.into_iter().find(copy).map(|name| (name, None))
 }
@@ -290,13 +304,14 @@ impl Framework {
         composites: &[],
         dresses: false,
         pixel_registers: None,
+        after_scene: &[],
     };
 
     /// Everything of it an answer may rest on, as text: two that spell alike read every mod the same.
     pub fn spelled(&self) -> String {
-        let Framework { names, filters, namespaces, flags, enabled, constants, drives, importers, merger, remapper, libraries, composites, dresses, pixel_registers } = self;
+        let Framework { names, filters, namespaces, flags, enabled, constants, drives, importers, merger, remapper, libraries, composites, dresses, pixel_registers, after_scene } = self;
         let filters = filters.map(|filters| filters());
-        format!("{:?}", ((names().listed(), filters, namespaces, flags, enabled, constants, drives), (importers, merger, remapper, libraries, composites, dresses, pixel_registers)))
+        format!("{:?}", ((names().listed(), filters, namespaces, flags, enabled, constants, drives), (importers, merger, remapper, libraries, composites, dresses, pixel_registers, after_scene)))
     }
 
     /// Whether `role` is a mod's own effect, a mask or a glow, which says nothing of what a game texture is for.
@@ -394,6 +409,12 @@ impl Framework {
         let (name, theirs) = self.importer_pass(run)?;
         let reads = |want: Importer| self.importers.iter().any(|p| p.reads == want && p.names.contains(&name)).then_some(want);
         Some((reads(Importer::BlendReverse).or_else(|| reads(Importer::BlendForward))?, theirs))
+    }
+
+    /// The after-scene shader a `[ShaderOverride*]` matching `hash`, as its ini spells it, is entered at.
+    pub fn scene_at(&self, hash: &str) -> Option<&AfterScene> {
+        let hash = xxmi_syntax::value::hash(hash).filter(|_| !self.after_scene.is_empty())?;
+        self.after_scene.iter().find(|scene| scene.hash == hash)
     }
 
     /// Which pass a `run` reaches and whether the framework's own: by name where [`pass_named`] knows it, else, for a custom

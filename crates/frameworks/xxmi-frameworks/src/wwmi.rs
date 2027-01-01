@@ -3,7 +3,7 @@
 
 use std::sync::OnceLock;
 
-use xxmi_framework_table::{Framework, Importer, Merger, Pass, Remapped, Remapper, Writes};
+use xxmi_framework_table::{AfterScene, Framework, Importer, Merger, Pass, Remapped, Remapper, Writes};
 use xxmi_tags::Filters;
 use xxmi_syntax::link::{Registry, BUILT_IN, MAIN};
 
@@ -58,6 +58,7 @@ pub static WWMI: Framework = Framework {
     // Every pixel range the game's root signatures declare is 64 wide; a ShaderRegex adds its own
     // registers past it, `t116` and up.
     pixel_registers: Some(64),
+    after_scene: &[AfterScene { hash: 0xd1e5_c8a9_ecda_12e1, colour: "o0", depth: Some("ps-t1") }],
 };
 
 const INIS: [Ini; 4] = [

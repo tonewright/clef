@@ -7,6 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use xxmi_answer::component::RunBy;
 use xxmi_answer::draws::Draws;
 use xxmi_answer::shaded::Param;
 use xxmi_settle::{Replayed, Replays};
@@ -74,7 +75,7 @@ impl Pass {
 fn passes(out: &Draws) -> BTreeMap<String, Pass> {
     let mut passes: BTreeMap<String, Pass> = BTreeMap::new();
     for component in &out.components {
-        for pass in component.computes.iter().filter(|pass| !pass.present) {
+        for pass in component.computes.iter().filter(|pass| pass.by == RunBy::Part) {
             let had = passes.entry(pass.pass.to_ascii_lowercase()).or_insert_with(|| Pass { section: pass.pass.clone(), ..Pass::default() });
             for (name, param) in pass.ways.iter().flat_map(|(_, params)| params).flat_map(|(name, rows)| rows.rows().iter().map(move |(_, param)| (name, param))) {
                 let variable = match param {

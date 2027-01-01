@@ -14,8 +14,14 @@ use super::{Binding, Conditions, Param, Run, Shot, When, CALLED, HOME, PARAMS, S
 impl Run<'_> {
     /// The count and first index a `drawindexed` reading a variable drew on this way, where each held a whole number.
     pub fn drew(&self) -> Option<(u32, u32)> {
-        let at = |at: usize| whole(self.values.get(at).copied().flatten());
-        at(0).zip(at(1))
+        let [count, first] = self.values[..] else { return None };
+        whole(count).zip(whole(first))
+    }
+
+    /// The vertices a `draw` reading a variable drew on this way, where it held a whole number.
+    pub fn drew_vertices(&self) -> Option<u32> {
+        let [count] = self.values[..] else { return None };
+        whole(count)
     }
 
     /// Whether it drew under a shader of the mod's in a file of its own.

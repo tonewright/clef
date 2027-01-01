@@ -89,6 +89,9 @@ pub struct Draws {
     /// The variables and slots whose value grew past what the ini's run or its menu's reading follows, or never came to
     /// rest, as the ini spells them, so a draw it decides may draw in any state.
     pub given_up: Vec<String>,
+    /// Each section holding a draw over the lit scene that in some state is read as no layer, and the section the game
+    /// enters for it, as the ini spells them: a host that draws the rest may say what is missing.
+    pub unplaced: Vec<(String, String)>,
     /// Each section that draws a part, by its name as its ini spells it, and the part's number.
     pub parts: BTreeMap<String, u32>,
 }

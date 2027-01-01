@@ -15,6 +15,7 @@ mod flow;
 pub mod kept;
 pub mod link;
 pub mod namespace;
+pub mod repeats;
 mod resource;
 #[cfg(test)]
 mod resource_tests;
@@ -24,7 +25,7 @@ mod text;
 pub mod value;
 
 pub use document::{Document, Dropped, Fate, Kind, Line, Origin, Section, Stop};
-pub use draw_lines::{draw_line_numbers, draw_lines};
+pub use draw_lines::{draw_line_numbers, draw_lines, drawn_on};
 pub use flow::Flow;
 pub use resource::{resource_at, resource_named, Resource, Rows, Texture};
 pub use section::{is_resource, numbered_part, pool_slot, SectionKind};

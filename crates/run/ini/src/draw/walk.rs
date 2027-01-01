@@ -23,7 +23,7 @@ use super::overrides::Override;
 use super::removal;
 use super::sourced;
 use super::walked::{self, Walked};
-use super::{component, constants, declared, dressed, fills, into_namespace, joined, merges, preceding, primary, repeated, sets, shaded, texture, unread, Buffer, ComponentInfo, Condition, Draws, Remaps};
+use super::{component, constants, declared, dressed, fills, into_namespace, joined, merges, preceding, primary, repeated, scenes, sets, shaded, texture, unread, Buffer, ComponentInfo, Condition, Draws, Remaps};
 
 mod lines;
 mod run;
@@ -184,7 +184,8 @@ impl<'a> Walk<'a> {
             out.textures.iter_mut().filter(|bound| bound.components.is_empty()).for_each(|bound| bound.components = vec![id]);
         }
         let placed = unread::marked(out, self.ini, (&mut self.walked, &mut layers), beside, &self.passes);
+        let scene = scenes::read(out, self.ini, &self.walked, beside, &self.passes);
         walked::given_out(out, take(&mut self.walked), layers);
-        out.layers.extend(placed);
+        out.layers.extend(placed.into_iter().chain(scene));
     }
 }

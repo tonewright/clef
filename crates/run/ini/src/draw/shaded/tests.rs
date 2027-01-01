@@ -116,7 +116,7 @@ fn a_draw_under_a_custom_shader_wears_it_with_the_files_its_resources_hold_and_a
     let wet = calls.iter().find_map(|c| c.layer.and(c.shaded.as_ref())).expect("the wet layer");
     let read = |register: &str| wet.inputs.iter().find(|(r, _)| r == register).map(|(_, input)| input.clone());
     assert_eq!(read("ps-t13"), Some(Input::Buffer(String::from("Flow.buf"), ShaderBuffer::Typed(dxgi_family::Element::parse("R32G32B32A32_FLOAT").unwrap()))));
-    assert_eq!(read("ps-t14"), Some(Input::Buffer(String::from("Drops.buf"), ShaderBuffer::Other { kind: String::from("StructuredBuffer"), format: String::new() })));
+    assert_eq!(read("ps-t14"), Some(Input::Buffer(String::from("Drops.buf"), ShaderBuffer::Structured(16))));
 }
 
 #[test]
@@ -143,7 +143,7 @@ fn a_draw_whose_sheet_and_parameter_one_test_sets_is_one_call_wearing_the_parame
 #[test]
 fn a_draw_under_a_shader_of_its_own_over_the_vertex_streams_an_earlier_draw_of_its_part_draws_wherever_it_draws_is_a_layer_of_the_last_or_of_the_part_its_draws_hold() {
     let calls = calls();
-    let over = |c: &DrawCall| c.layer.map(|over| match over { crate::draw::Over::Run(first, count, _) => (first, count), crate::draw::Over::Part | crate::draw::Over::Placed(_) | crate::draw::Over::Own | crate::draw::Over::Apart => (0, 0) });
+    let over = |c: &DrawCall| c.layer.map(|over| match over { crate::draw::Over::Run(first, count, _) => (first, count), crate::draw::Over::Part | crate::draw::Over::Placed(_) | crate::draw::Over::AfterScene(_) | crate::draw::Over::Own | crate::draw::Over::Apart => (0, 0) });
     let pixel = |c: &DrawCall| c.shaded.as_ref().and_then(|s| s.pixel.clone());
     assert_eq!(calls.iter().map(over).collect::<Vec<_>>(), [None, Some((100, 30))]);
     assert_eq!(calls.iter().map(pixel).collect::<Vec<_>>(), [Some(String::from("Shaders/Body.hlsl")), Some(String::from("Shaders/Wet.hlsl"))]);

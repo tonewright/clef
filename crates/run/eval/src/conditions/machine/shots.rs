@@ -336,7 +336,7 @@ impl Machine<'_> {
         bound.extend((matches!(taken, Taken::Draw) && self.under > 0).then(|| (TESTED, num(1.0))));
         let ranged = self.here().index.ranged.get(&(id as u32)).filter(|_| matches!(taken, Taken::Draw)).copied();
         if let Some(range) = ranged {
-            bound.extend(range.into_iter().enumerate().map(|(k, arg)| (WATCHED + k as u32, self.eval(arg))));
+            bound.extend(range.exprs().iter().enumerate().map(|(k, &arg)| (WATCHED + k as u32, self.eval(arg))));
         }
         if let Some(&(_, merger, remapper)) = self.watching.runs.get(&id).filter(|_| self.home()) {
             bound.extend(self.watched(merger, remapper));

@@ -279,6 +279,11 @@ impl Conditions {
         out
     }
 
+    /// Whether the draw on `line` reads how much it draws from a variable.
+    pub fn counts(&self, line: usize) -> bool {
+        self.id(line).is_some_and(|id| self.index.ranged.contains_key(&(id as u32)))
+    }
+
     fn shots_beside(&self, entry: Option<usize>, line: usize, beside: Option<(usize, usize)>) -> Option<&[Shot]> {
         let (row, id) = (entry?, self.id(line)?);
         let (program, theirs) = beside.map_or((HOME, HOME), |(program, theirs)| (program as u32, theirs as u32));

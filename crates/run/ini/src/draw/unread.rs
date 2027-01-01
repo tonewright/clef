@@ -11,6 +11,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use xxmi_eval::{Binding, Conditions};
 use xxmi_syntax::{Document, Register, Stage};
 
+use xxmi_answer::component::RunBy;
+
 use super::ini::Ini;
 use super::walked::{self, Walked};
 use super::{DrawCall, Draws};
@@ -18,14 +20,15 @@ use super::{DrawCall, Draws};
 pub(super) fn marked(out: &mut Draws, ini: Ini, (drawn, layers): (&mut [Walked], &mut [Walked]), shading: &xxmi_shaded::Beside, passes: &[super::Pass]) -> Vec<DrawCall> {
     let Ini { source, document, conditions, host, parts, .. } = ini;
     let addressable = super::draw_lines(source, document);
+    let ordinal = |line: &usize| addressable.binary_search(&xxmi_syntax::drawn_on(document, *line)).ok();
     super::sourced::claimed(&mut out.redrawn, &out.components);
     let lines = drawn.iter().chain(&*layers).filter(|one| one.call.layer != Some(super::Over::Apart));
     let read: BTreeSet<usize> = lines.flat_map(|one| one.call.ordinals.iter().chain([&one.line])).copied().collect();
     for Walked { call, line, .. } in drawn.iter_mut().chain(&mut *layers) {
-        call.ordinal = addressable.binary_search(line).ok();
-        call.ordinals = call.ordinals.iter().filter_map(|line| addressable.binary_search(line).ok()).collect();
+        call.ordinal = ordinal(line);
+        call.ordinals = call.ordinals.iter().filter_map(ordinal).collect();
         if let Some(super::Over::Run(_, _, line)) = call.layer.as_mut() {
-            *line = line.and_then(|line| addressable.binary_search(&line).ok());
+            *line = line.as_ref().and_then(ordinal);
         }
     }
     let (drawn, layers) = (&*drawn, &*layers);
@@ -60,13 +63,12 @@ pub(super) fn marked(out: &mut Draws, ini: Ini, (drawn, layers): (&mut [Walked],
                     continue;
                 }
                 let part = walked::calls(drawn).find(|call| call.component == id);
-                if let Some((placed, part)) = part.and_then(|part| Some((xxmi_shaded::placed((&spelled(at), line), &conditions.runs(entry, line), (conditions, host), (shading, &skins), (source, document))?, part))) {
-                    let call = |(condition, shaded)| DrawCall { condition, shaded: Some(shaded), layer: Some(super::Over::Placed(placed.drawn)), source: part.source.clone(), skeleton: part.skeleton.clone(), palettes: part.palettes.clone(), ..DrawCall::drawn(id, 0, 0, None) };
-                    beside.extend(placed.ways.into_iter().map(call));
+                if let Some((placed, part)) = part.and_then(|part| Some((xxmi_shaded::placed((&spelled(at), line), &conditions.runs(entry, line), (conditions, host), (shading, &skins), (source, document)).filter(|placed| !placed.uncounted)?, part))) {
+                    beside.extend(placed.ways.into_iter().map(|(condition, drawn, shaded)| part.beside(condition, shaded, super::Over::Placed(drawn))));
                     continue;
                 }
                 let from = document.section_named(name.as_bytes());
-                info.lost = Some(format!("draws in [{}], reached from [{}], which is not read yet", spelled(at), spelled(from)));
+                info.lost = Some(format!("draws in [{}], reached from [{}], which is not read yet", xxmi_syntax::repeats::original(document, &spelled(at)), spelled(from)));
                 break;
             }
         }
@@ -82,8 +84,8 @@ pub(super) fn marked(out: &mut Draws, ini: Ini, (drawn, layers): (&mut [Walked],
         let lines: Vec<(Option<usize>, usize)> = drawn.iter().chain(layers).filter(|one| one.call.component == id).map(|one| (entry, one.line)).collect();
         let own = conditions.computes(entry);
         let read = conditions.computes_read(&lines).into_iter().filter(|c| !own.iter().any(|had| had.run == c.run));
-        let of = |c: &xxmi_eval::Computed<'_>, present| computes_of(c, ini, passes, (id, present));
-        info.computes = own.iter().map(|c| of(c, false)).chain(read.map(|c| of(&c, true))).collect();
+        let of = |c: &xxmi_eval::Computed<'_>, by| computes_of(c, ini, passes, (id, by));
+        info.computes = own.iter().map(|c| of(c, RunBy::Part)).chain(read.map(|c| of(&c, RunBy::Present))).collect();
         info.reached = conditions
             .computes_away(entry)
             .iter()
@@ -108,7 +110,7 @@ pub(super) fn marked(out: &mut Draws, ini: Ini, (drawn, layers): (&mut [Walked],
     placing
 }
 
-fn computes_of(c: &xxmi_eval::Computed<'_>, ini: Ini, passes: &[super::Pass], (id, present): (u32, bool)) -> super::Computes {
+pub(super) fn computes_of(c: &xxmi_eval::Computed<'_>, ini: Ini, passes: &[super::Pass], (id, by): (u32, RunBy)) -> super::Computes {
     let Ini { document, conditions, .. } = ini;
     let passed = super::component::Passed::of(document, c.pass);
     super::Computes {
@@ -126,7 +128,7 @@ fn computes_of(c: &xxmi_eval::Computed<'_>, ini: Ini, passes: &[super::Pass], (i
         textures: c.bound.iter().filter(|(at, _)| c.writes.contains(at)).filter_map(|&(at, held)| written(document, at, held, xxmi_syntax::Resource::texture)).collect(),
         rows: c.bound.iter().filter(|(at, _)| c.writes.contains(at)).filter_map(|&(at, held)| written(document, at, held, xxmi_syntax::Resource::rows)).collect(),
         writes: c.writes.iter().map(|slot| slot.to_string()).collect(),
-        present,
+        by,
     }
 }
 

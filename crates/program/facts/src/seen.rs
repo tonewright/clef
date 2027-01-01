@@ -91,6 +91,12 @@ impl Seen {
         Self { textures: Arc::new(textures), ..self }
     }
 
+    /// This, the part `part` binding the texture the game names `hash` at no register.
+    pub fn untextured(mut self, part: (u32, u32), hash: u64) -> Self {
+        Arc::make_mut(&mut self.textures).nowhere(part, hash);
+        self
+    }
+
     /// This, with the part drawn by `count` indices from `first` binding `slots` alone: one of its colour pipelines, at
     /// which a test of the draw is read. Where none of `slots` holds the frame's, format
     /// 0, the draw holds nothing at any other register.

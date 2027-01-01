@@ -121,13 +121,15 @@ impl Facts {
         }
     }
 
-    /// Whether the texture `hash` is the one bound at `register`; none where nothing tells.
+    /// Whether the texture `hash` is the one bound at `register`, which it is not where it is bound at another; none where
+    /// nothing tells.
     pub fn placed(&self, hash: Option<u64>, part: Range, register: u32) -> Option<bool> {
         match self {
             Facts::Told(seen) => seen.tagged(part, register, hash?),
             Facts::Replied { foreseen, replies } => {
                 read!(foreseen, tagged, (part, register, hash?));
-                replies.tagged.get(&(part, register, hash?)).copied()
+                let elsewhere = || foreseen.textures.iter().any(|&(of, at)| of == part && replies.tagged.get(&(part, at, hash.unwrap_or_default())) == Some(&true));
+                replies.tagged.get(&(part, register, hash?)).copied().or_else(|| elsewhere().then_some(false))
             }
         }
     }

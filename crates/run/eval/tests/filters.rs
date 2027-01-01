@@ -7,7 +7,7 @@ use xxmi_program::{hash_tags, Program};
 use xxmi_facts::Seen;
 use xxmi_logic::expr::Value;
 
-use crate::pass::{bound, seen_sheets};
+use crate::pass::{bound, seen_sheets, told_runs};
 
 const FEWER: &str = "
 [TextureOverrideComponent0]
@@ -81,7 +81,7 @@ fn a_ranged_section_s_test_reads_the_tag_of_the_texture_its_register_holds() {
 }
 
 #[test]
-fn a_tag_by_hash_reads_where_the_game_binds_that_texture_not_where_it_binds_another_and_stays_unknown_where_nothing_says() {
+fn a_tag_by_hash_reads_where_the_game_binds_that_texture_not_where_it_binds_another_or_binds_it_elsewhere_or_nowhere_and_stays_unknown_where_nothing_says() {
     let tag = "[TextureOverrideF]
 hash = 9f722603
 filter_index = 4.5
@@ -104,7 +104,22 @@ filter_index = 7.5
     assert_eq!(read(tag, here(false).at(0, 100, [(0, 77)])), Value::Num(0.0));
     assert_eq!(read(tag, here(false).textured((0, 100), 1, 0x9f72_2603, true).at(0, 100, [(0, 77)])), Value::Unknown);
     assert_eq!(read(tag, seen.clone()), Value::Unknown);
-    assert_eq!(read(tag, seen.clone().textured((0, 100), 1, 0x9f72_2603, true)), Value::Unknown);
+    assert_eq!(read(tag, seen.clone().textured((0, 100), 1, 0x9f72_2603, true)), Value::Num(0.0));
+    assert_eq!(read(tag, seen.clone().untextured((0, 100), 0x9f72_2603)), Value::Num(0.0));
+    let shifted = |register: u32| Seen::default().with(0, 100, [(0, 0), (1, 98)]).textured((0, 100), register, 0x9f72_2603, true);
+    assert_eq!([shifted(0), shifted(1)].map(|seen| read(tag, seen)), [Value::Num(4.5), Value::Num(0.0)]);
+    assert_eq!([shifted(0), shifted(1)].map(|seen| read(&format!("{tag}{format}"), seen)), [Value::Num(4.5), Value::Num(0.0)], "a tag the ini tests nothing by leaves no doubt");
+    let tested_at = |register: u32| {
+        let more = format!("[CommandListMore]\nif ps-t{register} == 7.5\n    ps-t2 = ResourceA\nendif\n");
+        let program = Program::read(&format!("{tag}{format}{FEWER}{more}")).seeing(shifted(1));
+        entry_sets_in(&program, &Scene::drawing(&LOADER, &program), &program)[0][0]
+    };
+    assert_eq!([0, 1].map(tested_at), [Value::Unknown, Value::Num(0.0)], "a register is in doubt by what it is compared with itself");
+    let open = |test: &str| {
+        let program = Program::read(&format!("{tag}{format}{FEWER}[CommandListMore]\nif {test}\n    ps-t2 = ResourceA\nendif\n")).seeing(shifted(1));
+        entry_sets_in(&program, &Scene::drawing(&LOADER, &program), &program)[0][0]
+    };
+    assert_eq!(["ps-t0", "ps-t0 > 1", "ps-t0 == $want", "ps-t1 > 1"].map(open), [Value::Unknown, Value::Unknown, Value::Unknown, Value::Num(0.0)], "a tag read by more than a number it equals is in doubt");
     assert_eq!(read(&format!("{tag}[TextureOverrideH]
 hash = 11111111
 filter_index = 4.5
@@ -157,4 +172,27 @@ fn the_bone_mark_holds_while_the_games_bones_are_bound_where_it_is_tested() {
     assert_eq!(never(&MARKED.replace("ResourceGame = ref vs-cb4", "ResourceGame = ref vs-cb4\nvs-cb4 = ResourceMerged\nvs-cb4 = ref ResourceGame")), [false, true]);
     assert_eq!(never(&MARKED.replace("f02baf77", "d14bed8b")), [false, false]);
     assert_eq!(never(&format!("[TextureOverrideAgain]\nhash = f02baf77\nfilter_index = 1.5\n{MARKED}")), [false, false]);
+}
+
+fn slotted(registers: u32) -> String {
+    let found = [("$tn", "4.5", "Normal"), ("$td", "5.5", "Diffuse")];
+    let mut out = String::from("[Constants]\nglobal $tn = 99\nglobal $td = 99\n[TextureOverrideN]\nhash = 9f722603\nfilter_index = 4.5\n[TextureOverrideD]\nhash = 11112222\nfilter_index = 5.5\n[CommandListFind]\n$tn = 99\n$td = 99\n");
+    for at in 0..registers {
+        out += &format!("if ps-t{at} == 4.5\n    $tn = {at}\nelif ps-t{at} == 5.5\n    $td = {at}\nendif\n");
+    }
+    out += "[CommandListBind]\n";
+    for (slot, _, sheet) in found {
+        for at in 0..registers {
+            out += &format!("{} {slot} == {at}\n    ps-t{at} = Resource{sheet}\n", if at == 0 { "if" } else { "elif" });
+        }
+        out += "endif\n";
+    }
+    out + "[TextureOverrideComponent0]\nhash = 12345678\nmatch_first_index = 0\nmatch_index_count = 100\nrun = CommandListFind\nrun = CommandListBind\ndrawindexed = 100, 0, 0\n[ResourceNormal]\n[ResourceDiffuse]\n"
+}
+
+#[test]
+fn a_sheet_bound_at_the_slot_found_by_the_hash_it_holds_is_bound_there_alone() {
+    let seen = Seen::default().with(0, 100, [(0, 98), (1, 0), (2, 98), (3, 98)]).textured((0, 100), 0, 0x9f72_2603, true).textured((0, 100), 2, 0x1111_2222, true);
+    let sheets: Vec<_> = told_runs(&LOADER, &slotted(6), seen).into_iter().map(|(_, bound)| bound).collect();
+    assert_eq!(sheets, bound(&[("ps-t0", "resourcenormal"), ("ps-t2", "resourcediffuse")]));
 }

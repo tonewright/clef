@@ -138,7 +138,8 @@ pub enum Question {
     Bytes { part: Range, register: u32 },
     /// The DXGI format a part's colour pass draws into a render target, 0 for none: a [`Reply::Number`].
     Target { part: Range, register: u32 },
-    /// Whether the texture the game names by this hash is the one bound at a register: a [`Reply::Is`].
+    /// Whether the texture the game names by this hash is the one bound at a register: a [`Reply::Is`]. Where it is, it is
+    /// at no other register of the part.
     Tagged { part: Range, register: u32, hash: u64 },
     /// The looks the game draws the character in: a [`Reply::Looks`].
     Looks,

@@ -16,7 +16,7 @@ use xxmi_program::Program;
 use xxmi_syntax::{kept::Registered, Document};
 use xxmi_world::Asking;
 
-use super::{lanes, rested, Draws, Together};
+use super::{rested, weighed, Draws, Together};
 
 #[derive(Clone, Copy)]
 pub(super) struct Loaded<'a> {
@@ -57,7 +57,7 @@ impl Loaded<'_> {
     }
 
     fn read(self, programs: Vec<Program>, keyed: bool, assignments: &mut [xxmi_answer::stated::Assignments]) -> (Vec<Draws>, Vec<Keyed>, Vec<Variable>, Vec<Menu>) {
-        let (variables, clicks) = lanes::clicked(self, &programs.iter().collect::<Vec<_>>(), assignments);
+        let (variables, clicks) = weighed::clicked(self, &programs.iter().collect::<Vec<_>>(), assignments);
         let another = |name: &&String| xxmi_syntax::namespace::of_variable(name).is_some_and(|(ns, _)| self.theirs.contains(ns));
         let inputs = xxmi_given::Inputs { theirs: variables.iter().map(|v| &v.name).filter(another).cloned().collect(), ..xxmi_kinds::inputs(&variables, &Scene::at_rest(self.framework)) };
         let ((found, draws), menus) = rested::chosen(self, &programs, keyed, (&variables, &clicks), inputs);

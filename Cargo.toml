@@ -55,6 +55,7 @@ xxmi-gathered = { path = "crates/door/gathered" }
 xxmi-host = { path = "crates/run/host" }
 xxmi-ini = { path = "crates/run/ini" }
 xxmi-kinds = { path = "crates/run/kinds" }
+xxmi-lanes = { path = "crates/run/lanes" }
 xxmi-logic = { path = "crates/conditions/logic" }
 xxmi-menu = { path = "crates/run/menu" }
 xxmi-order = { path = "crates/conditions/order" }

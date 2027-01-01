@@ -205,7 +205,6 @@ mod counted;
 mod joined;
 mod lists;
 mod loaded;
-mod lanes;
 mod waiting;
 #[cfg(test)]
 mod composed_tests;
@@ -230,6 +229,7 @@ mod shaded;
 mod walk;
 use walk::draws_in;
 mod walked;
+mod weighed;
 pub(crate) use xxmi_shaded::Shaded;
 mod handed;
 mod removal;

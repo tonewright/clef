@@ -14,7 +14,7 @@ use xxmi_kinds::{Kind, Sighted, Variable};
 
 use super::flow::{Flow, Inis};
 use super::concrete::{column, wired, Column, Wired};
-use super::settle_columns;
+use super::{settle_in, trimmed::trimmed};
 
 // Hashes one variable may depend on before it is left unresolved: each set of them is a run of the program.
 const WATCHED: usize = 10;
@@ -29,15 +29,18 @@ pub(super) fn sighted(framework: &Framework, programs: &[&Program], variables: &
     }
     let names: Vec<String> = detected.iter().map(|&at| variables[at].name.clone()).collect();
     let keys: Vec<(String, f64)> = variables.iter().filter(|v| matches!(v.kind, Kind::Key | Kind::Menu | Kind::Slider)).flat_map(|v| v.values.iter().filter(|&&value| value != v.default).map(|&value| (v.name.clone(), value))).collect();
-    let (wired, mut columns) = (wired(programs, true), Columns::new());
+    let reach = xxmi_program::reaching(programs);
+    let inis = Inis { programs, reach: &reach };
+    let flow = Flow::of(inis);
+    let named: Vec<Option<u32>> = names.iter().map(|name| flow.named(name)).collect();
+    let trimmed = trimmed(inis, &flow, &named.iter().flatten().copied().collect::<Vec<_>>());
+    let ran: Vec<&Program> = trimmed.as_ref().map_or_else(|| programs.to_vec(), |trimmed| trimmed.iter().collect());
+    let (wired, mut columns) = (wired(&ran, trimmed.is_none()), Columns::new());
     let mut runs: BTreeMap<Drawn, Vec<Option<f64>>> = BTreeMap::new();
     let mut run = |on: Vec<usize>, key: Option<usize>| {
         let pin = key.map(|at| (keys[at].0.as_str(), keys[at].1));
-        runs.entry((on.clone(), key)).or_insert_with(|| settled_with(framework, (programs, &wired, &mut columns), &on.iter().map(|&bit| watched[bit].clone()).collect(), &names, pin)).clone()
+        runs.entry((on.clone(), key)).or_insert_with(|| settled_with(framework, ((programs, &ran), &wired, &mut columns), &on.iter().map(|&bit| watched[bit].clone()).collect(), &names, pin)).clone()
     };
-    let inis = Inis { programs, reach: &wired.elsewhere };
-    let flow = Flow::of(inis);
-    let named: Vec<Option<u32>> = names.iter().map(|name| flow.named(name)).collect();
     let moves: Vec<BTreeSet<u32>> = watched.iter().map(|hash| flow.moved_by(inis, hash)).collect();
     let none = run(Vec::new(), None);
     for (at, &variable) in detected.iter().enumerate() {
@@ -64,13 +67,18 @@ pub(super) fn sighted(framework: &Framework, programs: &[&Program], variables: &
 
 type Columns = BTreeMap<(usize, BTreeSet<String>), Rc<Column>>;
 
-fn settled_with(framework: &Framework, (programs, wired, columns): (&[&Program], &Wired, &mut Columns), seen: &BTreeSet<String>, names: &[String], pin: Option<(&str, f64)>) -> Vec<Option<f64>> {
+fn settled_with(framework: &Framework, ((programs, ran), wired, columns): ((&[&Program], &[&Program]), &Wired, &mut Columns), seen: &BTreeSet<String>, names: &[String], pin: Option<(&str, f64)>) -> Vec<Option<f64>> {
     let sections: Vec<BTreeSet<String>> = programs.iter().map(|program| program.sections_of(seen)).collect();
     let scenes: Vec<Scene> = programs.iter().zip(&sections).map(|(program, sections)| Scene::sighted(framework, program, sections)).collect();
     let hosts: Vec<&dyn Host> = scenes.iter().map(|scene| scene as &dyn Host).collect();
     let held: Vec<Rc<Column>> = sections.iter().enumerate().map(|(p, sections)| Rc::clone(columns.entry((p, sections.clone())).or_insert_with(|| Rc::new(column(programs, programs[p], hosts[p]))))).collect();
     let (nothing, pinned_to) = (BTreeMap::new(), pin.map(|(key, value)| BTreeMap::from([(key.to_string(), value)])));
     let pinned: Vec<&BTreeMap<String, f64>> = programs.iter().map(|program| pinned_to.as_ref().filter(|p| p.keys().all(|key| program.index.slots.contains_key(key))).unwrap_or(&nothing)).collect();
-    let rests = settle_columns((wired, &held.iter().map(|column| &**column).collect::<Vec<_>>()), programs, &hosts, &pinned);
+    let ordered = |reversed| {
+        let mut sections = xxmi_host::order(programs, &hosts, reversed);
+        sections.retain(|&(p, at, _)| !ran[p].sections[at].body.is_empty() || ran[p].sections[at].name == "present");
+        sections
+    };
+    let rests = settle_in((wired, &held.iter().map(|column| &**column).collect::<Vec<_>>()), ran, &hosts, &pinned, [false, true].map(ordered));
     names.iter().map(|name| rests.iter().find_map(|rest| rest.felt_at_rest(name))).collect()
 }

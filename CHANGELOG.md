@@ -8,6 +8,7 @@ Rebuild cached answers with `READING` 17.
 
 - Read a draw of no buffer from whatever vertex and instance it starts at, and each such draw of a section on its own,
   so a `[CustomShader*]` that picks its draw in an `if` is a placed layer a branch.
+- Read what the meshes on screen decide up to eight times faster, by replaying only the lines that can move it.
 
 ## 0.2.0
 

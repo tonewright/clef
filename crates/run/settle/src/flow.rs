@@ -90,7 +90,7 @@ impl Flow {
         slots.into_iter().map(|slot| self.slots[p][slot]).collect()
     }
 
-    fn section(&self, (p, at): (usize, usize)) -> u32 {
+    pub(super) fn section(&self, (p, at): (usize, usize)) -> u32 {
         self.firsts[p] + at as u32
     }
 
@@ -124,7 +124,19 @@ impl Flow {
         (node as usize) < self.names.len()
     }
 
-    fn reached(&self, edges: &[Vec<u32>], mut frontier: Vec<u32>, on: impl Fn(u32) -> bool) -> BTreeSet<u32> {
+    // By node, whether it can move one of `names`, themselves among them.
+    pub(super) fn leading(&self, names: &[u32]) -> Vec<bool> {
+        let mut met = self.met(&self.from, names.to_vec(), |_| true);
+        names.iter().for_each(|&name| met[name as usize] = true);
+        met
+    }
+
+    fn reached(&self, edges: &[Vec<u32>], frontier: Vec<u32>, on: impl Fn(u32) -> bool) -> BTreeSet<u32> {
+        let met = self.met(edges, frontier, on);
+        (0..self.names.len() as u32).filter(|&node| met[node as usize]).collect()
+    }
+
+    fn met(&self, edges: &[Vec<u32>], mut frontier: Vec<u32>, on: impl Fn(u32) -> bool) -> Vec<bool> {
         let mut met = vec![false; edges.len()];
         while let Some(node) = frontier.pop() {
             for &next in &edges[node as usize] {
@@ -133,6 +145,6 @@ impl Flow {
                 }
             }
         }
-        (0..self.names.len() as u32).filter(|&node| met[node as usize]).collect()
+        met
     }
 }

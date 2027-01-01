@@ -113,3 +113,11 @@ fn a_key_that_decides_a_variable_leaves_it_to_the_key_though_the_count_decides_i
     let gated = together.variables.iter().find(|v| v.name.ends_with("gated")).unwrap();
     assert_eq!((gated.kind, gated.sighted.clone()), (Kind::Detected, None));
 }
+
+#[test]
+fn a_variable_a_mesh_sets_by_what_a_resource_holds_is_read_with_the_lines_that_fill_it_run() {
+    let text = "[Constants]\nglobal $seen = 0\n\n[ResourceHeld]\ntype = Buffer\ndata = 1.0\n\n[TextureOverrideSeen]\nhash = aaaa0001\nResourceHeld = null\nif ResourceHeld === null\n    $seen = 1\nelse\n    $seen = 2\nendif\n\n[Present]\npost $seen = 0\n";
+    let together = read_together_beside(&WWMI, &[&Registry::default()], &[(r"Mods\A\mod1.ini", text)], &[], &Seen::default(), &Default::default());
+    let seen = together.variables.iter().find(|v| v.name.ends_with("seen")).unwrap();
+    assert_eq!(seen.sighted.as_ref().map(|s| s.values.clone()), Some(vec![Some(0.0), Some(1.0)]));
+}

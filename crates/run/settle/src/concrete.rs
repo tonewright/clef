@@ -28,13 +28,12 @@ pub(crate) use lanes::{replayed, warmed, Frame, Heard, Ran, Slot, Warm};
 use wired::atoms_of;
 pub(crate) use wired::{clicking, column, replaying, wired, Column, Wired};
 
-pub(super) fn run_wired(wiring: (&Wired, &[&Column]), programs: &[&Program], hosts: &[&dyn Host], pinned: &[&BTreeMap<String, f64>], reversed: bool) -> Vec<Settled> {
+pub(super) fn run_wired(wiring: (&Wired, &[&Column]), programs: &[&Program], hosts: &[&dyn Host], pinned: &[&BTreeMap<String, f64>], sections: &[(usize, usize, bool)]) -> Vec<Settled> {
     let mut machine = start(wiring, programs, hosts, pinned);
-    let sections = xxmi_host::order(programs, hosts, reversed);
-    let present = present(programs, &sections);
-    let (steady, rests) = match machine.rest(&sections, present) {
+    let present = present(programs, sections);
+    let (steady, rests) = match machine.rest(sections, present) {
         Ok(()) => (true, None),
-        Err(last) => (false, machine.clone().resting(&last, (&sections, present))),
+        Err(last) => (false, machine.clone().resting(&last, (sections, present))),
     };
     machine.settled(steady, rests)
 }

@@ -182,6 +182,11 @@ fn read(run: &Run, conditions: &Conditions, host: &dyn Host, beside: &Beside, (s
         out.write.get_or_insert([CHANNELS; TARGETS])[target] = 0;
     }
     blended(&mut out, &said);
+    for (n, line) in per_target(&said, "alpha").into_iter().enumerate().filter(|(n, _)| out.blend[*n].is_some()).collect::<Vec<_>>() {
+        if line.and_then(|(_, value)| Factors::read(value)).is_some_and(|alpha| alpha.keeps()) {
+            out.write.get_or_insert([CHANNELS; TARGETS])[n] &= !ALPHA;
+        }
+    }
     let writes_alpha = |n: usize| out.write.is_none_or(|w| w[n] & ALPHA != 0);
     let alpha_own: [bool; TARGETS] = std::array::from_fn(|n| said(&format!("alpha[{n}]")).is_some());
     let mut lines = Vec::new();
@@ -429,10 +434,10 @@ mod render_tests;
 
 pub use composed::{composing, drawn_in, Composed, Composing, Made};
 pub use composes::Composes;
-pub use placed::{placed, Placed};
+pub use placed::{after_scene, placed, Placed};
 pub use render::{render, Drawn, Refused, Render, Wearing};
 pub use whole::MAX_SIDE;
-pub use xxmi_answer::shaded::{Shaded, Input, ShaderBuffer, Param};
+pub use xxmi_answer::shaded::{Shaded, Input, Scene, ShaderBuffer, Param};
 
 #[cfg(test)]
 mod tests;

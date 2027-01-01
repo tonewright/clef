@@ -79,6 +79,25 @@ pub struct Lowered {
     pub checks: crate::Checks,
 }
 
+/// How much a draw draws, where it reads any of it from a variable.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Ranged {
+    /// The count and the first index of a `drawindexed`.
+    Indexed([Expr; 2]),
+    /// The count of a `draw`.
+    Vertices([Expr; 1]),
+}
+
+impl Ranged {
+    /// The expressions it is read from.
+    pub fn exprs(&self) -> &[Expr] {
+        match self {
+            Ranged::Indexed(range) => range,
+            Ranged::Vertices(count) => count,
+        }
+    }
+}
+
 /// Names to positions, shared with every run's answer.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Index {
@@ -120,8 +139,8 @@ pub struct Index {
     pub(crate) shows: Vec<bool>,
     /// By statement: whether it draws, rather than matching the range the game draws.
     pub draws: Vec<bool>,
-    /// By statement: the count and first index of a `drawindexed` that reads either from a variable.
-    pub ranged: FxMap<u32, [Expr; 2]>,
+    /// By statement: how much a draw that reads any of it from a variable draws.
+    pub ranged: FxMap<u32, Ranged>,
     /// The same for every entry row, as bits laid out the way a run records what ran.
     pub mask: Vec<u64>,
     /// Each part's section beside an override of its mesh that draws in its draw after it, by section position.

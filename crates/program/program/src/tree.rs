@@ -10,7 +10,7 @@ use xxmi_syntax::{statement::{self, Draw, Part, Phase, Statement}, Document, Fat
 
 use xxmi_logic::expr::{self, Expr, Names as _, Node};
 use super::names::{plain, Namer};
-use super::program::{finish, Index, Lowered, Program, Section, Source, Stmt};
+use super::program::{finish, Index, Lowered, Program, Ranged, Section, Source, Stmt};
 use crate::NESTED;
 
 mod pictured;
@@ -371,7 +371,11 @@ impl<'s> Lower<'_, 's> {
                 let [count, first, ..] = arguments.values;
                 if call == Draw::DrawIndexed && arguments.count >= 2 && [count, first].iter().any(|&arg| !matches!(self.list.nodes.get(arg), Syntax::Number { .. })) {
                     let range = [self.expression(count), self.expression(first)];
-                    self.index.ranged.insert(self.index.statements as u32, range);
+                    self.index.ranged.insert(self.index.statements as u32, Ranged::Indexed(range));
+                }
+                if call == Draw::Draw && arguments.count >= 1 && !matches!(self.list.nodes.get(count), Syntax::Number { .. }) {
+                    let count = self.expression(count);
+                    self.index.ranged.insert(self.index.statements as u32, Ranged::Vertices([count]));
                 }
                 if matches!(call, Draw::Draw | Draw::DrawInstanced) {
                     self.index.unbuffered.insert(self.index.statements as u32);

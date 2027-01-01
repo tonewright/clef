@@ -17,6 +17,7 @@ mod component;
 mod captured_tests;
 mod constants;
 pub(crate) mod dressed;
+mod scenes;
 mod sets;
 mod texture;
 
@@ -36,6 +37,7 @@ use xxmi_syntax::draw_lines;
 pub(crate) use texture::TextureBinding;
 pub(crate) use xxmi_syntax::value::copy_source;
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use xxmi_framework_table::Framework;
@@ -57,7 +59,8 @@ pub fn draws(framework: &Framework, source: &str) -> Draws {
 /// Every ini of one mod, read together, so a variable one of them moves is an
 /// input wherever another tests it.
 pub fn draws_of(framework: &Framework, sources: &[&str]) -> Vec<Draws> {
-    let sources: Vec<&str> = sources.iter().map(|s| s.strip_prefix('\u{feff}').unwrap_or(s)).collect();
+    let sources: Vec<Cow<str>> = sources.iter().map(|s| s.strip_prefix('\u{feff}').unwrap_or(s)).map(|s| xxmi_syntax::repeats::apart(s).map_or(Cow::Borrowed(s), Cow::Owned)).collect();
+    let sources: Vec<&str> = sources.iter().map(|s| &**s).collect();
     let set = linked(sources.iter().enumerate().map(|(at, source)| (format!("{at}.ini"), *source)));
     let documents: Vec<&xxmi_syntax::Document> = set.files().iter().map(|file| &file.document).collect();
     let programs = xxmi_program::derived::shader_derived(sources.iter().zip(&documents).map(|(source, document)| xxmi_program::read_document(source, document, &xxmi_syntax::Optimistic)).collect());
@@ -282,6 +285,8 @@ pub(super) fn part_label(rest: &str) -> Option<String> {
 
 #[cfg(test)]
 mod removal_tests;
+#[cfg(test)]
+mod repeats_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

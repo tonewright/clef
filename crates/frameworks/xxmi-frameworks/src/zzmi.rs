@@ -29,6 +29,7 @@ pub static ZZMI: Framework = Framework {
     composites: &[],
     dresses: true,
     pixel_registers: None,
+    after_scene: &[],
 };
 
 const INIS: [Ini; 5] = [

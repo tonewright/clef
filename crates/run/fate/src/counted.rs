@@ -51,7 +51,7 @@ impl Counted {
                 }
                 None => value.iter().for_each(|&value| self.tested(program, value, id)),
             },
-            Stmt::Line { id: line, .. } => program.index.ranged.get(&(*line as u32)).into_iter().flatten().for_each(|&range| self.tested(program, range, id)),
+            Stmt::Line { id: line, .. } => program.index.ranged.get(&(*line as u32)).into_iter().flat_map(|range| range.exprs()).for_each(|&range| self.tested(program, range, id)),
             _ => {}
         });
     }

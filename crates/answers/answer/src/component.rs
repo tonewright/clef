@@ -123,8 +123,20 @@ pub struct Computes {
     pub rows: Vec<(String, String, Rows)>,
     /// Each slot of `bound` its dispatch writes.
     pub writes: Vec<String>,
-    /// Whether `[Present]` runs it, read where the part's draw binds what it wrote, rather than the part's sections.
-    pub present: bool,
+    /// Which sections run it.
+    pub by: RunBy,
+}
+
+/// Which sections run a pass a component reads.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RunBy {
+    /// The component's own.
+    #[default]
+    Part,
+    /// `[Present]`, where the component's draw binds what it wrote.
+    Present,
+    /// Those of a shader the framework names as drawing after the scene is lit, for a layer drawn there.
+    Scene,
 }
 
 impl Computes {

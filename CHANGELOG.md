@@ -4,14 +4,29 @@ Changes that matter to a program that links Clef, newest first.
 
 ## Unreleased
 
-Rebuild cached answers with `READING` 18. A texture that `Question::Tagged` says is at one register of a part is at none
-of the others.
+To move from 0.2:
 
+- Rebuild cached answers: `READING` is 19.
+- Code matching `call::Over`, `shaded::Input` or `shaded::ShaderBuffer` must handle `AfterScene`, `Scene` and `Structured`.
+- `Computes::present` is now `by`, a `RunBy`, which also names a pass run after the scene.
+- A `Framework` written by hand needs `after_scene: &[]`.
+- `Draws::unplaced` names the draws over the scene that are not in the answer. Say so to a person, or ignore it.
+- `ShaderBuffer::of` also takes the resource's stride. It is `Structured` only by a stride from 4 to 2048 that 4 divides.
+- A pass or a layer may be of a section `Name~2` that no ini holds, where a list is run again.
+  `xxmi_syntax::repeats::original` gives the name the ini spells.
+- A texture that `Question::Tagged` says is at one register of a part is at none of the others.
+
+- Read what a mod draws from a shader the game runs once the scene is lit, where the framework names that shader: each
+  draw of no buffer is a layer over the scene, with the passes its section runs and the scene's colour and depth it reads.
+- Read the vertex count a `draw` takes from a variable.
+- Read `alpha = ADD ZERO ONE` as a target whose alpha is not written, and a `StructuredBuffer` by its stride.
+- Read a list that poses and draws, run more than once by a section, as a pass a run, so each draw reads the pose its own
+  run wrote, and a shader each such run ends on as a layer over the range that run drew.
 - Read a draw of no buffer from whatever vertex and instance it starts at, and each such draw of a section on its own,
   so a `[CustomShader*]` that picks its draw in an `if` is a placed layer a branch.
-- Read what the meshes on screen decide up to eight times faster, by replaying only the lines that can move it.
 - Read a texture tagged by its hash as bound at no other register of a part that binds it, and at none where the world says
   so (`Seen::untextured`), so a list that finds a slot by the texture it holds binds its own sheet there alone.
+- Read what the meshes on screen decide up to eight times faster, by replaying only the lines that can move it.
 
 ## 0.2.0
 

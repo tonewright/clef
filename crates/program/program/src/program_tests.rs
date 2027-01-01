@@ -79,9 +79,9 @@ $e = 7
 }
 
 #[test]
-fn a_drawindexed_whose_count_or_first_index_a_variable_gives_keeps_both_as_expressions() {
-    let ranged = ["drawindexed = $n, 0, 0", "drawindexed = 30, 0, 0", "draw = $n, 0"].map(|line| Program::read(&format!("[Constants]\nglobal $n = 3\n[CommandListDraw]\n{line}\n")).index.ranged.len());
-    assert_eq!(ranged, [1, 0, 0]);
+fn a_draw_whose_count_or_first_index_a_variable_gives_keeps_it_as_an_expression() {
+    let ranged = ["drawindexed = $n, 0, 0", "drawindexed = 30, 0, 0", "draw = $n, 0", "draw = 30, 0"].map(|line| Program::read(&format!("[Constants]\nglobal $n = 3\n[CommandListDraw]\n{line}\n")).index.ranged.len());
+    assert_eq!(ranged, [1, 0, 1, 0]);
 }
 
 #[test]

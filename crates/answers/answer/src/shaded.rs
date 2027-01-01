@@ -103,8 +103,19 @@ pub enum Input {
     Computed(String),
     /// A target a draw pass of the mod draws into, by the name its reader gives it.
     Picture(String),
+    /// The frame's own scene, at a draw after it is lit: a copy of its colour, or the camera's depth.
+    Scene(Scene),
     /// Something the reader cannot tell.
     Unknown,
+}
+
+/// What of the lit scene a register holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Scene {
+    /// Its colour as it stood before the draw.
+    Colour,
+    /// The camera's depth.
+    Depth,
 }
 
 /// What a `[Resource*]` declaring a buffer holds.
@@ -112,17 +123,21 @@ pub enum Input {
 pub enum ShaderBuffer {
     /// A typed buffer of elements of a format.
     Typed(dxgi_family::Element),
+    /// A structured buffer, by its bytes an element.
+    Structured(u32),
     /// A buffer the host binds none of at a texture register, by its `type` and `format` as written.
     Other { kind: String, format: String },
 }
 
 impl ShaderBuffer {
-    /// What a resource of `type = kind` and `format` holds, where its type is a buffer's.
-    pub fn of(kind: &str, format: &str) -> Option<ShaderBuffer> {
+    /// What a resource of `type = kind`, `format` and `stride` holds, where its type is a buffer's: structured where `stride` is one
+    /// Direct3D takes, whole words up to 2,048 bytes.
+    pub fn of(kind: &str, format: &str, stride: u32) -> Option<ShaderBuffer> {
         let kind = kind.trim();
         kind.to_ascii_lowercase().ends_with("buffer").then_some(())?;
         Some(match dxgi_family::Element::parse(format) {
             Some(typed) if kind.eq_ignore_ascii_case("buffer") => ShaderBuffer::Typed(typed),
+            None if kind.eq_ignore_ascii_case("structuredbuffer") && format.trim().is_empty() && (4..=2048).contains(&stride) && stride.is_multiple_of(4) => ShaderBuffer::Structured(stride),
             _ => ShaderBuffer::Other { kind: kind.to_string(), format: format.trim().to_string() },
         })
     }

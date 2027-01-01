@@ -203,9 +203,9 @@ fn a_shader_s_blend_depth_and_mask_are_stated_and_every_line_a_material_cannot_s
     let all = read(&SHADED.replace("mask[1] = 0\n", "mask[1] = 0xf\n"), "drawindexed = 12, 0, 0");
     assert_eq!((all.write, all.unstated.as_slice()), (Some([7, 0xF, 0, 0, 0, 0, 0, 0]), &[][..]));
     let worded = read(&SHADED.replace("mask[0] = 0x7\n", "mask[0] = seven\n"), "drawindexed = 12, 0, 0");
-    assert_eq!(worded.unstated, ["mask[0] = seven", "alpha[0] = ADD ZERO ONE"]);
+    assert_eq!(worded.unstated, ["mask[0] = seven"]);
     let decimal = read(&SHADED.replace("mask[0] = 0x7\n", "mask[0] = 11\n"), "drawindexed = 12, 0, 0");
-    assert_eq!((decimal.write.map(|w| w[0]), decimal.unstated.as_slice()), (Some(0b1011), &[String::from("alpha[0] = ADD ZERO ONE")][..]));
+    assert_eq!((decimal.write.map(|w| w[0]), decimal.unstated.as_slice()), (Some(0b0011), &[][..]));
     let off = read(&SHADED.replace("depth_func = equal\n", "depth_enable = false\ndepth_write_mask = zero\n").replacen("depth_write_mask = zero\n", "depth_write_mask = all\n", 1), "drawindexed = 12, 0, 0");
     assert_eq!((off.depth.as_deref(), off.depth_write), (Some("off"), Some(true)));
     let odd = read(&SHADED.replace("depth_func = equal\n", "depth_func = sideways\n").replace("depth_write_mask = zero\n", "depth_write_mask = 0\n"), "drawindexed = 12, 0, 0");
@@ -250,14 +250,16 @@ fn a_shader_draws_as_another_only_where_every_part_of_its_state_and_its_inputs_a
 }
 
 #[test]
-fn a_buffer_of_a_format_it_reads_is_typed_and_any_other_buffer_is_named_by_its_type_and_format() {
+fn a_buffer_of_a_format_it_reads_is_typed_one_of_a_stride_structured_and_any_other_is_named_by_its_type_and_format() {
     use super::ShaderBuffer;
     let flow = dxgi_family::Element::parse("R32G32B32A32_FLOAT").unwrap();
     let other = |kind: &str, format: &str| Some(ShaderBuffer::Other { kind: kind.to_string(), format: format.to_string() });
-    assert_eq!(ShaderBuffer::of(" Buffer ", "R32G32B32A32_FLOAT"), Some(ShaderBuffer::Typed(flow)));
-    assert_eq!(ShaderBuffer::of("StructuredBuffer", "R32G32B32A32_FLOAT"), other("StructuredBuffer", "R32G32B32A32_FLOAT"));
-    assert_eq!(ShaderBuffer::of("Buffer", "D32_FLOAT"), other("Buffer", "D32_FLOAT"));
-    assert_eq!(ShaderBuffer::of("Texture2D", "R32G32B32A32_FLOAT"), None);
+    assert_eq!(ShaderBuffer::of(" Buffer ", "R32G32B32A32_FLOAT", 0), Some(ShaderBuffer::Typed(flow)));
+    assert_eq!(ShaderBuffer::of("StructuredBuffer", "R32G32B32A32_FLOAT", 16), other("StructuredBuffer", "R32G32B32A32_FLOAT"));
+    assert_eq!([4, 2048].map(|stride| ShaderBuffer::of("StructuredBuffer", "", stride)), [4, 2048].map(|stride| Some(ShaderBuffer::Structured(stride))));
+    assert!([0, 6, 2052].iter().all(|stride| ShaderBuffer::of("StructuredBuffer", "", *stride) == other("StructuredBuffer", "")), "a stride Direct3D takes none of");
+    assert_eq!(ShaderBuffer::of("Buffer", "D32_FLOAT", 4), other("Buffer", "D32_FLOAT"));
+    assert_eq!(ShaderBuffer::of("Texture2D", "R32G32B32A32_FLOAT", 16), None);
 }
 
 struct Hem;
@@ -268,7 +270,7 @@ impl Place for Hem {
     }
 
     fn buffer(&self, resource: &str) -> Option<super::ShaderBuffer> {
-        super::ShaderBuffer::of("Buffer", "R32_FLOAT").filter(|_| resource == "resourcehem")
+        super::ShaderBuffer::of("Buffer", "R32_FLOAT", 4).filter(|_| resource == "resourcehem")
     }
 
     fn file_in(&self, _: usize, file: &str) -> String {
@@ -302,7 +304,7 @@ fn each_render_target_takes_its_own_mask_and_blend_before_the_line_for_every_tar
     let split = section("blend[0] = ADD ONE ONE\nblend[3] = ADD SRC_ALPHA INV_SRC_ALPHA\nmask = 0\nmask[0] = 7\nmask[3] = 7\n");
     assert_eq!(&split.blend[..5], &[Some(Blend::Add), None, None, Some(Blend::Alpha), None]);
     let rest = section("blend = ADD ONE ONE\nalpha = ADD ZERO ONE\nalpha[1] = ADD ONE ONE\nmask[0] = 7\n");
-    assert_eq!((rest.write, rest.unstated.as_slice()), (Some([7, 0xF, 0xF, 0xF, 0xF, 0xF, 0xF, 0xF]), &[String::from("alpha = ADD ZERO ONE"), String::from("alpha[1] = ADD ONE ONE")][..]));
+    assert_eq!((rest.write, rest.unstated.as_slice()), (Some([7, 0xF, 7, 7, 7, 7, 7, 7]), &[String::from("alpha[1] = ADD ONE ONE")][..]));
     let kept = section("blend = ADD ONE ONE\nalpha[1] = ADD ONE ONE\nmask = 0\nmask[0] = 0xf\n");
     assert_eq!(kept.unstated, Vec::<String>::new());
     let own = section("blend = ADD ONE ONE\nalpha = ADD ZERO ONE\nalpha[1] = ADD ONE ONE\nmask = 0\nmask[1] = 0xf\n");

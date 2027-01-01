@@ -224,7 +224,7 @@ fn gathers(document: &xxmi_syntax::Document, runs: &[(Remapped, Laid)], (maps, b
     for at in 0..all.len() {
         let name = all[at].0.held.first().unwrap_or(&all[at].0.palette).clone();
         let taken = ran.rewritten.contains_key(&all[at].0.run) || all[..at].iter().any(|(g, _)| g.run != all[at].0.run && g.name == name);
-        all[at].0.name = if taken { format!("{name} at line {}", all[at].0.line + 1) } else { name };
+        all[at].0.name = if taken { format!("{name} at line {}", xxmi_syntax::repeats::counted(document, all[at].0.line as u32)) } else { name };
     }
     let (read, unread): (Vec<_>, Vec<_>) = all.into_iter().partition(|(_, read)| *read);
     (read.into_iter().map(|(g, _)| g).collect(), unread.into_iter().map(|(g, _)| g).collect())

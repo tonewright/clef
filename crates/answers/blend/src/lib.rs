@@ -136,6 +136,11 @@ impl Factors {
         }
     }
 
+    /// Whether they leave what is drawn already as it was: `ADD ZERO ONE`.
+    pub fn keeps(&self) -> bool {
+        (self.operation.as_str(), self.source.as_str(), self.destination.as_str()) == ("ADD", "ZERO", "ONE")
+    }
+
     /// As the ini spells it.
     pub fn words(&self) -> String {
         format!("{} {} {}", self.operation, self.source, self.destination)

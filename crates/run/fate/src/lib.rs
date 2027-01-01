@@ -150,7 +150,7 @@ impl Fates {
                 }
                 Stmt::Line { id, .. } => {
                     if let Some(range) = link.program(q).index.ranged.get(&(*id as u32)) {
-                        range.iter().for_each(|&expr| expr_read(link, q, expr, fate));
+                        range.exprs().iter().for_each(|&expr| expr_read(link, q, expr, fate));
                     }
                 }
                 _ => {}
@@ -179,7 +179,7 @@ fn read_in(program: &Program, body: &[Stmt], out: &mut Vec<usize>) {
                 arms.iter().filter_map(|(condition, _)| *condition).collect()
             }
             Stmt::Set { value: Some(value), .. } => vec![*value],
-            Stmt::Line { id, .. } => program.index.ranged.get(&(*id as u32)).map(|range| range.to_vec()).unwrap_or_default(),
+            Stmt::Line { id, .. } => program.index.ranged.get(&(*id as u32)).map(|range| range.exprs().to_vec()).unwrap_or_default(),
             _ => Vec::new(),
         };
         reads.into_iter().for_each(|at| expr::reads(&program.nodes, at, out, &mut Vec::new()));

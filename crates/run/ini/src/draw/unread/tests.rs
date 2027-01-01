@@ -75,6 +75,11 @@ fn a_draw_of_no_buffer_in_shaders_of_the_mod_s_that_a_part_reaches_is_a_layer_pl
     let at = |compare| xxmi_logic::Condition::term("x", compare, 1);
     let of = |vertices| Some(Over::Placed(xxmi_shaded::Drawn { vertices, instances: 1, strip: false }));
     assert_eq!((either.components[0].lost.as_deref(), each), (None, vec![(at(xxmi_logic::Compare::Eq), of(42)), (at(xxmi_logic::Compare::Ne), of(96))]));
+    let counted = |other: u32| {
+        let found = draws(&snow.replace("draw = 42, 0\n", &format!("$n = {other}\nif $x == 1\n    $n = 42\nendif\ndraw = $n, 0\n")).replace("if $x == 1\n    run = CustomShaderSnow\nendif\n", "run = CustomShaderSnow\n").replace("[CommandListMore]\n", "[Constants]\nglobal $n = 0\n[CommandListMore]\n"));
+        (found.components[0].lost.clone(), found.layers.iter().map(|l| (l.condition.clone(), l.layer)).collect::<Vec<_>>())
+    };
+    assert_eq!(counted(0), (None, vec![(at(xxmi_logic::Compare::Eq), of(42))]), "a count of 0 draws nothing there");
     let lost = snow.replace("[CommandListMore]\n", "[CommandListMore]\nrun = CustomShaderWater\n") + "[CustomShaderWater]\nps = Water.hlsl\ndrawindexedinstanced = 12, 2, 18, 0, 0\n";
     let found = draws(&lost);
     assert!(found.components[0].lost.is_some() && found.layers.iter().all(|l| !matches!(l.layer, Some(Over::Placed(_)))));

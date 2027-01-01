@@ -23,7 +23,7 @@ impl xxmi_shaded::Place for Placed<'_> {
 
     fn buffer(&self, resource: &str) -> Option<xxmi_shaded::ShaderBuffer> {
         let declared = self.buffers.links(resource).find_map(|at| self.buffers.named(at).or_else(|| self.ini.elsewhere.resources.declared(at, self.ini.namespace)))?;
-        xxmi_shaded::ShaderBuffer::of(&declared.kind, &declared.format)
+        xxmi_shaded::ShaderBuffer::of(&declared.kind, &declared.format, declared.stride)
     }
 
     fn file_in(&self, program: usize, file: &str) -> String {

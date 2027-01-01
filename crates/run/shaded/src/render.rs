@@ -63,7 +63,7 @@ pub(super) fn input_left(input: &Input) -> Option<Left> {
         Input::Game(..) => Some(Left::Game),
         Input::Computed(_) => Some(Left::Computed),
         Input::Picture(_) => Some(Left::Picture),
-        Input::Worn(_) | Input::Unknown => Some(Left::Unread),
+        Input::Worn(_) | Input::Scene(_) | Input::Unknown => Some(Left::Unread),
     }
 }
 

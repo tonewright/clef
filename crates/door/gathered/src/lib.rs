@@ -125,6 +125,13 @@ fn light(inis: Vec<Ini>) -> Vec<Ini> {
     inis.into_iter().map(|ini| if ini.whose != Whose::Lent || bounded(|| reads(&ini)).is_some() { ini } else { declaring(&ini) }).collect()
 }
 
+fn unrepeated(ini: Ini) -> Ini {
+    match xxmi_syntax::repeats::apart(&ini.text).filter(|_| ini.whose == Whose::Own) {
+        Some(text) => Ini { text, ..ini },
+        None => ini,
+    }
+}
+
 fn placed<'a>(mut paths: impl Iterator<Item = &'a str> + Clone, path: &str) -> Option<usize> {
     paths.clone().position(|one| one == path).or_else(|| paths.position(|one| one.eq_ignore_ascii_case(path)))
 }
@@ -137,7 +144,7 @@ impl Gathered {
         let given: Vec<(String, usize)> = inis.iter().map(|ini| (ini.path.clone(), ini.text.len())).collect();
         let inis = light(admitted(Cow::Owned(inis))?.into_owned());
         let cut = given.into_iter().zip(&inis).filter(|((_, length), ini)| ini.text.len() != *length).map(|((path, _), _)| path).collect();
-        Some(Gathered { cut, ..bounded(|| Gathered::of(framework, inis))? })
+        Some(Gathered { cut, ..bounded(|| Gathered::of(framework, inis.into_iter().map(unrepeated).collect()))? })
     }
 
     fn of(framework: &'static Framework, mut inis: Vec<Ini>) -> Gathered {

@@ -76,7 +76,7 @@ pub use identities::held_of;
 pub use same::{same_of, Side};
 pub use layout::{LayoutChange, LayoutOverride};
 pub use keys::{numbered, Key, ToggleKind};
-pub use program::{Index, Lowered, Program, Section, Source, Stmt};
+pub use program::{Index, Lowered, Program, Ranged, Section, Source, Stmt};
 pub use role::{applied, declared_role_of, Applied, Declared, Role};
 pub use tree::{presence, read_document};
 

@@ -14,6 +14,8 @@ xxmi-answer = { workspace = true }
 # The inis run as the loader runs them: the way to a draw a shader is read off.
 xxmi-eval = { workspace = true }
 xxmi-program = { workspace = true }
+# What a framework says of a shader the game draws with after the scene.
+xxmi-framework-table = { workspace = true }
 # The loader's own reading of a file: a section's lines and a register's name.
 xxmi-syntax = { workspace = true }
 # How a draw blends, which a shader states.

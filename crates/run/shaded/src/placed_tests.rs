@@ -77,20 +77,20 @@ fn read_skinned(ini: &str, skins: &BTreeSet<String>) -> Option<Placed> {
 #[test]
 fn a_draw_of_no_buffer_in_shaders_of_the_mod_s_into_what_the_game_bound_is_placed_one_material_a_way_binding_other_inputs() {
     let season = read(SEASON).expect("a placed layer");
-    assert_eq!(season.drawn, Drawn { vertices: 42, instances: 1, strip: false });
-    let held: Vec<Option<&Input>> = season.ways.iter().map(|(_, shaded)| shaded.inputs.iter().find(|(register, _)| register == "ps-t113").map(|(_, held)| held)).collect();
+    assert_eq!(season.ways[0].1, Drawn { vertices: 42, instances: 1, strip: false });
+    let held: Vec<Option<&Input>> = season.ways.iter().map(|(.., shaded)| shaded.inputs.iter().find(|(register, _)| register == "ps-t113").map(|(_, held)| held)).collect();
     assert_eq!(held, [Some(&Input::File(String::from("Textures/main.dds"))), Some(&Input::File(String::from("Textures/Pattern.png")))]);
-    let whens: Vec<&Condition> = season.ways.iter().map(|(when, _)| when).collect();
+    let whens: Vec<&Condition> = season.ways.iter().map(|(when, ..)| when).collect();
     assert_eq!(whens, [&Condition::term("snow", Compare::Eq, 1), &Condition::term("petal", Compare::Eq, 1)]);
     let alike = read(&SEASON.replace("y226 = 2\n    ps-t113 = ResourceLayerTex0", "y226 = 1\n    ps-t113 = ResourceMain")).expect("a placed layer");
     assert_eq!(alike.ways.len(), 1, "{:?}", alike.ways);
     let skinned = SEASON.replace("    y226 = 1\n", "    y226 = 1\n    vs-cb3 = ResourceSkeleton\n") + "[ResourceSkeleton]\n";
     let skins = BTreeSet::from([String::from("resourceskeleton")]);
-    let bound = |skins: &BTreeSet<String>| read_skinned(&skinned, skins).expect("a placed layer").ways[0].1.inputs.iter().any(|(register, _)| register == "vs-cb3");
+    let bound = |skins: &BTreeSet<String>| read_skinned(&skinned, skins).expect("a placed layer").ways[0].2.inputs.iter().any(|(register, _)| register == "vs-cb3");
     assert_eq!((bound(&BTreeSet::new()), bound(&skins)), (true, false));
-    let instanced = read(&SEASON.replace("topology = triangle_list\ndraw = 42, 0", "topology = triangle_strip\ndrawinstanced = 6, 7, 0, 0")).map(|placed| placed.drawn);
+    let instanced = read(&SEASON.replace("topology = triangle_list\ndraw = 42, 0", "topology = triangle_strip\ndrawinstanced = 6, 7, 0, 0")).map(|placed| placed.ways[0].1);
     assert_eq!(instanced, Some(Drawn { vertices: 6, instances: 7, strip: true }));
-    let started = |draw: &str| read(&SEASON.replace("draw = 42, 0", draw)).map(|placed| placed.drawn);
+    let started = |draw: &str| read(&SEASON.replace("draw = 42, 0", draw)).map(|placed| placed.ways[0].1);
     assert_eq!(started("draw = 42, 456"), Some(Drawn { vertices: 42, instances: 1, strip: false }));
     assert_eq!(started("drawinstanced = 6, 7, 12, 3"), Some(Drawn { vertices: 6, instances: 7, strip: false }));
 }

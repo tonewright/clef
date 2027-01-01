@@ -13,7 +13,7 @@ pub(super) fn joined(walked: Vec<Walked>) -> (Vec<Walked>, Vec<Walked>) {
     // A join never changes the component or index range. Keep insertion order within
     // each range for both the forward coverage check and the last matching draw.
     let mut ranges: FxMap<(u32, u32, u32), Vec<usize>> = FxMap::default();
-    for mut one in walked {
+    for mut one in under_first(walked) {
         let range = ranges.entry((one.call.component, one.call.first_index, one.call.count)).or_default();
         let when = one.call.condition.clone();
         let sights = std::mem::take(&mut one.sights);
@@ -58,6 +58,27 @@ pub(super) fn joined(walked: Vec<Walked>) -> (Vec<Walked>, Vec<Walked>) {
     let (layers, mut kept): (Vec<Walked>, Vec<Walked>) = out.into_iter().partition(|one| one.call.layer.is_some());
     kept.sort_by_key(|one| one.call.reached);
     (kept, layers)
+}
+
+// The walk comes to a shader two lists run at the first list, with every list's range: what it draws over a later list's
+// range comes before that list's own draw, which the loader draws first.
+fn under_first(walked: Vec<Walked>) -> Vec<Walked> {
+    let range = |one: &Walked| (one.call.component, one.call.first_index, one.call.count);
+    let overlays = |one: &Walked| one.call.shaded.as_ref().is_some_and(|shaded| shaded.overlays && shaded.ships());
+    let mut under: FxMap<(u32, u32, u32), usize> = FxMap::default();
+    if !walked.iter().any(overlays) {
+        return walked;
+    }
+    for (at, one) in walked.iter().enumerate().filter(|(_, one)| one.handed.is_some() && !overlays(one)) {
+        under.entry(range(one)).or_insert(at);
+    }
+    let place = |at: usize, one: &Walked| match under.get(&range(one)).filter(|first| overlays(one) && at < **first) {
+        Some(&first) => (first, 1, at),
+        None => (at, 0, at),
+    };
+    let mut placed: Vec<((usize, usize, usize), Walked)> = walked.into_iter().enumerate().map(|(at, one)| (place(at, &one), one)).collect();
+    placed.sort_by_key(|(place, _)| *place);
+    placed.into_iter().map(|(_, one)| one).collect()
 }
 
 fn join(had: &mut Walked, one: Walked) {

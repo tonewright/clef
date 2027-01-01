@@ -403,6 +403,7 @@ dependencies = [
  "xxmi-given",
  "xxmi-host",
  "xxmi-kinds",
+ "xxmi-lanes",
  "xxmi-logic",
  "xxmi-menu",
  "xxmi-order",
@@ -432,6 +433,16 @@ dependencies = [
  "xxmi-menu",
  "xxmi-program",
  "xxmi-syntax",
+]
+
+[[package]]
+name = "xxmi-lanes"
+version = "0.2.0"
+dependencies = [
+ "side-by-side",
+ "xxmi-answer",
+ "xxmi-logic",
+ "xxmi-settle",
 ]
 
 [[package]]

@@ -16,6 +16,7 @@ xxmi-eval = { workspace = true }
 side-by-side.workspace = true
 xxmi-program = { workspace = true }
 xxmi-kinds = { workspace = true }
+xxmi-lanes = { workspace = true }
 xxmi-settle = { workspace = true }
 xxmi-blend = { workspace = true }
 xxmi-shaded = { workspace = true }

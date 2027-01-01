@@ -35,7 +35,7 @@ pub(super) fn drawn(loaded: Loaded, programs: &[Program], inputs: Inputs, (click
     let replays = xxmi_settle::Replays::of(framework, &every);
     let over = |found: &[Conditions]| {
         let elsewhere = lists::elsewhere(loaded, programs, found);
-        side_by_side::side_by_side(&(0..own).collect::<Vec<_>>(), |&at| super::lanes::read(&replays, at, draws_in(sources[at], documents[at], &found[at], &Scene::drawing(framework, &programs[at]), (&elsewhere, at), &registered[at].repeated)))
+        side_by_side::side_by_side(&(0..own).collect::<Vec<_>>(), |&at| xxmi_lanes::read(&replays, at, draws_in(sources[at], documents[at], &found[at], &Scene::drawing(framework, &programs[at]), (&elsewhere, at), &registered[at].repeated)))
     };
     let read = xxmi_eval::load_set::read_from(framework, programs, &inputs, loaded.worked, first.map(|(settled, _)| settled));
     let unwanted: Vec<usize> = (0..own).filter(|&at| !wanted(at, &read.found[at])).collect();

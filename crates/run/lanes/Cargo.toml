@@ -1,0 +1,22 @@
+[package]
+name = "xxmi-lanes"
+version.workspace = true
+edition.workspace = true
+description = "What the parameters of a mod's own passes follow from frame to frame, as its replay finds them"
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+# What it answers with, as plain data.
+xxmi-answer = { workspace = true }
+# When a parameter holds what.
+xxmi-logic = { workspace = true }
+# The replay it asks.
+xxmi-settle = { workspace = true }
+# A mod's passes asked side by side on the hands its caller lent.
+side-by-side.workspace = true
+
+[lints]
+workspace = true

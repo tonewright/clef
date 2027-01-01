@@ -2,6 +2,13 @@
 
 Changes that matter to a program that links Clef, newest first.
 
+## Unreleased
+
+Rebuild cached answers with `READING` 17.
+
+- Read a draw of no buffer from whatever vertex and instance it starts at, and each such draw of a section on its own,
+  so a `[CustomShader*]` that picks its draw in an `if` is a placed layer a branch.
+
 ## 0.2.0
 
 Rebuild cached answers with `READING` 16. When constructing records, set

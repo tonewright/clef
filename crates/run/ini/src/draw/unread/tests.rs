@@ -70,6 +70,11 @@ fn a_draw_of_no_buffer_in_shaders_of_the_mod_s_that_a_part_reaches_is_a_layer_pl
     let part = &found.calls[0];
     assert_eq!((&layer.condition, &layer.source, &layer.skeleton, &layer.palettes), (&xxmi_logic::Condition::term("x", xxmi_logic::Compare::Eq, 1), &part.source, &part.skeleton, &part.palettes));
     assert_eq!((part.skeleton.as_deref(), &part.palettes[..]), (Some("resourceskeleton"), &[(String::from("vs-cb3"), crate::draw::Skeleton::Mod(String::from("resourceprevious")))][..]));
+    let either = draws(&snow.replace("draw = 42, 0\n", "if $x == 1\n    draw = 42, 456\nelse\n    draw = 96, 72\nendif\n").replace("if $x == 1\n    run = CustomShaderSnow\nendif\n", "run = CustomShaderSnow\n"));
+    let each: Vec<_> = either.layers.iter().map(|l| (l.condition.clone(), l.layer)).collect();
+    let at = |compare| xxmi_logic::Condition::term("x", compare, 1);
+    let of = |vertices| Some(Over::Placed(xxmi_shaded::Drawn { vertices, instances: 1, strip: false }));
+    assert_eq!((either.components[0].lost.as_deref(), each), (None, vec![(at(xxmi_logic::Compare::Eq), of(42)), (at(xxmi_logic::Compare::Ne), of(96))]));
     let lost = snow.replace("[CommandListMore]\n", "[CommandListMore]\nrun = CustomShaderWater\n") + "[CustomShaderWater]\nps = Water.hlsl\ndrawindexedinstanced = 12, 2, 18, 0, 0\n";
     let found = draws(&lost);
     assert!(found.components[0].lost.is_some() && found.layers.iter().all(|l| !matches!(l.layer, Some(Over::Placed(_)))));

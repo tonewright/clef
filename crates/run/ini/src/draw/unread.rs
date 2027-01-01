@@ -60,7 +60,7 @@ pub(super) fn marked(out: &mut Draws, ini: Ini, (drawn, layers): (&mut [Walked],
                     continue;
                 }
                 let part = walked::calls(drawn).find(|call| call.component == id);
-                if let Some((placed, part)) = part.and_then(|part| Some((xxmi_shaded::placed(&spelled(at), &conditions.runs(entry, line), (conditions, host), (shading, &skins), (source, document))?, part))) {
+                if let Some((placed, part)) = part.and_then(|part| Some((xxmi_shaded::placed((&spelled(at), line), &conditions.runs(entry, line), (conditions, host), (shading, &skins), (source, document))?, part))) {
                     let call = |(condition, shaded)| DrawCall { condition, shaded: Some(shaded), layer: Some(super::Over::Placed(placed.drawn)), source: part.source.clone(), skeleton: part.skeleton.clone(), palettes: part.palettes.clone(), ..DrawCall::drawn(id, 0, 0, None) };
                     beside.extend(placed.ways.into_iter().map(call));
                     continue;

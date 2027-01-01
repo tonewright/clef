@@ -21,15 +21,17 @@ pub struct Placed {
     pub ways: Vec<(Condition, Shaded)>,
 }
 
-/// The section `section` of the ini `source`, parsed as `document`, read as a placed layer over `runs`, the ways to
-/// its draw from one part, `skins` the resources a skin of the mod binds; `None` where it is none.
-pub fn placed(section: &str, runs: &[Run], (conditions, host): (&Conditions, &dyn Host), (beside, skins): (&Beside, &BTreeSet<String>), (source, document): (&str, &Document)) -> Option<Placed> {
+/// The draw on `line` in the section `section` of the ini `source`, parsed as `document`, read as a placed layer over
+/// `runs`, the ways to it from one part, `skins` the resources a skin of the mod binds; `None` where it is none. The
+/// section's other draws are layers of their own.
+pub fn placed((section, line): (&str, usize), runs: &[Run], (conditions, host): (&Conditions, &dyn Host), (beside, skins): (&Beside, &BTreeSet<String>), (source, document): (&str, &Document)) -> Option<Placed> {
     if SectionKind::of(section.as_bytes()) != SectionKind::CustomShader {
         return None;
     }
     let at = document.section_named(section.as_bytes())?;
+    let draws = |key: &str| xxmi_syntax::statement::unphased(&key.to_ascii_lowercase()).trim().starts_with("draw");
     let text = |span: xxmi_syntax::Span| source[span.from as usize..span.to as usize].trim();
-    let lines: Vec<(&str, &str)> = document.body(at).filter_map(|(_, line)| if let Kind::Entry { key, value } = line.kind { Some((text(key), text(value))) } else { None }).collect();
+    let lines: Vec<(&str, &str)> = document.body(at).filter_map(|(at, one)| if let Kind::Entry { key, value } = one.kind { Some((at, text(key), text(value))) } else { None }).filter(|&(at, key, _)| at as usize == line || !draws(key)).map(|(_, key, value)| (key, value)).collect();
     let output = |key: &str| matches!(xxmi_syntax::slot(xxmi_syntax::statement::unphased(&key.to_ascii_lowercase()).trim()), Some((Register::Output, _)));
     if lines.iter().any(|(key, _)| output(key)) {
         return None;

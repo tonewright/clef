@@ -71,7 +71,7 @@ fn read_skinned(ini: &str, skins: &BTreeSet<String>) -> Option<Placed> {
     let beside = beside(Files, (ini, &document), (&found, &BTreeMap::new()));
     let line = ini.lines().collect::<Vec<_>>().iter().rposition(|l| l.trim().starts_with("draw")).expect("the season's draw");
     let runs = found.runs(found.entry("TextureOverrideComponent4"), line);
-    placed("CustomShaderSeason", &runs, (&found, &host), (&beside, skins), (ini, &document))
+    placed(("CustomShaderSeason", line), &runs, (&found, &host), (&beside, skins), (ini, &document))
 }
 
 #[test]
@@ -90,6 +90,9 @@ fn a_draw_of_no_buffer_in_shaders_of_the_mod_s_into_what_the_game_bound_is_place
     assert_eq!((bound(&BTreeSet::new()), bound(&skins)), (true, false));
     let instanced = read(&SEASON.replace("topology = triangle_list\ndraw = 42, 0", "topology = triangle_strip\ndrawinstanced = 6, 7, 0, 0")).map(|placed| placed.drawn);
     assert_eq!(instanced, Some(Drawn { vertices: 6, instances: 7, strip: true }));
+    let started = |draw: &str| read(&SEASON.replace("draw = 42, 0", draw)).map(|placed| placed.drawn);
+    assert_eq!(started("draw = 42, 456"), Some(Drawn { vertices: 42, instances: 1, strip: false }));
+    assert_eq!(started("drawinstanced = 6, 7, 12, 3"), Some(Drawn { vertices: 6, instances: 7, strip: false }));
 }
 
 #[test]

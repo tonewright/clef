@@ -2,7 +2,7 @@
 name = "xxmi-lanes"
 version.workspace = true
 edition.workspace = true
-description = "What the parameters of a mod's own passes follow from frame to frame, as its replay finds them"
+description = "What the parameters of a mod's own passes and draws follow from frame to frame, as its replay finds them"
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
@@ -17,6 +17,11 @@ xxmi-logic = { workspace = true }
 xxmi-settle = { workspace = true }
 # A mod's passes asked side by side on the hands its caller lent.
 side-by-side.workspace = true
+
+[dev-dependencies]
+# The ini a test's answer is of, and the loader's own framework it is run under.
+xxmi-program = { workspace = true }
+xxmi-framework-table = { workspace = true, features = ["fixture"] }
 
 [lints]
 workspace = true

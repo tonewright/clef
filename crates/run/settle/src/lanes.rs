@@ -19,7 +19,7 @@ use super::flow::{Flow, Inis};
 pub use xxmi_answer::bones::Lane;
 
 /// What a parameter of a pass holds at its runs, as the replay finds it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Replayed {
     /// The same at every run: what the loader model says of it holds.
     Steady,
@@ -41,18 +41,18 @@ const FRAMES: u32 = 3;
 /// replay's wiring and the rest every replay begins from, each worked out once, when the first pass asks, for every pass
 /// of the set.
 pub struct Replays<'p> {
-    framework: &'p Framework,
-    programs: &'p [&'p Program],
+    pub(super) framework: &'p Framework,
+    pub(super) programs: &'p [&'p Program],
     flows: OnceLock<Flows>,
     wired: OnceLock<Wired>,
     warm: OnceLock<Warm>,
 }
 
-struct Flows {
-    reach: Vec<xxmi_program::Reach>,
-    flow: Flow,
+pub(super) struct Flows {
+    pub(super) reach: Vec<xxmi_program::Reach>,
+    pub(super) flow: Flow,
     moved: BTreeSet<u32>,
-    params: Vec<BTreeMap<String, usize>>,
+    pub(super) params: Vec<BTreeMap<String, usize>>,
 }
 
 impl<'p> Replays<'p> {
@@ -63,7 +63,7 @@ impl<'p> Replays<'p> {
 
     // A thread blocks on another's `get_or_init` here holding its hand: worked side by side inside, it would wait on the
     // hands of those blocked on it.
-    fn flows(&self) -> &Flows {
+    pub(super) fn flows(&self) -> &Flows {
         self.flows.get_or_init(|| {
             let programs = self.programs;
             let reach = xxmi_program::reaching(programs);
@@ -74,6 +74,14 @@ impl<'p> Replays<'p> {
             let params = programs.iter().map(|program| program.index.names.iter().enumerate().rev().filter_map(|(slot, name)| Some((xxmi_program::parameter_of(name)?.to_ascii_lowercase(), slot))).collect()).collect();
             Flows { reach, flow, moved, params }
         })
+    }
+
+    pub(super) fn inis(&self) -> Inis<'_> {
+        Inis { programs: self.programs, reach: &self.flows().reach }
+    }
+
+    pub(super) fn wired(&self) -> &Wired {
+        self.wired.get_or_init(|| replaying(self.programs, &self.flows().reach))
     }
 
     /// Each of `params` of the pass `pass` of `programs[home]`, whose draws are the parts `parts` names by section, run
@@ -87,8 +95,7 @@ impl<'p> Replays<'p> {
     /// cannot tell.
     pub fn part_lanes(&self, home: usize, pass: &str, (parts, part): (&BTreeMap<String, u32>, u32), params: &[(&str, Option<&str>)]) -> Vec<Replayed> {
         let program = self.programs[home];
-        let sections = parts.iter().filter(|&(_, &id)| id == part).filter_map(|(name, _)| program.section(&name.to_ascii_lowercase()));
-        let rows: Vec<usize> = sections.filter_map(|at| program.index.entries[at]).collect();
+        let rows = rows_of(program, parts, part);
         match rows.is_empty() {
             true => vec![Replayed::Moving; params.len()],
             false => self.heard((home, pass), (parts, &[part], Some(&rows)), params),
@@ -127,8 +134,8 @@ impl<'p> Replays<'p> {
         if groups.is_empty() {
             return out;
         }
-        let wired = self.wired.get_or_init(|| replaying(programs, &flows.reach));
-        let pass = (home, dispatches(&program.sections[at].body));
+        let wired = self.wired();
+        let pass = (home, runs(&program.sections[at].body, false));
         let named = |runs: bool| parts.iter().filter(|(_, id)| !runs || on.contains(id)).map(|(name, _)| name.to_ascii_lowercase()).collect();
         let body: (BTreeSet<String>, BTreeSet<String>) = (named(false), named(true));
         for (classes, members) in groups.into_values() {
@@ -139,6 +146,11 @@ impl<'p> Replays<'p> {
         }
         out
     }
+}
+
+pub(super) fn rows_of(program: &Program, parts: &BTreeMap<String, u32>, part: u32) -> Vec<usize> {
+    let sections = parts.iter().filter(|&(_, &id)| id == part).filter_map(|(name, _)| program.section(&name.to_ascii_lowercase()));
+    sections.filter_map(|at| program.index.entries[at]).collect()
 }
 
 type Writing = (String, u32, BTreeSet<u32>);
@@ -181,7 +193,7 @@ fn warm(framework: &Framework, programs: &[&Program], wired: &Wired) -> Warm {
     warmed(wired, programs, &hosts, &Frame { columns: columns.iter().collect(), sections: xxmi_host::order(programs, &hosts, false) })
 }
 
-fn replay(framework: &Framework, (programs, wired, from): (&[&Program], &Wired, &Warm), ((home, dispatches), slots, under): Asked<'_>, ((parts, on), classes): (&(BTreeSet<String>, BTreeSet<String>), &[Class])) -> Vec<Replayed> {
+fn replay(framework: &Framework, (programs, wired, from): (&[&Program], &Wired, &Warm), ((home, lines), slots, under): Asked<'_>, ((parts, on), classes): (&(BTreeSet<String>, BTreeSet<String>), &[Class])) -> Vec<Replayed> {
     let every = overrides(programs);
     let off = |mask: usize, name: &String| classes.iter().enumerate().any(|(c, class)| mask >> c & 1 == 0 && class.0.contains(name));
     let seen: Vec<BTreeSet<String>> = (0..1usize << classes.len()).map(|mask| every.iter().filter(|name| !off(mask, name)).cloned().collect()).collect();
@@ -199,7 +211,7 @@ fn replay(framework: &Framework, (programs, wired, from): (&[&Program], &Wired, 
     let frames: Vec<Frame> = hosts.iter().zip(&columns).map(|(hosts, columns)| Frame { columns: columns.iter().collect(), sections: xxmi_host::order(programs, hosts, false) }).collect();
     let (warm, n) = ((1usize << classes.len()) - 1, frames.len());
     let sequences: Vec<Vec<usize>> = (0..n.pow(FRAMES)).map(|at| (0..FRAMES).map(|f| at / n.pow(FRAMES - 1 - f) % n).collect()).collect();
-    let runs = replayed(wired, programs, &hosts[warm], ((&frames[warm], from), &frames), FRAMES, (*home, dispatches, slots), under);
+    let runs = replayed(wired, programs, &hosts[warm], ((&frames[warm], from), &frames), FRAMES, (*home, lines, slots), under);
     let unheard = runs.iter().all(|ran| ran.iter().all(Option::is_none));
     match kinds[warm].on {
         true if unheard && under.is_some() => vec![Replayed::Untold; slots.len()],
@@ -208,14 +220,19 @@ fn replay(framework: &Framework, (programs, wired, from): (&[&Program], &Wired, 
     }
 }
 
-fn dispatches(body: &[Stmt]) -> Vec<usize> {
-    body.iter()
-        .flat_map(|stmt| match stmt {
-            Stmt::Dispatch { id, .. } => vec![*id],
-            Stmt::If(arms) => arms.iter().flat_map(|(_, arm)| dispatches(arm)).collect(),
-            _ => Vec::new(),
-        })
-        .collect()
+// Where a custom shader runs: its draws where `drawn`, else its dispatches, or the others where it makes none of these.
+pub(super) fn runs(body: &[Stmt], drawn: bool) -> Vec<usize> {
+    let each = |draws: bool| {
+        let mut out = Vec::new();
+        Stmt::each(body, &mut |stmt| match stmt {
+            Stmt::Line { id, draws: true, .. } if draws => out.push(*id),
+            Stmt::Dispatch { id, .. } if !draws => out.push(*id),
+            _ => {}
+        });
+        out
+    };
+    let asked = each(drawn);
+    if asked.is_empty() { each(!drawn) } else { asked }
 }
 
 fn lane_of((runs, sequences): (&[Ran], &[Vec<usize>]), (kinds, warm): (&[Kind], usize), classes: &[Class], heard: usize) -> Replayed {

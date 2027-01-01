@@ -17,6 +17,9 @@ pub(super) struct Flow {
     firsts: Vec<u32>,
     into: Vec<Vec<u32>>,
     from: Vec<Vec<u32>>,
+    // By program and atom, the ini parameter it reads back, where some line sets it.
+    parameters: Vec<Vec<Option<u32>>>,
+    places: Vec<(usize, usize)>,
 }
 
 #[derive(Clone, Copy)]
@@ -31,14 +34,17 @@ impl Flow {
         names.sort_unstable();
         names.dedup();
         let slot = |name: &String| names.binary_search(&name).expect("every program's names are gathered") as u32;
-        let slots = inis.programs.iter().map(|program| program.index.names.iter().map(slot).collect()).collect();
+        let slots: Vec<Vec<u32>> = inis.programs.iter().map(|program| program.index.names.iter().map(slot).collect()).collect();
+        let parameters = inis.programs.iter().zip(&slots).map(|(program, slots)| program.index.parameters().into_iter().map(|slot| Some(slots[slot?])).collect()).collect();
+        let mut places = vec![(0, 0); names.len()];
+        slots.iter().enumerate().rev().flat_map(|(p, slots)| slots.iter().enumerate().map(move |(slot, &name)| (name, (p, slot)))).for_each(|(name, place)| places[name as usize] = place);
         let mut nodes = names.len() as u32;
         let firsts = inis.programs.iter().map(|program| {
             let first = nodes;
             nodes += program.sections.len() as u32;
             first
         }).collect();
-        let mut flow = Flow { names: names.into_iter().cloned().collect(), slots, firsts, into: vec![Vec::new(); nodes as usize], from: vec![Vec::new(); nodes as usize] };
+        let mut flow = Flow { names: names.into_iter().cloned().collect(), slots, firsts, into: vec![Vec::new(); nodes as usize], from: vec![Vec::new(); nodes as usize], parameters, places };
         for (p, program) in inis.programs.iter().enumerate() {
             for (at, section) in program.sections.iter().enumerate() {
                 flow.body(inis, (p, flow.section((p, at))), &section.body, &mut Vec::new());
@@ -84,10 +90,10 @@ impl Flow {
         guards.iter().chain([&section]).for_each(|&from| self.into[from as usize].push(to));
     }
 
-    fn reads(&self, inis: Inis<'_>, (p, expr): (usize, Expr)) -> Vec<u32> {
-        let mut slots = Vec::new();
-        expr::reads(&inis.programs[p].nodes, expr, &mut slots, &mut Vec::new());
-        slots.into_iter().map(|slot| self.slots[p][slot]).collect()
+    pub(super) fn reads(&self, inis: Inis<'_>, (p, expr): (usize, Expr)) -> Vec<u32> {
+        let (mut slots, mut atoms) = (Vec::new(), Vec::new());
+        expr::reads(&inis.programs[p].nodes, expr, &mut slots, &mut atoms);
+        slots.into_iter().map(|slot| self.slots[p][slot]).chain(atoms.into_iter().filter_map(|atom| self.parameter((p, atom)))).collect()
     }
 
     pub(super) fn section(&self, (p, at): (usize, usize)) -> u32 {
@@ -100,6 +106,36 @@ impl Flow {
 
     pub(super) fn slot(&self, (p, slot): (usize, usize)) -> u32 {
         self.slots[p][slot]
+    }
+
+    /// A program and the slot it holds the variable `name` in.
+    pub(super) fn place(&self, name: u32) -> Option<(usize, usize)> {
+        self.places.get(name as usize).copied()
+    }
+
+    /// The ini parameter an atom reads back.
+    pub(super) fn parameter(&self, (p, atom): (usize, usize)) -> Option<u32> {
+        self.parameters[p][atom]
+    }
+
+    pub(super) fn nodes(&self) -> usize {
+        self.into.len()
+    }
+
+    pub(super) fn leads(&self, from: u32, to: u32) -> bool {
+        self.into[from as usize].binary_search(&to).is_ok()
+    }
+
+    /// `node` and every node that can move it, `met` marking none before and after.
+    pub(super) fn behind(&self, node: u32, met: &mut [bool]) -> Vec<u32> {
+        let (mut found, mut at) = (vec![node], 0);
+        met[node as usize] = true;
+        while let Some(&node) = found.get(at) {
+            found.extend(self.from[node as usize].iter().filter(|&&next| !std::mem::replace(&mut met[next as usize], true)));
+            at += 1;
+        }
+        found.iter().for_each(|&node| met[node as usize] = false);
+        found
     }
 
     pub(super) fn moved_by(&self, inis: Inis<'_>, hash: &str) -> BTreeSet<u32> {

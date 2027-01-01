@@ -12,6 +12,7 @@ pub mod draws;
 pub mod key;
 pub mod layout;
 pub mod menu;
+pub mod moving;
 pub mod remaps;
 pub mod resource;
 pub mod role;

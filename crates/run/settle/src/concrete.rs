@@ -24,7 +24,7 @@ pub(crate) mod pressing;
 mod steady;
 mod wired;
 
-pub(crate) use lanes::{replayed, warmed, Frame, Heard, Ran, Slot, Warm};
+pub(crate) use lanes::{replayed, ticked, warmed, Listening, Frame, Heard, Ran, Slot, Warm};
 use wired::atoms_of;
 pub(crate) use wired::{clicking, column, replaying, wired, Column, Wired};
 
@@ -382,6 +382,9 @@ impl Machine<'_> {
                 }
                 Stmt::Line { id, draws, .. } => {
                     self.mark(*id);
+                    if *draws {
+                        self.hear(*id);
+                    }
                     if *draws && self.record && self.checking == 0 {
                         self.shoot(*id);
                     }

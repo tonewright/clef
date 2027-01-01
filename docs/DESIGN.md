@@ -51,17 +51,24 @@ A value or an `if` that grows past the limits is named in `Draws::given_up`, and
 much or joins too much in one draw is refused whole, with `Refused::TooLarge`: what is left of it would be a guess. A lent
 ini that alone is past the limits is read for the variables it declares, and `Mod::cut` names it.
 
-**A draw over the lit scene is a layer.** Some mods draw once the game has lit its scene, from the `[ShaderOverride*]` of a
-shader the game then draws with. Which shaders those are is a row of the framework's table. Such a draw is in
-`Draws::layers` as `Over::AfterScene`, with the first part the ini draws, since an answer has no place for a draw of no part. The
-passes its section runs are that part's too, by `RunBy::Scene`. A draw there that is read as no layer in some state is
-named in `Draws::unplaced`, so a host can say what it leaves out.
+**A draw over the lit scene is a layer.** Some mods draw once the game has lit its scene, from the `[ShaderOverride*]`
+of a shader the game then draws with. Which shaders those are is a row of the framework's table. Such a draw is in
+`Draws::layers` as `Over::AfterScene`, with the first part the ini draws, since an answer has no place for a draw of no
+part. The passes its section runs are that part's too, by `RunBy::Scene`. A draw there that is read as no layer in some
+state is named in `Draws::unplaced`, so a host can say what it leaves out.
 
-**A list that a section runs again is a list of its own.** An answer tells a pass from another by its section. So where a
-list poses by a pass and then draws, and a section runs it twice on one way, the second run is read as the list
+**A list that a section runs again is a list of its own.** An answer tells a pass from another by its section. So where
+a list poses by a pass and then draws, and a section runs it twice on one way, the second run is read as the list
 `Name~2`, which runs copies of its passes. Runs no one way passes both, by an `else` or by what a key's variable equals,
-stay one list. `xxmi_syntax::repeats::original` gives the name the ini spells. The copies stand
-after the last line of the ini, so every line and every draw keeps its number.
+stay one list. `xxmi_syntax::repeats::original` gives the name the ini spells. The copies stand after the last line of
+the ini, so every line and every draw keeps its number.
+
+**A parameter that time moves says what it follows.** That is the loader's clock, the count of frames or the length of a
+frame (`Moving`). `xxmi-settle` finds it by running the mod for some frames with every part drawn and nothing that the
+mod watches for on screen. It then follows every line and condition that leads to the parameter, and leaves the
+parameter unread if one would change what it does within ten minutes: a few frames cannot show that a value wraps or
+stops. The run is repeated for each way the keys behind the parameter can stand, up to 64 times. A parameter with more
+ways is left unread.
 
 **Limits count work, never time.** They are fixed before the work starts and charge the size of what it uses, so neither
 shared work nor threads move them. Under a time limit, a slow machine would read another mod than a fast one.
@@ -174,7 +181,7 @@ Not yet done:
 - **What the evaluator does not run**, a `[Preset*]`, a `store`, a `[Clear*]` section or a list copied into another,
   writes nothing. A slot written by an expression or as a range binds nothing, and a `handling = abort` stops nothing.
   No real mod known uses them but `store`.
-- **The name of a value that a clock moves.** A draw behind `if $t > 5`, where `$t` is set from `time`, counts as made in any
+- **The name of a value that a clock moves, in a condition.** A draw behind `if $t > 5`, where `$t` is set from `time`, counts as made in any
   state, and nothing in the answer says that it hangs on `$t`.
 - **A timer that stops by itself**, `if $t < 5` then `$t = $t + 1`, stands where it starts, as a counter does: what it
   shows once it has run out is not told. No real mod known has one.

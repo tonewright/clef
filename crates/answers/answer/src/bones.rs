@@ -7,6 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::moving::Moving;
+
 /// What the lists a mod's parts run capture of the game's bones.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Captured {
@@ -41,11 +43,13 @@ impl Captured {
     }
 }
 
-/// A body lane of the loader's, which only a body pass's run tells.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// What a parameter of a body pass holds at its run that no one number says.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Lane {
     /// 1 at the pass's run where, since its run before, a frame drew nothing of the body; 0 otherwise.
     Fresh,
     /// 1 where every one of these parts was drawn in the frame before; 0 otherwise.
     Before(Vec<u32>),
+    /// What it follows from frame to frame, whatever is drawn.
+    Moving(Moving),
 }

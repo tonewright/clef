@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use xxmi_answer::shaded::{Drawn, Input, Scene};
+use xxmi_answer::moving::Moving;
+use xxmi_answer::shaded::{Drawn, Input, Param, Scene};
 
 use crate::draw::Over;
 use crate::fixture::draws;
@@ -85,4 +86,18 @@ fn a_draw_from_a_shader_the_game_draws_with_after_the_scene_is_lit_is_a_layer_ov
     assert_eq!((lost.layers.len(), &lost.unplaced[..]), (0, &[(String::from("CustomShaderSparks"), String::from("ShaderOverrideScene"))][..]));
     let twice = draws(&(MOD.replace("    run = CustomShaderTrail\n", "    run = CommandListTrail\n    run = CommandListTrail\n") + "[CommandListTrail]\nrun = CustomShaderTrail\ndrawindexed = 3, 0, 0\n"));
     assert_eq!(twice.unplaced, [(String::from("CommandListTrail"), String::from("ShaderOverrideScene"))], "a copy of a list is the list its ini spells");
+}
+
+#[test]
+fn a_draw_in_the_mods_own_shader_reads_what_present_moves_as_time_passes() {
+    let clocked = MOD.replace("global $late = 1", "global $late = 1\nglobal $phase = 100\nglobal $prev = 0\nglobal $dt = 0")
+        .replace("[Present]\n", "[Present]\n$dt = time - $prev\n$prev = time\n$phase = $phase + $dt\n")
+        .replace("    run = CustomShaderSparks\nendif\n\n[CustomShaderTrail]", "    run = CustomShaderSparks\nendif\nrun = CustomShaderGlow\n\n[CustomShaderGlow]\nvs = Glow.hlsl\nps = Glow.hlsl\nblend = ADD ONE ONE\nx1 = $phase\ndrawindexed = 900, 0, 0\n\n[CustomShaderTrail]")
+        .replace("draw = 42, 0", "x1 = $phase\ny1 = $dt\ndraw = 42, 0");
+    let clocked = clocked.replace("cs = Trail.hlsl\n", "cs = Trail.hlsl\nx1 = $phase\n");
+    let found = draws(&clocked);
+    let read = |at: usize, name: &str| found.layers[at].shaded.as_ref().unwrap().params.iter().find(|(had, _)| had == name).map(|(_, rows)| rows.rows()[0].1.clone());
+    let phase = Some(Param::Moving(Moving::Clock { scale: 1.0, plus: 100.0 }));
+    assert_eq!(found.components[0].computes[0].lanes, [(String::from("x1"), xxmi_answer::bones::Lane::Moving(Moving::Clock { scale: 1.0, plus: 100.0 }))]);
+    assert_eq!((found.layers.len(), read(0, "x1"), read(1, "x1"), read(1, "y1")), (2, phase.clone(), phase, Some(Param::Moving(Moving::Step { scale: 1.0, most: None }))));
 }

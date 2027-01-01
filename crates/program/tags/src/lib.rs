@@ -23,10 +23,10 @@
 
 mod constant_buffer;
 
-use xxmi_logic::expr::{Expr, Node, Value};
+use xxmi_logic::expr::{Expr, Node, Op, Value};
 use xxmi_syntax::{Document, Fate, Origin, SectionKind};
 
-use xxmi_facts::atoms::{held, unqualified, Held};
+use xxmi_facts::atoms::{held, register_of, unqualified, Held};
 use xxmi_facts::{Facts, Texture};
 
 /// One section's tag of the textures, or the constant buffers, its match keys describe.
@@ -83,6 +83,8 @@ pub struct Tested {
     pub buffers: Vec<f64>,
     /// Those compared with `vs`.
     pub vertex: Vec<f64>,
+    at: Vec<(u32, f64)>,
+    loose: Vec<u32>,
 }
 
 impl Tested {
@@ -127,7 +129,7 @@ impl Filters {
     }
 
     /// No inis' tags: what a mod is read under where its framework's inis tag nothing.
-    pub const NONE: Self = Self(Tags { textures: Vec::new(), buffers: Vec::new(), shaders: Vec::new(), tested: Tested { textures: Vec::new(), buffers: Vec::new(), vertex: Vec::new() }, marks: Vec::new() });
+    pub const NONE: Self = Self(Tags { textures: Vec::new(), buffers: Vec::new(), shaders: Vec::new(), tested: Tested { textures: Vec::new(), buffers: Vec::new(), vertex: Vec::new(), at: Vec::new(), loose: Vec::new() }, marks: Vec::new() });
 
     /// The values a `ps ==` test reads where no section of the mod's own tags a shader: these tags' shaders, else 0.
     pub fn shader_base(&self) -> &[f64] {
@@ -198,14 +200,25 @@ fn tested(nodes: &[Node], atoms: &[String]) -> Tested {
         Node::Atom(slot) => held(&atoms[slot as usize]),
         _ => None,
     };
+    let register = |expr: Expr| match nodes[expr.0 as usize] {
+        Node::Atom(slot) => register_of(atoms[slot as usize].split('@').next()?).filter(|(held, ..)| *held == Held::Texture).map(|(_, at, _)| at),
+        _ => None,
+    };
     let vertex = |expr: Expr| matches!(nodes[expr.0 as usize], Node::Atom(slot) if atoms[slot as usize].eq_ignore_ascii_case("vs"));
     let mut found = Tested::default();
+    let mut open: Vec<u32> = (0..nodes.len() as u32).filter_map(|at| register(Expr(at))).collect();
     for node in nodes {
-        let Node::Binary(_, left, right) = *node else { continue };
+        let Node::Binary(op, left, right) = *node else { continue };
         for (side, other) in [(left, right), (right, left)] {
             if let (true, Some(number)) = (vertex(side), other.number(nodes)) {
                 if !found.vertex.contains(&number) {
                     found.vertex.push(number);
+                }
+            }
+            if let (Some(at), Some(number)) = (register(side), other.number(nodes)) {
+                found.at.push((at, number));
+                if matches!(op, Op::Eq | Op::Ne | Op::Same | Op::NotSame) {
+                    open.iter().position(|&had| had == at).map(|had| open.swap_remove(had));
                 }
             }
             if let (Some(held), Some(number)) = (held(side), other.number(nodes)) {
@@ -219,6 +232,7 @@ fn tested(nodes: &[Node], atoms: &[String]) -> Tested {
             }
         }
     }
+    found.loose = open;
     found
 }
 
@@ -330,30 +344,37 @@ impl Tags {
     /// What the register `name` names reads where the game binds `seen`; none for a name of no register.
     pub fn reading(&self, under: &Tags, seen: &Facts, name: &str) -> Option<Reading> {
         let (held, register, first, count, format) = unqualified(name)?;
-        let Some(measure) = seen.measure(held, (first, count), register) else { return Some(Reading::Unknown) };
-        if held == Held::Texture && measure == Texture::NONE {
+        let measure = seen.measure(held, (first, count), register);
+        if held == Held::Texture && measure == Some(Texture::NONE) {
             return Some(Reading::Is(0.0));
         }
         if format {
+            let Some(measure) = measure else { return Some(Reading::Unknown) };
             let apart = |bound: &[Option<xxmi_facts::Bound>]| bound.iter().skip(1).flatten().any(|look| look.reads_apart(measure));
             if seen.look_binds((first, count), register).is_some_and(apart) {
                 return Some(Reading::Unknown);
             }
             return Some(Reading::Is(f64::from(measure)));
         }
-        let key = match held {
+        let key = measure.map(|measure| match held {
             Held::Texture => dxgi_family::typeless(measure),
             Held::Buffer => measure,
-        };
-        let meets = |tag: &&Tag| tag.reaches(first, count) && tag.key.is_none_or(|k| k == key);
+        });
+        let meets = |tag: &&Tag| tag.reaches(first, count) && key.is_none_or(|key| tag.key.is_none_or(|k| k == key));
         let tested = self.tested.of(held);
         let own = self.tagged(held).iter().map(|tag| (tag, true));
         let placed = |tag: &Tag| seen.placed(tag.hash.filter(|_| held == Held::Texture), (first, count), register);
-        let mine: Vec<(&Tag, bool)> = own.chain(under.tagged(held).iter().map(|tag| (tag, false))).filter(|(tag, _)| meets(tag)).filter(|(tag, _)| tag.read_by(tested)).filter(|(tag, _)| placed(tag) != Some(false)).collect();
+        let read: Vec<(&Tag, bool)> = own.chain(under.tagged(held).iter().map(|tag| (tag, false))).filter(|(tag, _)| meets(tag)).filter(|(tag, _)| tag.read_by(tested)).collect();
+        let mine: Vec<(&Tag, bool)> = read.iter().copied().filter(|(tag, _)| placed(tag) != Some(false)).collect();
         let hashed: Vec<&Tag> = mine.iter().map(|(tag, _)| *tag).filter(|tag| tag.hash.is_some()).collect();
         if let [one, rest @ ..] = &hashed[..] {
             let settled = hashed.iter().all(|tag| !tag.open && placed(tag) == Some(true)) && rest.iter().all(|tag| tag.value == one.value);
             return Some(if settled { Reading::Is(one.value) } else { Reading::Unknown });
+        }
+        if key.is_none() {
+            let here = |value: f64| self.tested.at.contains(&(register, value));
+            let told = !self.tested.loose.contains(&register) && (mine.is_empty() || !here(0.0) && mine.iter().all(|(tag, _)| !here(tag.value)));
+            return Some(if told && read.iter().any(|(tag, _)| tag.hash.is_some()) { Reading::Is(0.0) } else { Reading::Unknown });
         }
         let mut levels: Vec<(i32, bool)> = mine.iter().map(|(tag, own)| (tag.priority, *own)).collect();
         levels.sort_unstable_by(|a, b| b.cmp(a));

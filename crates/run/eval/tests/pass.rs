@@ -285,7 +285,11 @@ fn seen_runs(source: &str, formats: &[(u32, u32)]) -> Vec<(bool, Vec<(String, St
 }
 
 pub(crate) fn seen_runs_under(framework: &Framework, source: &str, formats: &[(u32, u32)]) -> Vec<(bool, Vec<(String, String)>)> {
-    let program = Program::read(source).seeing(Seen::default().with(0, 100, formats.iter().copied()));
+    told_runs(framework, source, Seen::default().with(0, 100, formats.iter().copied()))
+}
+
+pub(crate) fn told_runs(framework: &Framework, source: &str, seen: Seen) -> Vec<(bool, Vec<(String, String)>)> {
+    let program = Program::read(source).seeing(seen);
     let inputs = inputs(&kinds(framework, &[&program]), &Scene::at_rest(framework));
     let found = conditions(&program, &Scene::drawing(framework, &program), &inputs);
     let runs = runs_in(&found, source, "TextureOverrideComponent0", "drawindexed = 100, 0, 0");

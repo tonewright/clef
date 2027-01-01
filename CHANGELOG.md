@@ -4,11 +4,14 @@ Changes that matter to a program that links Clef, newest first.
 
 ## Unreleased
 
-Rebuild cached answers with `READING` 17.
+Rebuild cached answers with `READING` 18. A texture that `Question::Tagged` says is at one register of a part is at none
+of the others.
 
 - Read a draw of no buffer from whatever vertex and instance it starts at, and each such draw of a section on its own,
   so a `[CustomShader*]` that picks its draw in an `if` is a placed layer a branch.
 - Read what the meshes on screen decide up to eight times faster, by replaying only the lines that can move it.
+- Read a texture tagged by its hash as bound at no other register of a part that binds it, and at none where the world says
+  so (`Seen::untextured`), so a list that finds a slot by the texture it holds binds its own sheet there alone.
 
 ## 0.2.0
 

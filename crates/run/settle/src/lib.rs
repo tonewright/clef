@@ -13,6 +13,7 @@ mod lanes;
 mod pressing;
 mod rest;
 mod sighted;
+mod trimmed;
 mod weights;
 
 use std::collections::BTreeMap;
@@ -195,14 +196,18 @@ pub fn settle_together(programs: &[&Program], hosts: &[&dyn Host], pinned: &[&BT
 }
 
 pub(crate) fn settle_columns(wired: (&concrete::Wired, &[&concrete::Column]), programs: &[&Program], hosts: &[&dyn Host], pinned: &[&BTreeMap<String, f64>]) -> Vec<Settled> {
-    let forward = concrete::run_wired(wired, programs, hosts, pinned, false);
-    let backward = concrete::run_wired(wired, programs, hosts, pinned, true);
+    settle_in(wired, programs, hosts, pinned, [false, true].map(|reversed| xxmi_host::order(programs, hosts, reversed)))
+}
+
+// An override's place in a frame is told by all it says, so a trimmed program runs in the order of the whole one.
+pub(crate) fn settle_in(wired: (&concrete::Wired, &[&concrete::Column]), programs: &[&Program], hosts: &[&dyn Host], pinned: &[&BTreeMap<String, f64>], orders: [Vec<(usize, usize, bool)>; 2]) -> Vec<Settled> {
+    let [forward, backward] = orders.map(|sections| concrete::run_wired(wired, programs, hosts, pinned, &sections));
     programs.iter().zip(forward).zip(backward).map(|((program, forward), backward)| compared(program, forward, backward)).collect()
 }
 
 fn settled(program: &Program, host: &dyn Host, pinned: &BTreeMap<String, f64>, record: bool) -> Settled {
     let (wired, column) = (concrete::wired(&[program], record), concrete::column(&[program], program, host));
-    let once = |reversed| concrete::run_wired((&wired, &[&column]), &[program], &[host], &[pinned], reversed).pop().expect("one program settles once");
+    let once = |reversed| concrete::run_wired((&wired, &[&column]), &[program], &[host], &[pinned], &xxmi_host::order(&[program], &[host], reversed)).pop().expect("one program settles once");
     compared(program, once(false), once(true))
 }
 

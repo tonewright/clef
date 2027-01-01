@@ -40,6 +40,7 @@ mod shown;
 mod spread;
 mod tested;
 mod tree;
+mod trimmed;
 mod writes;
 
 /// How many `run`s deep a command list is followed; one deeper runs nothing.

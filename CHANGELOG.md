@@ -6,8 +6,11 @@ Changes that matter to a program that links Clef, newest first.
 
 To move from 0.2:
 
-- Rebuild cached answers: `READING` is 19.
-- Code matching `call::Over`, `shaded::Input` or `shaded::ShaderBuffer` must handle `AfterScene`, `Scene` and `Structured`.
+- Rebuild cached answers: `READING` is 25.
+- Code matching `xxmi_answer::bones::Lane` must handle `Moving`, which holds a `moving::Moving`: whether a parameter
+  follows the clock, the frames or the frame's length. `Lane` is no longer `Eq`.
+- Code matching `call::Over`, `shaded::Input`, `shaded::ShaderBuffer` or `shaded::Param` must handle `AfterScene`, `Scene`,
+  `Structured` and `Moving`.
 - `Computes::present` is now `by`, a `RunBy`, which also names a pass run after the scene.
 - A `Framework` written by hand needs `after_scene: &[]`.
 - `Draws::unplaced` names the draws over the scene that are not in the answer. Say so to a person, or ignore it.
@@ -24,6 +27,9 @@ To move from 0.2:
   run wrote, and a shader each such run ends on as a layer over the range that run drew.
 - Read a draw of no buffer from whatever vertex and instance it starts at, and each such draw of a section on its own,
   so a `[CustomShader*]` that picks its draw in an `if` is a placed layer a branch.
+- Read a parameter of a mod's own pass or draw that `[Present]` moves as the rate, the count of frames or the frame's length it
+  follows with nothing the mod watches for on screen, or the number it rests at. One that loops or stops within ten
+  minutes, or that a player's choice changes in a way not followed, stays unread.
 - Read a texture tagged by its hash as bound at no other register of a part that binds it, and at none where the world says
   so (`Seen::untextured`), so a list that finds a slot by the texture it holds binds its own sheet there alone.
 - Read what the meshes on screen decide up to eight times faster, by replaying only the lines that can move it.

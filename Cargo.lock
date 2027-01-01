@@ -441,7 +441,9 @@ version = "0.2.0"
 dependencies = [
  "side-by-side",
  "xxmi-answer",
+ "xxmi-framework-table",
  "xxmi-logic",
+ "xxmi-program",
  "xxmi-settle",
 ]
 

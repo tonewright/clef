@@ -13,11 +13,29 @@ use super::{atoms_of, present, start, Column, Machine, Wired};
 
 pub(crate) type Slot = (usize, usize);
 
+/// The dispatches or draws of a custom shader of one program, what its slots are heard at, and the rows alone it is heard under.
+#[derive(Clone)]
+pub(crate) struct Listening {
+    pub(crate) program: usize,
+    pub(crate) lines: Vec<usize>,
+    pub(crate) slots: Vec<Slot>,
+    pub(crate) under: Option<Vec<usize>>,
+}
+
 #[derive(Clone, Default)]
 pub(crate) struct Heard {
-    at: Option<(usize, Vec<usize>, Vec<Slot>)>,
-    under: Option<Vec<usize>>,
-    frame: Option<Vec<Value>>,
+    at: Vec<Listening>,
+    // By program and line, those of `at` that listen there.
+    by: FxMap<(usize, usize), Vec<usize>>,
+    frame: Vec<Option<Vec<Value>>>,
+}
+
+impl Heard {
+    fn of(at: Vec<Listening>) -> Self {
+        let mut by: FxMap<(usize, usize), Vec<usize>> = FxMap::default();
+        at.iter().enumerate().for_each(|(k, one)| one.lines.iter().for_each(|&line| by.entry((one.program, line)).or_default().push(k)));
+        Heard { at, by, frame: Vec::new() }
+    }
 }
 
 pub(crate) struct Frame<'a> {
@@ -45,16 +63,28 @@ fn begun<'a>(wired: &'a Wired, programs: &'a [&'a Program], hosts: &[&dyn Host],
     start((wired, &warm.columns), programs, hosts, &pinned)
 }
 
-pub(crate) fn replayed<'a>(wired: &'a Wired, programs: &'a [&'a Program], hosts: &[&dyn Host], ((warm, Warm(from)), kinds): ((&Frame<'a>, &Warm), &[Frame<'a>]), frames: u32, (program, dispatches, slots): (usize, &[usize], &[Slot]), under: Option<&[usize]>) -> Vec<Ran> {
+pub(crate) fn replayed<'a>(wired: &'a Wired, programs: &'a [&'a Program], hosts: &[&dyn Host], ((warm, Warm(from)), kinds): ((&Frame<'a>, &Warm), &[Frame<'a>]), frames: u32, (program, lines, slots): (usize, &[usize], &[Slot]), under: Option<&[usize]>) -> Vec<Ran> {
     let mut machine = begun(wired, programs, hosts, warm);
     machine.resume(from);
-    machine.heard.at = Some((program, dispatches.to_vec(), slots.to_vec()));
-    machine.heard.under = under.map(<[usize]>::to_vec);
+    machine.heard = Heard::of(vec![Listening { program, lines: lines.to_vec(), slots: slots.to_vec(), under: under.map(<[usize]>::to_vec) }]);
     machine.run(warm);
     let steps = machine.steps(kinds, frames);
     let mut runs = Vec::with_capacity(kinds.len().pow(frames));
     sequences(&steps, (0, frames), &mut Vec::new(), &mut runs);
     runs
+}
+
+/// What each of `listening` hears in each of `frames`, run in turn from `[Constants]` with `pinned` held.
+pub(crate) fn ticked<'a>(wired: &'a Wired, programs: &'a [&'a Program], hosts: &[&dyn Host], (frames, pinned): (&[Frame<'a>], &[&BTreeMap<String, f64>]), listening: &[Listening]) -> Vec<Ran> {
+    let mut out = vec![Ran::with_capacity(frames.len()); listening.len()];
+    let Some(first) = frames.first() else { return out };
+    let mut machine = start((wired, &first.columns), programs, hosts, pinned);
+    machine.heard = Heard::of(listening.to_vec());
+    for frame in frames {
+        machine.ran(frame);
+        out.iter_mut().zip(&mut machine.heard.frame).for_each(|(ran, heard)| ran.push(heard.take()));
+    }
+    out
 }
 
 fn sequences(steps: &[Vec<Step>], (at, left): (usize, u32), ran: &mut Ran, out: &mut Vec<Ran>) {
@@ -136,25 +166,32 @@ impl<'a> Machine<'a> {
     }
 
     fn run(&mut self, frame: &Frame<'a>) -> Option<Vec<Value>> {
+        self.ran(frame);
+        self.heard.frame.pop().flatten()
+    }
+
+    fn ran(&mut self, frame: &Frame<'a>) {
         self.atoms = atoms_of(&frame.columns, self.programs.len());
-        self.heard.frame = None;
+        self.heard.frame.clear();
+        self.heard.frame.resize(self.heard.at.len(), None);
         self.frame(&frame.sections, present(self.programs, &frame.sections));
-        self.heard.frame.take()
     }
 
     pub(super) fn hear(&mut self, id: usize) {
-        let Some((program, dispatches, slots)) = &self.heard.at else { return };
-        if self.at != *program || !dispatches.contains(&id) || self.heard.under.as_ref().is_some_and(|rows| !rows.contains(&self.row)) {
-            return;
+        for &at in self.heard.by.get(&(self.at, id)).into_iter().flatten() {
+            let (one, frame) = (&self.heard.at[at], &mut self.heard.frame[at]);
+            if one.under.as_ref().is_some_and(|rows| !rows.contains(&self.row)) {
+                continue;
+            }
+            let value = |&(program, slot): &Slot| {
+                let gid = self.map[program][slot];
+                if self.doubt == 0 { self.values[gid].unwrap_or(self.fallback[gid]) } else { Value::Unknown }
+            };
+            let values = one.slots.iter().map(value);
+            *frame = Some(match frame.take() {
+                Some(had) => had.into_iter().zip(values).map(|(a, b)| if a == b { a } else { Value::Unknown }).collect(),
+                None => values.collect(),
+            });
         }
-        let value = |(program, slot): (usize, usize)| {
-            let gid = self.map[program][slot];
-            self.values[gid].unwrap_or(self.fallback[gid])
-        };
-        let values: Vec<Value> = slots.iter().map(|&slot| if self.doubt == 0 { value(slot) } else { Value::Unknown }).collect();
-        self.heard.frame = Some(match self.heard.frame.take() {
-            Some(had) => had.into_iter().zip(values).map(|(a, b)| if a == b { a } else { Value::Unknown }).collect(),
-            None => values,
-        });
     }
 }

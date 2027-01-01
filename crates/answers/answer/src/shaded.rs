@@ -3,6 +3,7 @@
 
 //! The shaders a mod draws with, and what each reads.
 
+use crate::moving::Moving;
 use serde::{Deserialize, Serialize};
 use xxmi_blend::{Blend, TARGETS};
 use xxmi_expr::Stage;
@@ -153,7 +154,18 @@ pub enum Param {
     Time(f64),
     /// A side of the picture the draw renders into, in pixels.
     Screen(xxmi_logic::symbolic::Side),
+    /// What the mod's `[Present]` moves from frame to frame, but a rate from 0, which is [`Param::Time`].
+    Moving(Moving),
     Unknown,
+}
+
+impl From<Moving> for Param {
+    fn from(moving: Moving) -> Param {
+        match moving {
+            Moving::Clock { scale, plus: 0.0 } => Param::Time(scale),
+            moving => Param::Moving(moving),
+        }
+    }
 }
 
 /// A pass of the mod's own that composes textures its draws and its other passes read.

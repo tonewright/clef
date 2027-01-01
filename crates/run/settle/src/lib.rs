@@ -9,10 +9,12 @@
 pub mod agreement;
 mod concrete;
 mod flow;
+mod growth;
 mod lanes;
 mod pressing;
 mod rest;
 mod sighted;
+mod timed;
 mod trimmed;
 mod weights;
 
@@ -26,6 +28,7 @@ use xxmi_logic::expr::Value;
 pub use lanes::{Lane, Replayed, Replays};
 pub use pressing::{clicked, Click, Fired, Named, Pressing, Stood};
 pub use rest::at_rest;
+pub use timed::{Asked, Timed};
 pub use weights::weights;
 
 /// What a slot holds at a draw, run concretely.
@@ -241,5 +244,7 @@ mod filters_tests;
 mod pictures_tests;
 #[cfg(test)]
 mod lanes_tests;
+#[cfg(test)]
+mod timed_tests;
 #[cfg(test)]
 mod weights_tests;

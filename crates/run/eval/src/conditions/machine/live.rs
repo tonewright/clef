@@ -4,47 +4,14 @@
 //! Whether a scratch variable a join meets is read by a line still to come in the section the run entered, before
 //! one writes it on every way.
 
-use fx_hash::FxMap;
-
 use xxmi_program::{Program, Stmt};
-use xxmi_fate::{Fate, Fates, Linked};
+use xxmi_fate::Linked;
 
 use super::{Beside, Machine};
 
 pub(super) enum Ahead<'a> {
     Lines { q: usize, body: &'a [Stmt], next: usize, post: bool },
     Post { q: usize, body: &'a [Stmt] },
-}
-
-#[derive(Default)]
-pub(super) struct Rests {
-    fates: Fates,
-    bodies: FxMap<(usize, usize, bool), Meets>,
-}
-
-#[derive(Default)]
-struct Meets {
-    cells: FxMap<usize, Vec<(usize, bool)>>,
-}
-
-impl Meets {
-    fn of(fates: &mut Fates, link: &Link, q: usize, body: &[Stmt], post: bool) -> Meets {
-        let mut meets = Meets::default();
-        for at in 0..body.len() {
-            let mut fate = Fate::default();
-            // A walk round a loop of lists stops short, but a load set with one has no scratch variable to ask
-            // about (`read_first` reads every variable first there).
-            _ = fates.lines(link, q, &body[at..=at], post, &mut fate);
-            fate.read.iter().for_each(|&cell| meets.cells.entry(cell).or_default().push((at, true)));
-            fate.written.difference(&fate.read).for_each(|&cell| meets.cells.entry(cell).or_default().push((at, false)));
-        }
-        meets
-    }
-
-    fn first(&self, cell: usize, from: usize) -> Option<bool> {
-        let meets = self.cells.get(&cell)?;
-        meets.get(meets.partition_point(|&(at, _)| at < from)).map(|&(_, read)| read)
-    }
 }
 
 struct Link<'b, 'a> {
@@ -78,14 +45,12 @@ impl<'a> Machine<'a> {
             return false;
         }
         let link = Link { program: self.program, beside: self.beside.as_ref() };
-        let Rests { fates, bodies } = &mut self.rests;
         for ahead in self.ahead.iter().rev() {
             let (q, body, next, post) = match *ahead {
                 Ahead::Lines { q, body, next, post } => (q, body, next, post),
                 Ahead::Post { q, body } => (q, body, 0, true),
             };
-            let meets = bodies.entry((q, body.as_ptr() as usize, post)).or_insert_with(|| Meets::of(fates, &link, q, body, post));
-            if let Some(read) = meets.first(cell, next) {
+            if let Some(read) = self.rests.read_first(&link, (q, body, post), cell, next) {
                 return !read;
             }
         }

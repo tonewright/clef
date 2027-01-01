@@ -14,7 +14,9 @@ use xxmi_logic::expr::{self, Expr};
 mod counted;
 #[cfg(test)]
 mod counted_tests;
+mod rests;
 pub use counted::Counted;
+pub use rests::Rests;
 pub use xxmi_answer::variable::Read;
 
 /// The inis of a load set a walk follows a `run` across, and the id each names a slot by.

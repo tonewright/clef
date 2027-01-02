@@ -29,12 +29,17 @@ const SHEETS: [Role; 6] = [DIFFUSE, LIGHTMAP, NORMALMAP, MATERIALMAP, CUTOUTMAP,
 
 const EFFECTS: [Role; 2] = [GLOW, FX];
 
+// Hue in degrees, saturation and value in hundredths, brightness as the light's multiple, and how much of the three it
+// shifts by. `Run` sets all but the last to 0 for the next glow.
+const SHIFTS: [(&str, Option<f64>); 5] =
+    [(r"\rabbitfx\brightness", Some(0.0)), (r"\rabbitfx\h", Some(0.0)), (r"\rabbitfx\s", Some(0.0)), (r"\rabbitfx\v", Some(0.0)), (r"\rabbitfx\interpolate", None)];
+
 const fn lists(at: &'static [u32], reads: &'static [(u32, Role)]) -> [List; 4] {
     [
-        List { name: "settextures", sets: &SHEETS, at, reads: &[], does: Does::Binds },
-        List { name: "run", sets: &EFFECTS, at: &[], reads, does: Does::Cuts(FX) },
-        List { name: "clear", sets: &EFFECTS, at: &[], reads: &[], does: Does::Ends },
-        List { name: "cleartsr", sets: &SHEETS, at, reads: &[], does: Does::Ends },
+        List { name: "settextures", sets: &SHEETS, at, reads: &[], numbers: &[], does: Does::Binds },
+        List { name: "run", sets: &EFFECTS, at: &[], reads, numbers: &SHIFTS, does: Does::Cuts(FX) },
+        List { name: "clear", sets: &EFFECTS, at: &[], reads: &[], numbers: &[], does: Does::Ends },
+        List { name: "cleartsr", sets: &SHEETS, at, reads: &[], numbers: &[], does: Does::Ends },
     ]
 }
 

@@ -15,7 +15,7 @@ use crate::component::ComponentInfo;
 use crate::remaps::Remaps;
 use crate::resource::Resource;
 use crate::shaded::{Composed, Refused, Render};
-use crate::texture::{is_image, Statement, TextureBinding};
+use crate::texture::{is_image, Effect, Statement, TextureBinding};
 
 /// How many vertex buffers a draw is read with, `vb0` to `vb4`: the streams every XXMI exporter writes.
 pub const STREAMS: usize = 5;
@@ -38,6 +38,8 @@ pub struct Draws {
     /// or a `ps-tN` says what the slot is for. `xxmi_texture::placements` joins
     /// the two against a set of variable values.
     pub statements: Vec<Statement>,
+    /// The numbers each run of a library's list hands its shader with a sheet of [`Self::statements`], where it reads any.
+    pub effects: Vec<Effect>,
     /// One per `[TextureOverrideComponentN]`, ascending. What the mod claims
     /// about each component rather than what it draws.
     pub components: Vec<ComponentInfo>,

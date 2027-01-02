@@ -5,10 +5,10 @@
 
 use std::sync::Arc;
 
+use xxmi_handed::Handed;
 use xxmi_syntax::{ascii::strip_prefix_ci, statement::unphased, Kind, SectionKind};
 use xxmi_texture::roles::Home;
 
-use super::super::handed::Handed;
 use super::super::overrides::{Override, Settings};
 use super::super::removal::Removing;
 use super::super::walked::{Entered, Walked};
@@ -101,6 +101,8 @@ impl Walk<'_> {
             return;
         }
         self.role(no, assign);
+        self.at.handed.line(assign, no);
+        self.effect(no, assign);
         for (entry, component) in counted::drawing(self.at.section, (self.at.entry, &self.at.name), self.sections.followed, self.ini) {
             let Some(drawn) = assign else { continue };
             for call in counted::drawn(drawn, component, &mut self.at.label, (conditions, entry, no)) {
@@ -135,14 +137,39 @@ impl Walk<'_> {
 
     fn role(&mut self, no: usize, assign: Option<(&str, &str)>) {
         let Ini { conditions, host, .. } = self.ini;
+        if let Some((slot, target)) = assign.and_then(slot_binding) {
+            if let Some(role) = host.framework().numbered_at(slot) {
+                self.at.handed.says(xxmi_handed::sheet(role), &target, no);
+            }
+            return;
+        }
         let Some(said) = assign.and_then(xxmi_program::declared_role_of) else { return };
         let Some(role) = host.framework().role_of(&said.namespace, &said.spelled) else { return };
-        let home = match (self.at.section, &self.lists.current) {
+        let home = self.home();
+        self.at.handed.says(xxmi_handed::sheet(role), &said.target, no);
+        self.roles.declare(role, said.target, &conditions.line(no), home);
+    }
+
+    fn effect(&mut self, no: usize, assign: Option<(&str, &str)>) {
+        let (ini, entry) = (self.ini, self.at.entry);
+        let Some((_, value)) = assign.filter(|(key, _)| xxmi_syntax::statement::run_phase(key.as_bytes()).is_some()) else { return };
+        let target = self.target(value);
+        if ini.host.framework().numbers(&target).is_empty() {
+            return;
+        }
+        let home = self.home();
+        match home {
+            Some(Home::Component(_)) => self.effects.run(ini.host.framework(), (&target, no), home.as_ref(), &mut self.at.handed, |line| ini.conditions.within(entry, line)),
+            _ => self.effects.run(ini.host.framework(), (&target, no), home.as_ref(), &mut self.at.handed, |line| ini.conditions.line(line)),
+        }
+    }
+
+    fn home(&self) -> Option<Home> {
+        match (self.at.section, &self.lists.current) {
             (Section::Component(id), _) => Some(Home::Component(id)),
             (_, Some(list)) => Some(Home::List(list.clone())),
             _ => None,
-        };
-        self.roles.declare(role, said.target, &conditions.line(no), home);
+        }
     }
 
     fn part_line(&mut self, no: usize, component: u32, assign: Option<(&str, &str)>) {
@@ -152,7 +179,6 @@ impl Walk<'_> {
         if let Some(info) = self.components.get_mut(&component) {
             component::claim((key, value), self.ini.host.framework().merger.as_ref(), info, || conditions.within(entry, no).is_always());
         }
-        self.at.handed.line(assign, no);
         if xxmi_syntax::statement::run_phase(key.as_bytes()).is_some() {
             self.run(no, component, value);
         }

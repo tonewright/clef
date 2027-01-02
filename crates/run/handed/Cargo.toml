@@ -1,0 +1,27 @@
+[package]
+name = "xxmi-handed"
+version.workspace = true
+edition.workspace = true
+description = "What a mod's lines hand a library's list: an opacity, and the numbers it passes its shaders with a sheet"
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The run of a list, and the numbers it hands on, as a caller reads them.
+xxmi-answer = { workspace = true }
+# How sheer an opacity leaves a draw.
+xxmi-blend = { workspace = true }
+# The variables a library's list reads.
+xxmi-framework-table = { workspace = true }
+# When a line runs.
+xxmi-logic = { workspace = true }
+xxmi-program = { workspace = true }
+# The declarations and expressions a number is worked from.
+xxmi-syntax = { workspace = true }
+# Where a sheet is named: a part, or a list.
+xxmi-texture = { workspace = true }
+
+[lints]
+workspace = true

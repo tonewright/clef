@@ -19,8 +19,8 @@ const SHEETED: Framework = Framework {
         slot: None,
         spellings: &[("diffuse", DIFFUSE), ("normalmap", NORMAL)],
         lists: &[
-            List { name: "settextures", sets: &[DIFFUSE, NORMAL], at: &[60, 61], reads: &[], does: Does::Binds },
-            List { name: "clear", sets: &[DIFFUSE, NORMAL], at: &[60, 61], reads: &[], does: Does::Ends },
+            List { name: "settextures", sets: &[DIFFUSE, NORMAL], at: &[60, 61], reads: &[], numbers: &[], does: Does::Binds },
+            List { name: "clear", sets: &[DIFFUSE, NORMAL], at: &[60, 61], reads: &[], numbers: &[], does: Does::Ends },
         ],
     }],
     ..LOADER
@@ -138,8 +138,8 @@ fn a_role_is_left_at_the_register_a_list_that_binds_it_names_and_never_by_a_list
             slot: None,
             spellings: &[("diffuse", DIFFUSE), ("normalmap", NORMAL)],
             lists: &[
-                List { name: "settextures", sets: &[DIFFUSE, NORMAL], at: &[60, 61], reads: &[], does: Does::Binds },
-                List { name: "clear", sets: &[DIFFUSE], at: &[62], reads: &[], does: Does::Ends },
+                List { name: "settextures", sets: &[DIFFUSE, NORMAL], at: &[60, 61], reads: &[], numbers: &[], does: Does::Binds },
+                List { name: "clear", sets: &[DIFFUSE], at: &[62], reads: &[], numbers: &[], does: Does::Ends },
             ],
         }],
         ..LOADER
@@ -156,8 +156,8 @@ const READING: Framework = Framework {
         slot: None,
         spellings: &[],
         lists: &[
-            List { name: "run", sets: &[GLOW], at: &[], reads: &[(17, GLOW)], does: Does::Cuts(GLOW) },
-            List { name: "settextures", sets: &[DIFFUSE], at: &[60], reads: &[], does: Does::Binds },
+            List { name: "run", sets: &[GLOW], at: &[], reads: &[(17, GLOW)], numbers: &[], does: Does::Cuts(GLOW) },
+            List { name: "settextures", sets: &[DIFFUSE], at: &[60], reads: &[], numbers: &[], does: Does::Binds },
         ],
     }],
     ..LOADER
@@ -261,8 +261,8 @@ fn each_role_a_cutting_list_sets_is_an_effect_and_only_the_one_it_names_cuts() {
             slot: None,
             spellings: &[("fxmap", MASK), ("diffuse", DIFFUSE)],
             lists: &[
-                List { name: "run", sets: &[NORMAL, MASK], at: &[], reads: &[], does: Does::Cuts(MASK) },
-                List { name: "settextures", sets: &[DIFFUSE], at: &[60], reads: &[], does: Does::Binds },
+                List { name: "run", sets: &[NORMAL, MASK], at: &[], reads: &[], numbers: &[], does: Does::Cuts(MASK) },
+                List { name: "settextures", sets: &[DIFFUSE], at: &[60], reads: &[], numbers: &[], does: Does::Binds },
             ],
         }],
         ..LOADER

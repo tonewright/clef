@@ -130,6 +130,34 @@ pub struct Statement {
     pub binds: bool,
 }
 
+/// One run of a library's list that hands its shader numbers with a sheet a mod named for it: RabbitFX's glow map, and how
+/// bright it is.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Effect {
+    /// The `[Resource*]` the sheet is, as [`Statement::resource`] names it.
+    pub resource: String,
+    pub role: Role,
+    /// The library whose list it is, by its namespace, lowercased: its numbers are in that library's units.
+    pub library: String,
+    /// The parts whose sections run it, ascending; none where no part's section is known to.
+    pub components: Option<Vec<u32>>,
+    pub condition: Condition,
+    /// Each variable it reads, as the library spells it after its namespace, lowercased; none the section sets nowhere
+    /// before it.
+    pub numbers: Vec<(String, Given)>,
+}
+
+/// What a mod gives a number a library's list reads.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Given {
+    /// As written.
+    pub said: String,
+    /// What it comes to where each variable in it holds what `[Constants]` declares; none where that is not known.
+    pub rests: Option<f64>,
+    /// Whether play moves it: it reads the clock, or a variable something past `[Constants]` may write.
+    pub moves: bool,
+}
+
 /// One sheet the mod puts somewhere, with the variables at given values.
 ///
 /// The join of a live [`Statement`] with a live [`TextureBinding`]: what the

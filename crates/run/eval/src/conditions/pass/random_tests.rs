@@ -17,7 +17,7 @@ const SHADERS: [&str; 6] = ["ps == 1000", "ps == 1001", "ps != 1001", "ps == 100
 const COPIES: [&str; 8] = ["Resource\\Sheets\\Diffuse = ref ResourceA", "run = CommandList\\Sheets\\SetTextures", "ps-t1 = ref Resource\\Sheets\\Diffuse", "ps-t2 = null", "ResourceA = ref ps-t1", "ps-t1 = ref ResourceFull", "ResourceC = ref ResourceB", "ps-t0 = ref ResourceC unless_null"];
 const DIFFUSE: Role = Role::new("diffuse");
 const SHEETED: Framework = Framework {
-    libraries: &[Library { namespace: "sheets", slot: None, spellings: &[("diffuse", DIFFUSE)], lists: &[List { name: "settextures", sets: &[DIFFUSE], at: &[0], reads: &[], does: Does::Binds }] }],
+    libraries: &[Library { namespace: "sheets", slot: None, spellings: &[("diffuse", DIFFUSE)], lists: &[List { name: "settextures", sets: &[DIFFUSE], at: &[0], reads: &[], numbers: &[], does: Does::Binds }] }],
     ..LOADER
 };
 const REST: &str = "[CustomShaderS]\nvs = Quad.hlsl\nps = Assemble.hlsl\no0 = set_viewport ResourceFull\ndraw = 4, 0\n[ResourceA]\nfilename = a.dds\n[ResourceB]\nfilename = b.dds\n[ResourceC]\n[ResourceFull]\n";

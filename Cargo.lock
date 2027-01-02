@@ -376,6 +376,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "xxmi-handed"
+version = "0.2.0"
+dependencies = [
+ "xxmi-answer",
+ "xxmi-blend",
+ "xxmi-framework-table",
+ "xxmi-logic",
+ "xxmi-program",
+ "xxmi-syntax",
+ "xxmi-texture",
+]
+
+[[package]]
 name = "xxmi-host"
 version = "0.2.0"
 dependencies = [
@@ -401,6 +414,7 @@ dependencies = [
  "xxmi-framework-table",
  "xxmi-frameworks",
  "xxmi-given",
+ "xxmi-handed",
  "xxmi-host",
  "xxmi-kinds",
  "xxmi-lanes",

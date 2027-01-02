@@ -70,6 +70,7 @@ struct Walk<'a> {
     removed: Vec<removal::Read>,
     lists: Lists<'a>,
     sets: sets::Sets,
+    effects: xxmi_handed::Effects,
 }
 
 impl<'a> Walk<'a> {
@@ -96,6 +97,7 @@ impl<'a> Walk<'a> {
             removed: Vec::new(),
             lists: Lists::beside(ini.elsewhere),
             sets: sets::Sets::default(),
+            effects: Default::default(),
         }
     }
 
@@ -123,6 +125,7 @@ impl<'a> Walk<'a> {
         let reaching = self.lists.reaching(&self.part_runs);
         elsewhere.state_roles(host, &reaching, &mut self.roles);
         self.roles.reach(&reaching);
+        self.out.effects = take(&mut self.effects).read((self.ini.source, self.ini.document), &elsewhere.starts, &reaching);
         self.out.captured = self.lists.captured(namespace);
         self.lists.listed(host, &mut self.walked);
         repeated::reached(self.ini, &self.lists, self.sections.dressed)

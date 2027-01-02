@@ -47,6 +47,7 @@ pub(super) struct Elsewhere<'w> {
     binds: Vec<(String, Bound)>,
     swaps: Vec<(String, String, Condition)>,
     paths: Vec<String>,
+    pub(super) starts: BTreeMap<String, (f64, bool)>,
     asking: Option<&'w Asking<'w>>,
     pub(super) composes: xxmi_shaded::Composes,
 }
@@ -163,10 +164,17 @@ pub(super) fn declared(source: &str, document: &xxmi_syntax::Document, repeated:
     kept.map(|s| source[s.name.from as usize..s.name.to as usize].to_ascii_lowercase()).filter(|name| SectionKind::of(name.as_bytes()).run().is_some()).collect()
 }
 
+// What each variable of the load is declared at, and whether any ini of it may write one after.
+fn starts(programs: &[xxmi_program::Program]) -> BTreeMap<String, (f64, bool)> {
+    let moved = |p: &xxmi_program::Program, slot: usize| p.written_past_constants[slot] || p.persist[slot];
+    let moved: BTreeSet<&str> = programs.iter().flat_map(|p| p.index.names.iter().enumerate().filter(move |(slot, _)| moved(p, *slot)).map(|(_, name)| name.as_str())).collect();
+    xxmi_program::declared(&programs.iter().collect::<Vec<_>>()).into_iter().map(|(name, number)| (name.to_string(), (number, moved.contains(name.to_string().as_str())))).collect()
+}
+
 pub(super) fn elsewhere<'w>(loaded: Loaded<'w>, programs: &[xxmi_program::Program], found: &[xxmi_eval::Conditions]) -> Elsewhere<'w> {
     let Loaded { sources, documents, registered: linked, paths, .. } = loaded;
     let written = found.iter().zip(linked).flat_map(|(found, file)| found.written().into_iter().map(|name| xxmi_program::across(file.namespace.as_deref(), name))).collect();
-    let mut out = Elsewhere { drawn: loaded.drawn.clone(), written, resources: Resources::of(loaded), paths: paths.iter().map(ToString::to_string).collect(), asking: Some(loaded.asking), ..Elsewhere::default() };
+    let mut out = Elsewhere { drawn: loaded.drawn.clone(), written, resources: Resources::of(loaded), paths: paths.iter().map(ToString::to_string).collect(), asking: Some(loaded.asking), starts: starts(programs), ..Elsewhere::default() };
     let shades = |program: &xxmi_program::Program| program.sections.iter().any(|section| !section.shading.is_empty());
     out.composes = xxmi_shaded::Composes::of(sources, documents, programs, linked);
     out.owns = sources.iter().zip(documents).zip(programs).map(|((source, document), program)| if shades(program) { xxmi_shaded::own(source, document) } else { Default::default() }).collect();

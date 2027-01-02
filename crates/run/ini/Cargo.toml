@@ -31,6 +31,7 @@ xxmi-world = { workspace = true }
 xxmi-facts.workspace = true
 xxmi-framework-table.workspace = true
 xxmi-given.workspace = true
+xxmi-handed.workspace = true
 xxmi-host.workspace = true
 xxmi-menu.workspace = true
 

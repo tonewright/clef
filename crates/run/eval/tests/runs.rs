@@ -371,7 +371,7 @@ const SHEETED: Framework = Framework {
         namespace: "sheets",
         slot: None,
         spellings: &[("diffuse", DIFFUSE[0])],
-        lists: &[List { name: "settextures", sets: &DIFFUSE, at: &[], reads: &[], does: Does::Binds }],
+        lists: &[List { name: "settextures", sets: &DIFFUSE, at: &[], reads: &[], numbers: &[], does: Does::Binds }],
     }],
     ..LOADER
 };

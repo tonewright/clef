@@ -6,13 +6,13 @@ Changes that matter to a program that links Clef, newest first.
 
 To move from 0.2:
 
-- Rebuild cached answers: `READING` is 25.
+- Rebuild cached answers: `READING` is 27.
 - Code matching `xxmi_answer::bones::Lane` must handle `Moving`, which holds a `moving::Moving`: whether a parameter
   follows the clock, the frames or the frame's length. `Lane` is no longer `Eq`.
 - Code matching `call::Over`, `shaded::Input`, `shaded::ShaderBuffer` or `shaded::Param` must handle `AfterScene`, `Scene`,
   `Structured` and `Moving`.
 - `Computes::present` is now `by`, a `RunBy`, which also names a pass run after the scene.
-- A `Framework` written by hand needs `after_scene: &[]`.
+- A `Framework` written by hand needs `after_scene: &[]`, and a `List` `numbers: &[]`.
 - `Draws::unplaced` names the draws over the scene that are not in the answer. Say so to a person, or ignore it.
 - `ShaderBuffer::of` also takes the resource's stride. It is `Structured` only by a stride from 4 to 2048 that 4 divides.
 - A pass or a layer may be of a section `Name~2` that no ini holds, where a list is run again.
@@ -21,6 +21,8 @@ To move from 0.2:
 
 - Read what a mod draws from a shader the game runs once the scene is lit, where the framework names that shader: each
   draw of no buffer is a layer over the scene, with the passes its section runs and the scene's colour and depth it reads.
+- Read the numbers a mod gives RabbitFX with each glow map, its brightness and its shifts of hue, saturation and value, as
+  `Draws::effects`: what each rests at, whether play moves it, and the parts and the state it is run for.
 - Read the vertex count a `draw` takes from a variable.
 - Read `alpha = ADD ZERO ONE` as a target whose alpha is not written, and a `StructuredBuffer` by its stride.
 - Read a list that poses and draws, run more than once by a section, as a pass a run, so each draw reads the pose its own

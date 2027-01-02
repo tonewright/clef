@@ -272,6 +272,9 @@ pub struct List {
     /// The texture registers a draw that runs it reads a role at, from what the mod bound there before it: RabbitFX's
     /// `Run` before 8.0 read its glow at `ps-t17` and its cutout at `ps-t18`.
     pub reads: &'static [(u32, Role)],
+    /// The variables whose numbers it hands its shaders with what it binds, each `\<namespace>\<name>`, lowercase, and the
+    /// number it leaves there once it ran, where it writes one.
+    pub numbers: &'static [(&'static str, Option<f64>)],
     /// What it does with [`Self::sets`] for the draws after it.
     pub does: Does,
 }
@@ -377,6 +380,17 @@ impl Framework {
     pub fn sets(&self, pass: &str) -> Option<(&'static str, &'static [Role])> {
         let (library, list) = self.list_of(pass)?;
         (!list.sets.is_empty()).then_some((library.namespace, list.sets))
+    }
+
+    /// The variables whose numbers a library's list hands its shaders, as [`List::numbers`] lists them.
+    pub fn numbers(&self, pass: &str) -> &'static [(&'static str, Option<f64>)] {
+        self.list_of(pass).map_or(&[], |(_, list)| list.numbers)
+    }
+
+    /// The role a list that hands its shaders numbers ([`Self::numbers`]) reads a texture register as, whichever runs.
+    pub fn numbered_at(&self, register: u32) -> Option<Role> {
+        let lists = self.libraries.iter().flat_map(|library| library.lists).filter(|list| !list.numbers.is_empty());
+        lists.flat_map(|list| list.reads).find(|(at, _)| *at == register).map(|(_, role)| *role)
     }
 
     /// The texture register the game's draws read each role of [`Self::sets`] at once the list ran, in that order: a line

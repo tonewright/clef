@@ -234,7 +234,6 @@ use walk::draws_in;
 mod walked;
 mod weighed;
 pub(crate) use xxmi_shaded::Shaded;
-mod handed;
 mod removal;
 pub(crate) use blending::{blending_sections, Blending};
 

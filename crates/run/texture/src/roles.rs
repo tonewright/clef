@@ -21,6 +21,7 @@ pub struct Declared {
 }
 
 /// Where a line naming a role stands.
+#[derive(Clone)]
 pub enum Home {
     Component(u32),
     List(String),

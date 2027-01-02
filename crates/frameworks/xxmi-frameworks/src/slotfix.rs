@@ -21,5 +21,5 @@ pub(crate) const LIBRARY: Library = Library {
         ("wenginefx2", WENGINEFX),
         ("wenginefx3", WENGINEFX),
     ],
-    lists: &[List { name: "settextures", sets: &[DIFFUSE, NORMALMAP, LIGHTMAP, MATERIALMAP, GLOWGRADIENT, GLOW, WENGINEFX], at: &[], reads: &[], does: Does::Binds }],
+    lists: &[List { name: "settextures", sets: &[DIFFUSE, NORMALMAP, LIGHTMAP, MATERIALMAP, GLOWGRADIENT, GLOW, WENGINEFX], at: &[], reads: &[], numbers: &[], does: Does::Binds }],
 };
